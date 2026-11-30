@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import type { ProfileDataResponseDto } from '@typings/profileApi';
+import { entityCopy } from '@app/lib/profile/entityCopy';
+import type { KnowledgeSectionId } from '../lib/knowledgeSections';
 
 export interface CompletenessItem {
   id: string;
@@ -7,8 +9,8 @@ export interface CompletenessItem {
   /** Why this is worth doing — shown on the next action, not on every row. */
   rationale: string;
   done: boolean;
-  /** Section id to scroll to when the user acts on it. */
-  target: string;
+  /** Knowledge section to open when the user acts on it. */
+  target: KnowledgeSectionId;
   /** Higher wins when choosing the single next action. */
   weight: number;
 }
@@ -22,31 +24,20 @@ export interface Completeness {
   next: CompletenessItem | null;
 }
 
+const EMPTY: Completeness = { percent: 0, items: [], done: 0, total: 0, next: null };
+
 /**
  * Scores how ready the agent's grounding context is, and picks the single next
- * action. Visual page polish and optional content-automation credentials do not
+ * action. Visual polish and optional content-automation credentials do not
  * count toward voice-agent readiness.
- *
- * This is the dashboard's reason to exist between edits: the old one was seven
- * equally-weighted form cards that never told the owner what was missing or
- * what to do about it.
  */
 export function useProfileCompleteness(profile: ProfileDataResponseDto | null): Completeness {
   return useMemo(() => {
-    if (!profile) return { percent: 0, items: [], done: 0, total: 0, next: null };
+    if (!profile) return EMPTY;
 
     const id = profile.identity;
     const isIndividual = id.entityType === 'individual';
-    const capabilityLabel = id.entityType === 'product'
-      ? 'Add at least 3 features'
-      : isIndividual
-        ? 'List at least 3 skills'
-        : 'Add at least 3 capabilities';
-    const workLabel = id.entityType === 'company'
-      ? 'Add a product or case study'
-      : id.entityType === 'product'
-        ? 'Add a product story'
-        : 'Add a project or work sample';
+    const copy = entityCopy(id.entityType);
 
     const items: CompletenessItem[] = [
       {
@@ -75,27 +66,27 @@ export function useProfileCompleteness(profile: ProfileDataResponseDto | null): 
       },
       {
         id: 'skills',
-        label: capabilityLabel,
+        label: `Add at least 3 ${copy.capability}s`,
         rationale: 'These are the concrete strengths your agent can speak to.',
-        done: (profile.capabilities?.length ?? 0) >= 3,
+        done: profile.capabilities.length >= 3,
         target: 'capabilities',
         weight: 80,
       },
       {
         id: 'timeline',
-        label: isIndividual ? 'Add your experience' : 'Add a milestone',
+        label: isIndividual ? 'Add your experience' : 'Add a dated milestone',
         rationale: isIndividual
           ? 'Dates, roles and organizations let the agent answer career questions with specifics.'
           : 'A dated milestone gives the agent a credible story about progress over time.',
-        done: (profile.timeline?.length ?? 0) >= 1,
+        done: profile.timeline.length >= 1,
         target: 'timeline',
         weight: 65,
       },
       {
         id: 'works',
-        label: workLabel,
+        label: copy.addWork,
         rationale: 'One concrete example lets the agent support claims with evidence.',
-        done: (profile.works?.length ?? 0) >= 1,
+        done: profile.works.length >= 1,
         target: 'works',
         weight: 90,
       },
@@ -103,20 +94,15 @@ export function useProfileCompleteness(profile: ProfileDataResponseDto | null): 
         id: 'contact',
         label: 'Add a way to reach you',
         rationale: 'A visitor convinced by your agent needs somewhere to go next.',
-        done: (profile.social?.links?.length ?? 0) > 0 || !!profile.social?.email,
+        done: profile.social.links.length > 0 || !!profile.social.email,
         target: 'social',
         weight: 75,
       },
     ];
 
-    const done = items.filter((i) => i.done).length;
-    const percent = Math.round((done / items.length) * 100);
+    const done = items.filter((item) => item.done).length;
+    const next = items.filter((item) => !item.done).sort((a, b) => b.weight - a.weight)[0] ?? null;
 
-    const next =
-      items
-        .filter((i) => !i.done)
-        .sort((a, b) => b.weight - a.weight)[0] ?? null;
-
-    return { percent, items, done, total: items.length, next };
+    return { percent: Math.round((done / items.length) * 100), items, done, total: items.length, next };
   }, [profile]);
 }

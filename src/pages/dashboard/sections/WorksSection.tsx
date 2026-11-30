@@ -1,262 +1,148 @@
 import { useState } from 'react';
-import type { EntityType, WorkEntryDto, WorkType } from '@typings/profileApi';
-import { STAGE_SUMMARY_MAX_LENGTH, WorkType as Work } from '@typings/profileApi';
-import { labelStyle, inputStyle, textareaStyle, selectStyle } from '@shared-components/theme';
+import type { EntityType, WorkEntryDto } from '@typings/profileApi';
+import { STAGE_SUMMARY_MAX_LENGTH } from '@typings/profileApi';
+import { CheckboxField, Field, InputField, Notice, SelectField, TextareaField } from '@shared-components/ui';
 import { RepeatableList } from '@shared-components/forms/RepeatableList';
-import { csvToArray, arrayToCsv } from '@app/lib/ui/formHelpers';
+import { ChipInput } from '@shared-components/forms/ChipInput';
+import { ImageField } from '@shared-components/forms/ImageField';
+import { emptyWork } from '@app/lib/profile/entryFactories';
+import { entityCopy } from '@app/lib/profile/entityCopy';
+import { WORK_STATUS_LABELS, toOptions, workTypesFor } from '@app/lib/profile/options';
+import { arrayToCsv, csvToArray } from '@app/lib/ui/formHelpers';
 import { EditableSection } from '../components/EditableSection';
 import { EditActions } from '../components/EditActions';
-import { EmptyText, Chips } from '../components/display';
+import { EmptyText, Entry, EntryList } from '../components/EntryList';
+import { useSectionForm } from '../hooks/useSectionForm';
+import { isHotspotComplete } from '../lib/hotspots';
+import { ScreenshotsEditor } from './ScreenshotsEditor';
 import { StagesEditor } from './StagesEditor';
-import { COLORS } from '../styles';
 import type { SectionProps } from './types';
 
-const makeEmpty = (): WorkEntryDto => ({
-  type: Work.Project,
-  name: '',
-  tagline: null,
-  description: '',
-  url: null,
-  repoUrl: null,
-  coverImage: null,
-  screenshots: [],
-  technologies: [],
-  tags: [],
-  status: 'completed',
-  highlights: [],
-  featured: false,
-  codeSnippets: [],
-  date: null,
-  stages: [],
-});
-
-const TYPE_OPTIONS: { value: WorkType; label: string }[] = [
-  { value: Work.Project, label: 'Project' },
-  { value: Work.Product, label: 'Product' },
-  { value: Work.CaseStudy, label: 'Case study' },
-  { value: Work.Artwork, label: 'Artwork' },
-  { value: Work.Research, label: 'Research' },
-  { value: Work.Other, label: 'Other' },
-];
-
-const STATUS_OPTIONS: { value: WorkEntryDto['status']; label: string }[] = [
-  { value: 'completed', label: 'Done' },
-  { value: 'in-progress', label: 'In progress' },
-  { value: 'active', label: 'Active' },
-  { value: 'archived', label: 'Archived' },
-];
-
-const miniLabel = { ...labelStyle, fontSize: '0.68rem', marginBottom: '0.25rem' };
+const STATUS_OPTIONS = toOptions(WORK_STATUS_LABELS);
 
 export function WorksSection({ profile, save }: SectionProps) {
-  const works = profile.works;
   const entityType = profile.identity.entityType;
-  const title = entityType === 'company' ? 'Products & case studies' : entityType === 'product' ? 'Stories & use cases' : entityType === 'organization' ? 'Work & initiatives' : 'Work & projects';
+  const copy = entityCopy(entityType);
 
   return (
     <EditableSection
-      title={title}
+      title={copy.works}
       description="Concrete examples your agent can use to support the story."
       view={
-        works.length === 0 ? (
-          <EmptyText>No work added yet.</EmptyText>
+        profile.works.length === 0 ? (
+          <EmptyText>No work added yet. Even one strong example gives your agent a lot to work with.</EmptyText>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-            {works.map((w, i) => (
-              <div key={i}>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
-                  <span style={{ color: COLORS.textPrimary, fontSize: '0.88rem', fontWeight: 600 }}>{w.name}</span>
-                  {w.url && (
-                    <a href={w.url} target="_blank" rel="noreferrer" style={{ color: COLORS.textSecondary, fontSize: '0.72rem' }}>
-                      ↗ link
-                    </a>
-                  )}
-                </div>
-                {w.tagline && <div style={{ color: COLORS.textMuted, fontSize: '0.75rem' }}>{w.tagline}</div>}
-                {w.description && (
-                  <div style={{ color: COLORS.textSecondary, fontSize: '0.75rem', marginTop: '0.2rem' }}>{w.description}</div>
-                )}
-                {w.stages.length > 0 && (
-                  <div style={{ color: COLORS.textMuted, fontSize: '0.72rem', marginTop: '0.25rem' }}>
-                    {w.stages.length}-part story · {w.stages.map((st) => st.label).filter(Boolean).join(' → ')}
-                  </div>
-                )}
-                {w.technologies.length > 0 && (
-                  <div style={{ marginTop: '0.4rem' }}>
-                    <Chips items={w.technologies} />
-                  </div>
-                )}
-              </div>
+          <EntryList>
+            {profile.works.map((work, index) => (
+              <Entry
+                key={work.key ?? index}
+                title={work.name}
+                meta={work.stages.length > 0
+                  ? `${work.stages.length}-part story · ${work.stages.map((stage) => stage.label).filter(Boolean).join(' → ')}`
+                  : work.tagline ?? undefined}
+                description={work.description}
+                chips={work.technologies}
+                href={work.url}
+              />
             ))}
-          </div>
+          </EntryList>
         )
       }
-      edit={({ done }) => <WorksEdit initial={works} entityType={entityType} save={save} done={done} />}
+      edit={({ done }) => <WorksEdit initial={profile.works} entityType={entityType} save={save} done={done} />}
     />
   );
 }
 
-function WorksEdit({
-  initial,
-  entityType,
-  save,
-  done,
-}: {
+function WorksEdit({ initial, entityType, save, done }: {
   initial: WorkEntryDto[];
   entityType: EntityType;
   save: SectionProps['save'];
   done: () => void;
 }) {
   const [items, setItems] = useState<WorkEntryDto[]>(initial);
-  const [saving, setSaving] = useState(false);
-  // The API caps a spoken line at 200 chars and rejects the whole PATCH past it.
-  // The counter beside the field already says so; this keeps the save from
-  // failing with a toast that names nothing.
-  const hasOverlongSummary = items.some((w) =>
-    w.stages.some((st) => st.summary.length > STAGE_SUMMARY_MAX_LENGTH),
-  );
-  const typeOptions = entityType === 'individual'
-    ? TYPE_OPTIONS
-    : TYPE_OPTIONS.filter((option) => {
-        if (entityType === 'product') {
-          return option.value === Work.Product
-            || option.value === Work.CaseStudy
-            || option.value === Work.Research
-            || option.value === Work.Other;
-        }
-        if (entityType === 'company') return option.value !== Work.Artwork;
-        return option.value !== Work.Product;
-      });
-  const defaultType = entityType === 'company' || entityType === 'product' ? Work.Product : Work.Project;
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (saving) return;
-    setSaving(true);
-    try {
-      await save({
-        works: items
-          .filter((w) => w.name.trim().length > 0)
-          // A part with nothing to say is not a part. Dropping it here keeps an
-          // abandoned "add" from becoming a silent gap in the agent's story.
-          .map((w) => ({ ...w, stages: w.stages.filter((st) => st.label.trim() && st.summary.trim()) })),
-      });
-      done();
-    } catch {
-      /* toast handled upstream */
-    } finally {
-      setSaving(false);
-    }
-  };
+  const form = useSectionForm(save, done);
+  const copy = entityCopy(entityType);
+  const types = workTypesFor(entityType);
+  // The API caps a spoken line and rejects the whole PATCH past it. Catching it
+  // here keeps the save from failing with a toast that names nothing.
+  const hasOverlongSummary = items.some((work) => work.stages.some((stage) => stage.summary.length > STAGE_SUMMARY_MAX_LENGTH));
+  // The API now requires a date on every work — a product with no time anchor
+  // isn't narratable as part of an arc. Caught here for the same reason.
+  const hasMissingDate = items.some((work) => work.name.trim().length > 0 && !work.date.trim());
+  // Every hotspot needs a label and a note; the API rejects the PATCH otherwise.
+  const hasIncompleteHotspot = items.some((work) =>
+    work.screenshots.some((shot) => (shot.hotspots ?? []).some((hotspot) => !isHotspotComplete(hotspot))));
 
   return (
-    <form onSubmit={submit}>
+    <form
+      className="pv-form"
+      onSubmit={form.submit(() => ({
+        works: items
+          .filter((work) => work.name.trim().length > 0)
+          // A part with nothing to say is not a part. Dropping it here keeps an
+          // abandoned "add" from becoming a silent gap in the agent's story.
+          .map((work) => ({
+            ...work,
+            stages: work.stages.filter((stage) => stage.label.trim() && stage.summary.trim()),
+            // A screenshot row the owner added but never uploaded to is not a screenshot.
+            screenshots: work.screenshots.filter((shot) => shot.url),
+          })),
+      }))}
+    >
       <RepeatableList
         items={items}
         onChange={setItems}
-        makeEmpty={() => ({ ...makeEmpty(), type: defaultType })}
-        addLabel={entityType === 'company' ? 'Add product or case study' : entityType === 'product' ? 'Add a use case' : 'Add work'}
+        makeEmpty={() => emptyWork(entityType)}
+        addLabel={copy.addWork}
+        itemNoun="work"
         emptyHint="No work added yet."
         renderItem={(item, update, index) => (
           <>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <div style={{ flex: 1 }}>
-                <label style={miniLabel}>Type</label>
-                <select aria-label={`Work ${index + 1} type`} value={item.type} onChange={(e) => update({ type: e.target.value as WorkType })} style={selectStyle()}>
-                  {typeOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div style={{ flex: 1.4 }}>
-                <label style={miniLabel}>Name</label>
-                <input aria-label={`Work ${index + 1} name`} value={item.name} onChange={(e) => update({ name: e.target.value })} style={inputStyle()} />
-              </div>
+            <div className="pv-form-row">
+              <SelectField label="Type" options={types} value={item.type} onChange={(type) => update({ type })} />
+              <InputField label="Name" value={item.name} onChange={(event) => update({ name: event.target.value })} />
             </div>
-            <div>
-              <label style={miniLabel}>Tagline</label>
-              <input
-                aria-label={`Work ${index + 1} tagline`}
-                value={item.tagline ?? ''}
-                onChange={(e) => update({ tagline: e.target.value || null })}
-                style={inputStyle()}
+            <InputField label="One-liner" optional maxLength={120} value={item.tagline ?? ''} onChange={(event) => update({ tagline: event.target.value || null })} />
+            <TextareaField label="Description" rows={3} value={item.description} onChange={(event) => update({ description: event.target.value })} />
+            <ImageField label="Cover image" optional kind="workImage" shape="wide" value={item.coverImage} onChange={(coverImage) => update({ coverImage })} />
+            <div className="pv-field-chrome">
+              <span className="pv-label">Screenshots <span className="pv-label-optional">optional</span></span>
+              <ScreenshotsEditor screenshots={item.screenshots} onChange={(screenshots) => update({ screenshots })} />
+            </div>
+            <div className="pv-form-row">
+              <InputField label="Link" optional type="url" placeholder="https://…" value={item.url ?? ''} onChange={(event) => update({ url: event.target.value || null })} />
+              <InputField label="Repository" optional type="url" placeholder="https://github.com/…" value={item.repoUrl ?? ''} onChange={(event) => update({ repoUrl: event.target.value || null })} />
+            </div>
+            <Field label="Built with" optional>
+              {() => (
+                <ChipInput ariaLabel={`Technologies for ${item.name || `work ${index + 1}`}`} values={item.technologies} onChange={(technologies) => update({ technologies })} placeholder="TypeScript, Postgres…" />
+              )}
+            </Field>
+            <Field label="Tags" optional>
+              {() => (
+                <ChipInput ariaLabel={`Tags for ${item.name || `work ${index + 1}`}`} values={item.tags} onChange={(tags) => update({ tags })} placeholder="design-system, fintech…" />
+              )}
+            </Field>
+            <InputField label="Highlights" optional hint="Comma-separated. Short, concrete outcomes." placeholder="Shipped in 6 weeks, 10k users in month one" value={arrayToCsv(item.highlights)} onChange={(event) => update({ highlights: csvToArray(event.target.value) })} />
+            <div className="pv-form-row">
+              <SelectField label="Status" options={STATUS_OPTIONS} value={item.status} onChange={(status) => update({ status })} />
+              <InputField
+                label="Date"
+                type="month"
+                value={item.date}
+                error={item.name.trim() && !item.date.trim() ? 'Required — needed to place this on the timeline.' : undefined}
+                onChange={(event) => update({ date: event.target.value })}
               />
+              <CheckboxField label="Featured" checked={item.featured} onChange={(event) => update({ featured: event.target.checked })} />
             </div>
-            <div>
-              <label style={miniLabel}>Description</label>
-              <textarea aria-label={`Work ${index + 1} description`} value={item.description} onChange={(e) => update({ description: e.target.value })} style={textareaStyle()} rows={2} />
-            </div>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <div style={{ flex: 1 }}>
-                <label style={miniLabel}>Link</label>
-                <input aria-label={`Work ${index + 1} link`} value={item.url ?? ''} onChange={(e) => update({ url: e.target.value || null })} style={inputStyle()} placeholder="https://…" />
-              </div>
-              <div style={{ flex: 1 }}>
-                <label style={miniLabel}>Repo link</label>
-                <input aria-label={`Work ${index + 1} repo link`} value={item.repoUrl ?? ''} onChange={(e) => update({ repoUrl: e.target.value || null })} style={inputStyle()} placeholder="https://github.com/…" />
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <div style={{ flex: 1 }}>
-                <label style={miniLabel}>Tech (comma-separated)</label>
-                <input
-                  aria-label={`Work ${index + 1} technologies`}
-                  value={arrayToCsv(item.technologies)}
-                  onChange={(e) => update({ technologies: csvToArray(e.target.value) })}
-                  style={inputStyle()}
-                />
-              </div>
-              <div style={{ flex: 1 }}>
-                <label style={miniLabel}>Tags (comma-separated)</label>
-                <input
-                  aria-label={`Work ${index + 1} tags`}
-                  value={arrayToCsv(item.tags)}
-                  onChange={(e) => update({ tags: csvToArray(e.target.value) })}
-                  style={inputStyle()}
-                />
-              </div>
-            </div>
-            <div>
-              <label style={miniLabel}>Highlights (comma-separated)</label>
-              <input
-                aria-label={`Work ${index + 1} highlights`}
-                value={arrayToCsv(item.highlights)}
-                onChange={(e) => update({ highlights: csvToArray(e.target.value) })}
-                style={inputStyle()}
-                placeholder="Shipped in 6 weeks, 10k users in month one"
-              />
-            </div>
-            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end' }}>
-              <div style={{ flex: 1 }}>
-                <label style={miniLabel}>Status</label>
-                <select aria-label={`Work ${index + 1} status`} value={item.status} onChange={(e) => update({ status: e.target.value as WorkEntryDto['status'] })} style={selectStyle()}>
-                  {STATUS_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div style={{ flex: 1 }}>
-                <label style={miniLabel}>Date</label>
-                <input aria-label={`Work ${index + 1} date`} type="month" value={item.date ?? ''} onChange={(e) => update({ date: e.target.value || null })} style={inputStyle()} />
-              </div>
-              <label style={{ ...miniLabel, display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.875rem', whiteSpace: 'nowrap' }}>
-                <input aria-label={`Work ${index + 1} featured`} type="checkbox" checked={item.featured} onChange={(e) => update({ featured: e.target.checked })} />
-                Featured
-              </label>
-            </div>
-            <StagesEditor
-              stages={item.stages}
-              onChange={(stages) => update({ stages })}
-              workLabel={item.name || `Work ${index + 1}`}
-            />
+            <StagesEditor stages={item.stages} onChange={(stages) => update({ stages })} workLabel={item.name || `Work ${index + 1}`} />
           </>
         )}
       />
-      <EditActions onCancel={done} saving={saving} disabled={hasOverlongSummary} />
+      {hasIncompleteHotspot ? (
+        <Notice>Give every hotspot a name and a line for your agent before saving — or remove the ones you don’t need.</Notice>
+      ) : null}
+      <EditActions onCancel={done} saving={form.saving} disabled={hasOverlongSummary || hasMissingDate || hasIncompleteHotspot} />
     </form>
   );
 }

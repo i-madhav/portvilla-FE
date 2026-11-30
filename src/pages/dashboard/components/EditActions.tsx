@@ -14,9 +14,9 @@ interface EditActionsProps {
 
 export function EditActions({ onCancel, saving, saveLabel = 'Save', disabled = false }: EditActionsProps) {
   return (
-    <div className="mt-4 flex justify-end gap-2">
-      <Button type="button" variant="secondary" size="compact" onClick={onCancel} disabled={saving}>Cancel</Button>
-      <Button type="submit" size="compact" disabled={saving || disabled}>{saving ? 'Saving…' : saveLabel}</Button>
+    <div className="pv-form-actions">
+      <Button onClick={onCancel} disabled={saving}>Cancel</Button>
+      <Button type="submit" variant="primary" icon="check" loading={saving} disabled={disabled}>{saveLabel}</Button>
     </div>
   );
 }

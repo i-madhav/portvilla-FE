@@ -1,20 +1,17 @@
 import { useState } from 'react';
-import type { EntityType } from '@typings/profileApi';
-import { labelStyle, inputStyle, textareaStyle, selectStyle } from '@shared-components/theme';
+import type { EntityType, IdentitySection as IdentityData } from '@typings/profileApi';
+import { InputField, SelectField, TextareaField } from '@shared-components/ui';
+import { ImageField } from '@shared-components/forms/ImageField';
+import { mediaUrl } from '@app/lib/media/mediaUrl';
+import { ENTITY_TYPE_LABELS, toOptions } from '@app/lib/profile/options';
+import { orNull } from '@app/lib/ui/formHelpers';
 import { EditableSection } from '../components/EditableSection';
 import { EditActions } from '../components/EditActions';
-import { KeyValue } from '../components/display';
+import { KeyValue, KeyValueList } from '../components/KeyValue';
+import { useSectionForm } from '../hooks/useSectionForm';
 import type { SectionProps } from './types';
 
-const ENTITY_LABELS: Record<EntityType, string> = {
-  individual: 'Individual / Freelancer',
-  company: 'Company / Startup',
-  product: 'Product',
-  organization: 'Organization / Community',
-};
-
-const miniLabel = { ...labelStyle, fontSize: '0.7rem', marginTop: '0.75rem' };
-const orNull = (s: string) => (s.trim() ? s.trim() : null);
+const ENTITY_OPTIONS = toOptions(ENTITY_TYPE_LABELS);
 const foundedOrBornLabel = (type: EntityType) => (type === 'individual' ? 'Born' : 'Founded');
 
 export function IdentitySection({ profile, save }: SectionProps) {
@@ -25,9 +22,11 @@ export function IdentitySection({ profile, save }: SectionProps) {
       title="Identity"
       description="The first thing visitors and your agent know about you."
       view={
-        <div>
+        <KeyValueList>
+          <KeyValue label="Profile image" value={id.primaryImage ? <img className="pv-kv-thumb" src={mediaUrl(id.primaryImage, 't')} alt="" /> : null} />
+          <KeyValue label="Cover image" value={id.coverImage ? <img className="pv-kv-thumb" data-shape="wide" src={mediaUrl(id.coverImage, 't')} alt="" /> : null} />
           <KeyValue label="Name" value={id.name} />
-          <KeyValue label="Type" value={ENTITY_LABELS[id.entityType]} />
+          <KeyValue label="Type" value={ENTITY_TYPE_LABELS[id.entityType]} />
           <KeyValue label="Tagline" value={id.tagline} />
           <KeyValue label="Bio" value={id.bio} />
           <KeyValue label="About" value={id.about} />
@@ -35,100 +34,84 @@ export function IdentitySection({ profile, save }: SectionProps) {
           <KeyValue label={foundedOrBornLabel(id.entityType)} value={id.foundedOrBorn} />
           <KeyValue label="Industry" value={id.industry} />
           <KeyValue label="Availability" value={id.availability} />
-        </div>
+        </KeyValueList>
       }
       edit={({ done }) => <IdentityEdit id={id} save={save} done={done} />}
     />
   );
 }
 
-function IdentityEdit({
-  id,
-  save,
-  done,
-}: {
-  id: SectionProps['profile']['identity'];
-  save: SectionProps['save'];
-  done: () => void;
-}) {
-  const [name, setName] = useState(id.name);
-  const [entityType, setEntityType] = useState<EntityType>(id.entityType);
-  const [tagline, setTagline] = useState(id.tagline ?? '');
-  const [bio, setBio] = useState(id.bio ?? '');
-  const [about, setAbout] = useState(id.about ?? '');
-  const [location, setLocation] = useState(id.location ?? '');
-  const [foundedOrBorn, setFoundedOrBorn] = useState(id.foundedOrBorn ?? '');
-  const [industry, setIndustry] = useState(id.industry ?? '');
-  const [availability, setAvailability] = useState(id.availability ?? '');
-  const [saving, setSaving] = useState(false);
+interface Draft {
+  name: string;
+  entityType: EntityType;
+  tagline: string;
+  bio: string;
+  about: string;
+  location: string;
+  foundedOrBorn: string;
+  industry: string;
+  availability: string;
+  primaryImage: string | null;
+  coverImage: string | null;
+}
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || saving) return;
-    setSaving(true);
-    try {
-      await save({
-        identity: {
-          name: name.trim(),
-          entityType,
-          tagline: orNull(tagline),
-          bio: orNull(bio),
-          about: orNull(about),
-          location: orNull(location),
-          foundedOrBorn: orNull(foundedOrBorn),
-          industry: orNull(industry),
-          availability: orNull(availability),
-        },
-      });
-      done();
-    } catch {
-      /* toast handled upstream */
-    } finally {
-      setSaving(false);
-    }
-  };
+function IdentityEdit({ id, save, done }: { id: IdentityData; save: SectionProps['save']; done: () => void }) {
+  const [draft, setDraft] = useState<Draft>({
+    name: id.name,
+    entityType: id.entityType,
+    tagline: id.tagline ?? '',
+    bio: id.bio ?? '',
+    about: id.about ?? '',
+    location: id.location ?? '',
+    foundedOrBorn: id.foundedOrBorn ?? '',
+    industry: id.industry ?? '',
+    availability: id.availability ?? '',
+    primaryImage: id.primaryImage,
+    coverImage: id.coverImage,
+  });
+  const form = useSectionForm(save, done);
+  const set = <K extends keyof Draft>(key: K) => (value: Draft[K]) => setDraft((current) => ({ ...current, [key]: value }));
+  const nameMissing = !draft.name.trim();
 
   return (
-    <form onSubmit={submit}>
-      <label style={{ ...miniLabel, marginTop: 0 }}>Type</label>
-      <select aria-label="Profile type" value={entityType} onChange={(e) => setEntityType(e.target.value as EntityType)} style={selectStyle()}>
-        {Object.entries(ENTITY_LABELS).map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
-
-      <label style={miniLabel}>Name</label>
-      <input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} style={inputStyle(name.trim() ? 'default' : 'error')} />
-
-      <label style={miniLabel}>Tagline</label>
-      <input aria-label="Tagline" value={tagline} onChange={(e) => setTagline(e.target.value)} style={inputStyle()} maxLength={120} />
-
-      <label style={miniLabel}>Bio</label>
-      <textarea aria-label="Bio" value={bio} onChange={(e) => setBio(e.target.value)} style={textareaStyle()} rows={2} maxLength={500} />
-
-      <label style={miniLabel}>About</label>
-      <textarea aria-label="About" value={about} onChange={(e) => setAbout(e.target.value)} style={textareaStyle()} rows={4} maxLength={2000} />
-
-      <div style={{ display: 'flex', gap: '0.75rem' }}>
-        <div style={{ flex: 1 }}>
-          <label style={miniLabel}>Location</label>
-          <input aria-label="Location" value={location} onChange={(e) => setLocation(e.target.value)} style={inputStyle()} />
-        </div>
-        <div style={{ flex: 1 }}>
-          <label style={miniLabel}>Industry</label>
-          <input aria-label="Industry" value={industry} onChange={(e) => setIndustry(e.target.value)} style={inputStyle()} />
-        </div>
+    <form
+      className="pv-form"
+      onSubmit={form.submit(() => nameMissing ? null : ({
+        identity: {
+          name: draft.name.trim(),
+          entityType: draft.entityType,
+          tagline: orNull(draft.tagline),
+          bio: orNull(draft.bio),
+          about: orNull(draft.about),
+          location: orNull(draft.location),
+          foundedOrBorn: orNull(draft.foundedOrBorn),
+          industry: orNull(draft.industry),
+          availability: orNull(draft.availability),
+          // Sent only when changed: a legacy `/uploads/…` path from the old
+          // endpoint is not a URL, and re-sending it would fail the whole save.
+          ...(draft.primaryImage !== id.primaryImage ? { primaryImage: draft.primaryImage } : {}),
+          ...(draft.coverImage !== id.coverImage ? { coverImage: draft.coverImage } : {}),
+        },
+      }))}
+    >
+      <div className="pv-form-row">
+        <ImageField label="Profile image" optional kind="profileImage" value={draft.primaryImage} onChange={set('primaryImage')} />
+        <ImageField label="Cover image" optional kind="coverImage" shape="wide" value={draft.coverImage} onChange={set('coverImage')} />
       </div>
-
-      <label style={miniLabel}>{foundedOrBornLabel(entityType)}</label>
-      <input aria-label={foundedOrBornLabel(entityType)} value={foundedOrBorn} onChange={(e) => setFoundedOrBorn(e.target.value)} style={inputStyle()} placeholder="2019" />
-
-      <label style={miniLabel}>Availability</label>
-      <input aria-label="Availability" value={availability} onChange={(e) => setAvailability(e.target.value)} style={inputStyle()} />
-
-      <EditActions onCancel={done} saving={saving} />
+      <SelectField label="This profile is for" options={ENTITY_OPTIONS} value={draft.entityType} onChange={set('entityType')} />
+      <InputField label="Name" required value={draft.name} onChange={(event) => set('name')(event.target.value)} error={nameMissing ? 'A name is required.' : null} />
+      <InputField label="Tagline" optional maxLength={120} value={draft.tagline} onChange={(event) => set('tagline')(event.target.value)} hint="One line your agent can use to explain what you do." />
+      <TextareaField label="Bio" optional rows={2} maxLength={500} value={draft.bio} onChange={(event) => set('bio')(event.target.value)} />
+      <TextareaField label="About" optional rows={4} maxLength={2000} value={draft.about} onChange={(event) => set('about')(event.target.value)} />
+      <div className="pv-form-row">
+        <InputField label="Location" optional value={draft.location} onChange={(event) => set('location')(event.target.value)} />
+        <InputField label="Industry" optional value={draft.industry} onChange={(event) => set('industry')(event.target.value)} />
+      </div>
+      <div className="pv-form-row">
+        <InputField label={foundedOrBornLabel(draft.entityType)} optional placeholder="2019" value={draft.foundedOrBorn} onChange={(event) => set('foundedOrBorn')(event.target.value)} />
+        <InputField label="Availability" optional placeholder="Open to freelance" value={draft.availability} onChange={(event) => set('availability')(event.target.value)} />
+      </div>
+      <EditActions onCancel={done} saving={form.saving} disabled={nameMissing} />
     </form>
   );
 }

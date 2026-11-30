@@ -1,5 +1,5 @@
 import { useContext, useEffect } from 'react';
-import { DirtyContext } from './dirtyContext';
+import { DirtyContext } from '../lib/dirtyRegistry';
 
 /** Reports one editor's unsaved-changes state to the surrounding DirtyGuard. */
 export function useDirtyReporter(id: string, dirty: boolean) {

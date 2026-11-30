@@ -4,7 +4,7 @@ import { DashboardLayout } from '@pages/dashboard/DashboardLayout';
 import { OverviewView } from '@pages/dashboard/views/OverviewView';
 import { KnowledgeView } from '@pages/dashboard/views/KnowledgeView';
 import { ConfigurationView } from '@pages/dashboard/views/ConfigurationView';
-import { DEFAULT_KNOWLEDGE_SECTION } from '@pages/dashboard/knowledgeSections';
+import { DEFAULT_KNOWLEDGE_SECTION } from '@pages/dashboard/lib/knowledgeSections';
 
 /**
  * Dashboard routes — the authenticated home. Each workspace is its own path so

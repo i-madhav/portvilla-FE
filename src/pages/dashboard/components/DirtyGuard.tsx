@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useBlocker } from 'react-router-dom';
-import { Button } from '@shared-components/ui';
-import { DirtyContext } from './dirtyContext';
+import { Button, Modal } from '@shared-components/ui';
+import { DirtyContext } from '../lib/dirtyRegistry';
 
 /**
  * Tracks open editors that hold unsaved changes and stops navigation — both
@@ -43,38 +43,34 @@ export function DirtyGuard({ children }: { children: ReactNode }) {
   }, [hasDirty]);
 
   const value = useMemo(() => ({ setDirty }), [setDirty]);
+  const keep = () => blocker.reset?.();
+  const discard = () => {
+    setDirtyIds(new Set());
+    blocker.proceed?.();
+  };
 
   return (
     <DirtyContext.Provider value={value}>
       {children}
-      {blocker.state === 'blocked' ? (
-        <div className="pv-dialog-scrim" role="presentation">
-          <div className="pv-dialog" role="alertdialog" aria-modal="true" aria-labelledby="pv-discard-title">
-            <h2 id="pv-discard-title">Discard unsaved changes?</h2>
-            <p>
-              {dirtyIds.size === 1
-                ? 'One section has edits that have not been saved.'
-                : `${dirtyIds.size} sections have edits that have not been saved.`}{' '}
-              Leaving now discards them.
-            </p>
-            <div className="pv-dialog-actions">
-              <Button type="button" variant="secondary" size="compact" onClick={() => blocker.reset?.()}>
-                Keep editing
-              </Button>
-              <Button
-                type="button"
-                size="compact"
-                onClick={() => {
-                  setDirtyIds(new Set());
-                  blocker.proceed?.();
-                }}
-              >
-                Discard changes
-              </Button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <Modal
+        open={blocker.state === 'blocked'}
+        onClose={keep}
+        role="alertdialog"
+        title="Discard unsaved changes?"
+        footer={
+          <>
+            <Button onClick={keep}>Keep editing</Button>
+            <Button variant="danger" icon="trash" onClick={discard}>Discard changes</Button>
+          </>
+        }
+      >
+        <p className="pv-body">
+          {dirtyIds.size === 1
+            ? 'One section has edits that have not been saved.'
+            : `${dirtyIds.size} sections have edits that have not been saved.`}{' '}
+          Leaving now discards them.
+        </p>
+      </Modal>
     </DirtyContext.Provider>
   );
 }
