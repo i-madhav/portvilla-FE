@@ -1,4 +1,4 @@
-import type { IncomingSlide } from '@typings/slides';
+import type { FocusKey, IncomingSlide } from '@typings/slides';
 
 /**
  * The agent → browser protocol, over LiveKit's data channel on the
@@ -10,11 +10,15 @@ import type { IncomingSlide } from '@typings/slides';
  * repositories before a new section could appear on screen — now the backend
  * derives a slide, the agent forwards it, and this app renders whichever
  * templates it happens to know.
+ *
+ * `SHOW_SLIDE` also carries `focusKey` (plan §15): the one thing on the slide
+ * the agent is pointing at, or null. The same `slideId` with a new key is a
+ * focus change, not a slide change — the stage keys its transition by id.
  */
 export const UI_COMMAND_TOPIC = 'ui-command';
 
 export type UiCommand =
-  | { type: 'SHOW_SLIDE'; payload: IncomingSlide }
+  | { type: 'SHOW_SLIDE'; payload: IncomingSlide; focusKey: FocusKey | null }
   | { type: 'ORB_TO_PIP' }
   | { type: 'ORB_FULLSCREEN' }
   | { type: 'CLEAR_CONTENT' }
@@ -47,7 +51,7 @@ export function parseUiCommand(text: string): UiCommand | null {
     case 'SHOW_WAITLIST':
       return { type };
     case 'SHOW_SLIDE':
-      return isSlideLike(payload) ? { type, payload } : null;
+      return isSlideLike(payload) ? { type, payload, focusKey: focusKeyOf(payload) } : null;
     default:
       return null;
   }
@@ -66,4 +70,14 @@ function isSlideLike(value: unknown): value is IncomingSlide {
     typeof slide.template === 'string' &&
     typeof slide.title === 'string'
   );
+}
+
+/**
+ * The key rides inside the command's payload, beside `slideId`. An agent from
+ * before focus existed sends none, and anything that is not a non-empty
+ * string means "unfocused" rather than a dropped command.
+ */
+function focusKeyOf(slide: IncomingSlide): FocusKey | null {
+  const key = (slide as unknown as Record<string, unknown>).focusKey;
+  return typeof key === 'string' && key.length > 0 ? key : null;
 }

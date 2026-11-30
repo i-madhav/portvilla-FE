@@ -1,4 +1,4 @@
-import { apiClient, authClient, UPLOAD_TIMEOUT_MS } from '@app/lib/api';
+import { apiClient, authClient, GENERATION_TIMEOUT_MS, UPLOAD_TIMEOUT_MS } from '@app/lib/api';
 import type {
   ProfileDataResponseDto,
   CreateProfilePayload,
@@ -6,6 +6,10 @@ import type {
   UsernameAvailabilityDto,
   ResumeUploadResponseDto,
   PublicProfileDto,
+  AgentStackCatalogDto,
+  ProfilePreviewDto,
+  GenerateProfilePayload,
+  ProfileDraftResponseDto,
 } from '@typings/profileApi';
 
 // ─── Public endpoints ────────────────────────────────────────────────────────
@@ -48,6 +52,29 @@ export function getOwnProfile(): Promise<ProfileDataResponseDto> {
   return authClient.get<ProfileDataResponseDto>('/profiles/me');
 }
 
+/** Exactly what the voice agent would narrate for this profile right now. */
+export function getProfilePreview(): Promise<ProfilePreviewDto> {
+  return authClient.get<ProfilePreviewDto>('/profiles/me/preview');
+}
+
+/**
+ * Draft every section from one description. Writes nothing: the owner accepts
+ * the draft, section by section, through {@link updateProfile}.
+ *
+ * Not retried — a POST is never retried by the client, and each attempt is a
+ * paid model run the API throttles to five per ten minutes.
+ */
+export function generateProfile(payload: GenerateProfilePayload): Promise<ProfileDraftResponseDto> {
+  return authClient.post<ProfileDraftResponseDto>('/profiles/me/generate', payload, {
+    timeoutMs: GENERATION_TIMEOUT_MS,
+  });
+}
+
+/** What the owner may pick for the agent's voice, models, language and turn-taking. Static. */
+export function getAgentStackCatalog(): Promise<AgentStackCatalogDto> {
+  return authClient.get<AgentStackCatalogDto>('/profiles/agent-stack/catalog');
+}
+
 /** Partially update the authenticated user's profile. */
 export function updateProfile(payload: UpdateProfilePayload): Promise<ProfileDataResponseDto> {
   return authClient.patch<ProfileDataResponseDto>('/profiles/me', payload);
@@ -65,16 +92,6 @@ export function uploadResume(file: File): Promise<ResumeUploadResponseDto> {
   formData.append('resume', file);
 
   return authClient.post<ResumeUploadResponseDto>('/profiles/me/resume', formData, {
-    timeoutMs: UPLOAD_TIMEOUT_MS,
-  });
-}
-
-/** Upload a profile image (JPEG/PNG/WebP, max 2MB). Field name must be 'profileImage'. */
-export function uploadProfileImage(file: File): Promise<ProfileDataResponseDto> {
-  const formData = new FormData();
-  formData.append('profileImage', file);
-
-  return authClient.post<ProfileDataResponseDto>('/profiles/me/profile-image', formData, {
     timeoutMs: UPLOAD_TIMEOUT_MS,
   });
 }

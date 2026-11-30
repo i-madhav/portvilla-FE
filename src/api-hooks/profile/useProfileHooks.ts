@@ -18,6 +18,10 @@ import type {
   UpdateProfilePayload,
   UsernameAvailabilityDto,
   ResumeUploadResponseDto,
+  AgentStackCatalogDto,
+  ProfilePreviewDto,
+  GenerateProfilePayload,
+  ProfileDraftResponseDto,
 } from '@typings/profileApi';
 import { validateUsername } from '@typings/profileApi';
 import {
@@ -25,9 +29,11 @@ import {
   getOwnProfile,
   updateProfile as updateProfileApi,
   uploadResume as uploadResumeApi,
-  uploadProfileImage as uploadProfileImageApi,
   deleteProfile as deleteProfileApi,
   checkUsernameAvailability,
+  getAgentStackCatalog,
+  getProfilePreview,
+  generateProfile as generateProfileApi,
 } from './profileApiFns';
 
 // ─── Query keys ──────────────────────────────────────────────────────────────
@@ -36,7 +42,58 @@ export const profileKeys = {
   all: ['profile'] as const,
   own: () => ['profile', 'own'] as const,
   usernameAvailability: (u: string) => ['profile', 'username-available', u] as const,
+  agentStackCatalog: () => ['profile', 'agent-stack-catalog'] as const,
+  preview: () => ['profile', 'preview'] as const,
 } as const;
+
+// ─── Agent stack catalog ─────────────────────────────────────────────────────
+
+/**
+ * The options the Configuration cards render from. Static server data, so it
+ * is fetched once per session and shared by every card that needs a label.
+ */
+export function useAgentStackCatalog(enabled = true) {
+  return useQuery<AgentStackCatalogDto, Error>({
+    queryKey: profileKeys.agentStackCatalog(),
+    queryFn: getAgentStackCatalog,
+    enabled,
+    staleTime: Infinity,
+  });
+}
+
+// ─── Slide preview ────────────────────────────────────────────────────────────
+
+/**
+ * Exactly what the voice agent would narrate right now — same derived catalog
+ * `GET /agent/context/:username` serves the worker. Refetched whenever a
+ * knowledge section save invalidates `profileKeys.own()`, since `own` and this
+ * are derived from the same document.
+ */
+export function useProfilePreview(enabled = true) {
+  return useQuery<ProfilePreviewDto, Error>({
+    queryKey: profileKeys.preview(),
+    queryFn: getProfilePreview,
+    enabled,
+    staleTime: 10_000,
+  });
+}
+
+// ─── Generation ───────────────────────────────────────────────────────────────
+
+/**
+ * One description in, a draft of every section out — see `generateProfile`.
+ *
+ * Deliberately bare: it touches neither the store nor the query cache, because
+ * nothing was written, and it does not toast, because both hosts (the
+ * onboarding Generate step and the dashboard's regenerate drawer) show the
+ * failure inline beside a retry. Accepting a draft goes through
+ * {@link useUpdateProfile}, the one write path.
+ */
+export function useGenerateProfile() {
+  return useMutation<ProfileDraftResponseDto, Error, GenerateProfilePayload>({
+    mutationFn: (payload) => generateProfileApi(payload),
+  });
+}
 
 // ─── Username availability ───────────────────────────────────────────────────
 
@@ -196,6 +253,7 @@ export function useCreateProfile() {
     onSuccess: (data) => {
       onMutationSuccess(data);
       queryClient.invalidateQueries({ queryKey: profileKeys.own() });
+      queryClient.invalidateQueries({ queryKey: profileKeys.preview() });
     },
     onError: (error) => {
       onMutationError(error, 'Profile creation failed');
@@ -214,6 +272,7 @@ export function useUpdateProfile() {
     onSuccess: (data) => {
       onMutationSuccess(data, 'Profile updated');
       queryClient.invalidateQueries({ queryKey: profileKeys.own() });
+      queryClient.invalidateQueries({ queryKey: profileKeys.preview() });
     },
     onError: (error) => {
       onMutationError(error, 'Profile update failed');
@@ -238,27 +297,10 @@ export function useUploadResume() {
     onSuccess: (data) => {
       onMutationSuccess(data.profile, 'Resume uploaded');
       queryClient.invalidateQueries({ queryKey: profileKeys.own() });
+      queryClient.invalidateQueries({ queryKey: profileKeys.preview() });
     },
     onError: (error) => {
       onMutationError(error, 'Resume upload failed');
-    },
-  });
-}
-
-/** Upload a profile image (JPEG/PNG/WebP, max 2MB). */
-export function useUploadProfileImage() {
-  const { onMutateStart, onMutationSuccess, onMutationError } = useMutationCallbacks();
-  const queryClient = useQueryClient();
-
-  return useMutation<ProfileDataResponseDto, Error, File>({
-    mutationFn: (file) => uploadProfileImageApi(file),
-    onMutate: onMutateStart,
-    onSuccess: (data) => {
-      onMutationSuccess(data, 'Profile image updated');
-      queryClient.invalidateQueries({ queryKey: profileKeys.own() });
-    },
-    onError: (error) => {
-      onMutationError(error, 'Image upload failed');
     },
   });
 }

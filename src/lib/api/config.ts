@@ -25,6 +25,13 @@ export const DEFAULT_TIMEOUT_MS = 30_000;
 /** File uploads are slow; they get a longer leash than a JSON call. */
 export const UPLOAD_TIMEOUT_MS = 120_000;
 
+/**
+ * Drafting a profile is two model rounds — the fact sheet, then every section
+ * in parallel — and the API gives each call up to 120s. The worst honest case
+ * is both rounds running long, so the client waits for both before giving up.
+ */
+export const GENERATION_TIMEOUT_MS = 240_000;
+
 /** Retry budget for idempotent requests (attempts *after* the first). */
 export const MAX_RETRIES = 2;
 
