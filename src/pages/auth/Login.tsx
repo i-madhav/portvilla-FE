@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAppSelector } from '@stores/store';
 import { useLogin, useLoginWithOtp, useRequestLoginOtp } from '@api-hooks/auth/useAuthHooks';
 import { ROUTES } from '@routes/index';
-import { AuthShell, Button, FormNotice, InputField } from '@shared-components/ui';
+import { AuthShell, Button, InputField, Notice } from '@shared-components/ui';
 
 type Tab = 'password' | 'otp';
 type OtpStep = 'request' | 'verify';
@@ -59,37 +59,33 @@ export function Login() {
       eyebrow="01 — account access"
       title="Welcome back."
       description="Open the profile and agent configuration attached to your account."
-      footer={<>No account yet? <Link className="font-semibold text-violet-deep" to={ROUTES.SIGNUP}>Create one</Link></>}
+      footer={<>No account yet? <Link className="pv-link pv-focusable" to={ROUTES.SIGNUP}>Create one</Link></>}
     >
-      <div className="grid grid-cols-2 gap-2 rounded-pill border border-ink-8 bg-paper-raised/60 p-1">
-        <Button size="compact" variant={tab === 'password' ? 'primary' : 'ghost'} aria-pressed={tab === 'password'} onClick={() => setTab('password')}>
-          Password
-        </Button>
-        <Button size="compact" variant={tab === 'otp' ? 'primary' : 'ghost'} aria-pressed={tab === 'otp'} onClick={() => setTab('otp')}>
-          Email code
-        </Button>
+      <div className="pv-auth-switch" role="group" aria-label="Sign-in method">
+        <Button variant={tab === 'password' ? 'primary' : 'ghost'} aria-pressed={tab === 'password'} onClick={() => setTab('password')}>Password</Button>
+        <Button variant={tab === 'otp' ? 'primary' : 'ghost'} aria-pressed={tab === 'otp'} onClick={() => setTab('otp')}>Email code</Button>
       </div>
 
       {tab === 'password' ? (
-        <form onSubmit={handlePasswordLogin} className="grid gap-5">
+        <form onSubmit={handlePasswordLogin} className="pv-form">
           <InputField label="Email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
           <InputField label="Password" type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Your password" />
-          {error ? <FormNotice>error / {error}</FormNotice> : null}
-          <Button type="submit" fullWidth disabled={isLoading}>{isLoading ? 'Signing in…' : 'Sign in'}</Button>
-          <Link className="pv-focusable justify-self-center rounded-pill font-mono text-micro text-violet-deep" to={ROUTES.FORGOT_PASSWORD}>Forgot password?</Link>
+          {error ? <Notice tone="error">{error}</Notice> : null}
+          <Button type="submit" variant="primary" size="lg" fullWidth loading={isLoading}>Sign in</Button>
+          <Link className="pv-link pv-small pv-focusable pv-step-note" to={ROUTES.FORGOT_PASSWORD}>Forgot password?</Link>
         </form>
       ) : otpStep === 'request' ? (
-        <form onSubmit={handleRequestOtp} className="grid gap-5">
+        <form onSubmit={handleRequestOtp} className="pv-form">
           <InputField label="Email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
-          {error ? <FormNotice>error / {error}</FormNotice> : null}
-          <Button type="submit" fullWidth disabled={isLoading}>{isLoading ? 'Sending code…' : 'Send login code'}</Button>
+          {error ? <Notice tone="error">{error}</Notice> : null}
+          <Button type="submit" variant="primary" size="lg" fullWidth loading={isLoading}>Send login code</Button>
         </form>
       ) : (
-        <form onSubmit={handleOtpLogin} className="grid gap-5">
-          <p className="font-mono text-micro text-ink-45">delivery / {email}</p>
+        <form onSubmit={handleOtpLogin} className="pv-form">
+          <Notice>We sent a six-digit code to {email}.</Notice>
           <InputField label="Login code" type="text" required inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))} placeholder="123456" autoFocus />
-          {error ? <FormNotice>error / {error}</FormNotice> : null}
-          <Button type="submit" fullWidth disabled={isLoading}>{isLoading ? 'Signing in…' : 'Sign in'}</Button>
+          {error ? <Notice tone="error">{error}</Notice> : null}
+          <Button type="submit" variant="primary" size="lg" fullWidth loading={isLoading}>Sign in</Button>
           <Button variant="ghost" fullWidth onClick={() => setOtpStep('request')}>Use a different email</Button>
         </form>
       )}
