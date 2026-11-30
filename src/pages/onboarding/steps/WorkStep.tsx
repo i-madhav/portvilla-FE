@@ -1,60 +1,36 @@
 import { useState, useMemo } from 'react';
-import type { WorkEntryDto, WorkType } from '@typings/profileApi';
-import { WorkType as WorkTypeEnum } from '@typings/profileApi';
+import type { EntityType, WorkEntryDto } from '@typings/profileApi';
+import { Field, InputField, Notice, SelectField, TextareaField } from '@shared-components/ui';
 import { RepeatableList } from '@shared-components/forms/RepeatableList';
 import { ChipInput } from '@shared-components/forms/ChipInput';
+import { emptyWork } from '@app/lib/profile/entryFactories';
+import { workTypesFor } from '@app/lib/profile/options';
 import { StepActions } from '../components/StepActions';
 import { StepHeader } from '../components/StepHeader';
-import { labelStyle, inputStyle, textareaStyle, selectStyle, noticeStyle } from '../styles';
+
+/** A resume-drafted work: everything a saved one has, but the date may be unknown yet. */
+type WorkDraft = Omit<WorkEntryDto, 'date'> & { date: string | null };
 
 interface WorkStepProps {
+  entityType: EntityType;
   initial: WorkEntryDto[];
-  suggested: WorkEntryDto[];
+  suggested: WorkDraft[];
   onContinue: (works: WorkEntryDto[]) => void;
   onSkip: () => void;
   onFinishNow: () => void;
   busy: boolean;
 }
 
-const makeEmpty = (): WorkEntryDto => ({
-  type: WorkTypeEnum.Project,
-  name: '',
-  tagline: null,
-  description: '',
-  url: null,
-  repoUrl: null,
-  coverImage: null,
-  screenshots: [],
-  technologies: [],
-  tags: [],
-  status: 'completed',
-  highlights: [],
-  featured: false,
-  codeSnippets: [],
-  date: null,
-  stages: [],
-});
-
-const TYPE_OPTIONS: { value: WorkType; label: string }[] = Object.values(WorkTypeEnum).map((v) => ({
-  value: v,
-  label: v.charAt(0).toUpperCase() + v.slice(1).replace(/-/g, ' '),
-}));
-
-const miniLabel = { ...labelStyle, fontSize: '0.72rem', marginBottom: '0.3rem' };
-
-const isBlank = (w: WorkEntryDto) =>
+const isBlank = (w: WorkDraft) =>
   !w.name.trim() && !w.description.trim() && !w.tagline?.trim() && w.technologies.length === 0;
-const isComplete = (w: WorkEntryDto) => !!w.name.trim();
+// A date is required to save, but not to count as "started" — that distinction
+// is what lets `incomplete` name the actual missing field instead of just "invalid".
+const hasName = (w: WorkDraft) => !!w.name.trim();
+const isComplete = (w: WorkDraft) => hasName(w) && !!w.date?.trim();
 
-export function WorkStep({
-  initial,
-  suggested,
-  onContinue,
-  onSkip,
-  onFinishNow,
-  busy,
-}: WorkStepProps) {
-  const [items, setItems] = useState<WorkEntryDto[]>(() => (initial.length ? initial : suggested));
+export function WorkStep({ entityType, initial, suggested, onContinue, onSkip, onFinishNow, busy }: WorkStepProps) {
+  const [items, setItems] = useState<WorkDraft[]>(() => (initial.length ? initial : suggested));
+  const types = workTypesFor(entityType);
 
   const incomplete = useMemo(
     () => items.map((w, i) => ({ w, i })).filter(({ w }) => !isBlank(w) && !isComplete(w)),
@@ -64,162 +40,77 @@ export function WorkStep({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (incomplete.length > 0) return;
-    onContinue(items.filter(isComplete));
+    // `isComplete` already proved `date` is non-empty for every item kept here.
+    onContinue(items.filter(isComplete) as WorkEntryDto[]);
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form className="pv-step-form" onSubmit={handleSubmit}>
       <StepHeader
         title="What have you built?"
-        subtitle="Projects, products, writing — the things you'd want someone to ask about."
+        subtitle="Projects, products, writing — the things you’d want someone to ask about."
       />
 
-      {suggested.length > 0 && initial.length === 0 && (
-        <p style={{ ...noticeStyle('info'), marginBottom: '1rem' }}>
-          <span>Drafted from your resume. Edit the descriptions so they sound like you.</span>
-        </p>
-      )}
+      {suggested.length > 0 && initial.length === 0 ? (
+        <Notice>Drafted from your resume. Edit the descriptions so they sound like you.</Notice>
+      ) : null}
 
       <RepeatableList
         items={items}
         onChange={setItems}
-        makeEmpty={makeEmpty}
+        makeEmpty={() => emptyWork(entityType)}
         addLabel="Add a project"
         itemNoun="project"
         emptyHint="Nothing here yet. Even one strong project gives your agent a lot to work with."
         renderItem={(item, update, index) => {
-          const flawed = !isBlank(item) && !isComplete(item);
+          const started = !isBlank(item);
           return (
             <>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <div style={{ flex: '1 1 8rem', minWidth: 0 }}>
-                  <label style={miniLabel} htmlFor={`pv-w-type-${index}`}>
-                    Type
-                  </label>
-                  <select
-                    id={`pv-w-type-${index}`}
-                    className="pv-field"
-                    value={item.type}
-                    onChange={(e) => update({ type: e.target.value as WorkType })}
-                    style={selectStyle()}
-                  >
-                    {TYPE_OPTIONS.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div style={{ flex: '2 1 12rem', minWidth: 0 }}>
-                  <label style={miniLabel} htmlFor={`pv-w-name-${index}`}>
-                    Name
-                  </label>
-                  <input
-                    id={`pv-w-name-${index}`}
-                    className="pv-field"
-                    type="text"
-                    value={item.name}
-                    onChange={(e) => update({ name: e.target.value })}
-                    style={inputStyle(flawed ? 'error' : 'default')}
-                    placeholder="Portvilla"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label style={miniLabel} htmlFor={`pv-w-tagline-${index}`}>
-                  One-liner
-                </label>
-                <input
-                  id={`pv-w-tagline-${index}`}
-                  className="pv-field"
-                  type="text"
-                  value={item.tagline ?? ''}
-                  onChange={(e) => update({ tagline: e.target.value || null })}
-                  style={inputStyle()}
-                  placeholder="An AI agent for your portfolio"
-                  maxLength={120}
+              <div className="pv-form-row">
+                <SelectField id={`pv-w-type-${index}`} label="Type" options={types} value={item.type} onChange={(type) => update({ type })} />
+                <InputField
+                  id={`pv-w-name-${index}`}
+                  label="Name"
+                  value={item.name}
+                  onChange={(e) => update({ name: e.target.value })}
+                  placeholder="Portvilla"
+                  error={started && !hasName(item) ? 'Add a name.' : null}
                 />
               </div>
-
-              <div>
-                <label style={miniLabel} htmlFor={`pv-w-desc-${index}`}>
-                  Description
-                </label>
-                <textarea
-                  id={`pv-w-desc-${index}`}
-                  className="pv-field"
-                  value={item.description}
-                  onChange={(e) => update({ description: e.target.value })}
-                  style={{ ...textareaStyle(), minHeight: '4rem' }}
-                  rows={3}
-                  placeholder="What it does, and what you did on it…"
-                />
+              <InputField id={`pv-w-tagline-${index}`} label="One-liner" optional value={item.tagline ?? ''} onChange={(e) => update({ tagline: e.target.value || null })} placeholder="An AI agent for your portfolio" maxLength={120} />
+              <TextareaField id={`pv-w-desc-${index}`} label="Description" rows={3} value={item.description} onChange={(e) => update({ description: e.target.value })} placeholder="What it does, and what you did on it…" />
+              <Field label="Built with" optional>
+                {() => (
+                  <ChipInput ariaLabel={`Technologies for project ${index + 1}`} values={item.technologies} onChange={(technologies) => update({ technologies })} placeholder="TypeScript, Postgres…" />
+                )}
+              </Field>
+              <div className="pv-form-row">
+                <InputField id={`pv-w-url-${index}`} label="Link" optional type="url" value={item.url ?? ''} onChange={(e) => update({ url: e.target.value || null })} placeholder="https://…" />
+                <InputField id={`pv-w-repo-${index}`} label="Repo" optional type="url" value={item.repoUrl ?? ''} onChange={(e) => update({ repoUrl: e.target.value || null })} placeholder="https://github.com/…" />
               </div>
-
-              <div>
-                <label style={miniLabel}>Built with</label>
-                <ChipInput
-                  ariaLabel={`Technologies for project ${index + 1}`}
-                  values={item.technologies}
-                  onChange={(technologies) => update({ technologies })}
-                  placeholder="TypeScript, Postgres…"
-                />
-              </div>
-
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <div style={{ flex: '1 1 10rem', minWidth: 0 }}>
-                  <label style={miniLabel} htmlFor={`pv-w-url-${index}`}>
-                    Link
-                  </label>
-                  <input
-                    id={`pv-w-url-${index}`}
-                    className="pv-field"
-                    type="url"
-                    value={item.url ?? ''}
-                    onChange={(e) => update({ url: e.target.value || null })}
-                    style={inputStyle()}
-                    placeholder="https://…"
-                  />
-                </div>
-                <div style={{ flex: '1 1 10rem', minWidth: 0 }}>
-                  <label style={miniLabel} htmlFor={`pv-w-repo-${index}`}>
-                    Repo
-                  </label>
-                  <input
-                    id={`pv-w-repo-${index}`}
-                    className="pv-field"
-                    type="url"
-                    value={item.repoUrl ?? ''}
-                    onChange={(e) => update({ repoUrl: e.target.value || null })}
-                    style={inputStyle()}
-                    placeholder="https://github.com/…"
-                  />
-                </div>
-              </div>
+              <InputField
+                id={`pv-w-date-${index}`}
+                label="Date"
+                type="month"
+                value={item.date ?? ''}
+                onChange={(e) => update({ date: e.target.value })}
+                error={started && !item.date?.trim() ? 'When did this happen? Needed to place it on the timeline.' : null}
+              />
             </>
           );
         }}
       />
 
-      {incomplete.length > 0 && (
-        <p style={{ ...noticeStyle('error'), marginTop: '0.85rem' }}>
-          <span>
-            {incomplete.length === 1
-              ? `Project ${incomplete[0].i + 1} needs a name.`
-              : `${incomplete.length} projects need a name.`}{' '}
-            Add one or remove the entry.
-          </span>
-        </p>
-      )}
+      {incomplete.length > 0 ? (
+        <Notice tone="error">
+          {incomplete.length === 1
+            ? `Project ${incomplete[0].i + 1} needs ${!hasName(incomplete[0].w) ? 'a name' : 'a date'}.`
+            : `${incomplete.length} projects need a name and a date.`}{' '}
+          Fill it in or remove the entry.
+        </Notice>
+      ) : null}
 
-      <StepActions
-        continueLabel="Continue"
-        onSkip={onSkip}
-        onFinishNow={onFinishNow}
-        busy={busy}
-        disabled={incomplete.length > 0}
-      />
+      <StepActions continueLabel="Continue" onSkip={onSkip} onFinishNow={onFinishNow} busy={busy} disabled={incomplete.length > 0} />
     </form>
   );
 }

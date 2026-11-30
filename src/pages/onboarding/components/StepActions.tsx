@@ -19,19 +19,15 @@ export function StepActions({
   busy = false,
   disabledHint,
 }: StepActionsProps) {
-  const blocked = disabled || busy;
-
   return (
-    <div className="mt-7 grid gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" disabled={blocked} className="flex-1">{busy ? 'Saving…' : continueLabel}</Button>
-        {onSkip ? <Button variant="secondary" onClick={onSkip} disabled={busy}>{skipLabel}</Button> : null}
+    <div className="pv-step-actions">
+      <div className="pv-step-actions-row">
+        <Button type="submit" variant="primary" size="lg" loading={busy} disabled={disabled}>{continueLabel}</Button>
+        {onSkip ? <Button size="lg" onClick={onSkip} disabled={busy}>{skipLabel}</Button> : null}
       </div>
-      {disabled && disabledHint ? <p className="text-micro text-ink-45">{disabledHint}</p> : null}
+      {disabled && disabledHint ? <p className="pv-small">{disabledHint}</p> : null}
       {onFinishNow ? (
-        <Button variant="ghost" size="compact" className="justify-self-center" onClick={onFinishNow} disabled={busy}>
-          Finish setup — I’ll add the rest later
-        </Button>
+        <Button variant="ghost" onClick={onFinishNow} disabled={busy}>Finish setup — I’ll add the rest later</Button>
       ) : null}
     </div>
   );
