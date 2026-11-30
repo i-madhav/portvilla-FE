@@ -6,6 +6,12 @@ import { onboardingRoutes } from './onboarding.routes';
 import { dashboardRoutes } from './dashboard.routes';
 import { publicProfileRoutes } from './publicProfile.routes';
 import { demoDashboardRoutes } from '@pages/demo-dashboard/routes';
+import { notFoundRoutes } from './notFound.routes';
+
+// The demo dashboard and slide specimen are design-review tools: mounted in
+// `vite dev` only. Vite replaces import.meta.env.DEV with `false` in a
+// production build, so the routes and their code drop out of the bundle.
+const devOnlyRoutes: RouteObject[] = import.meta.env.DEV ? demoDashboardRoutes : [];
 
 // Combine route modules — more will be added as features grow.
 // publicProfileRoutes (/:username) stays last: React Router ranks static paths
@@ -16,8 +22,9 @@ export const routes: RouteObject[] = [
   ...authRoutes,
   ...onboardingRoutes,
   ...dashboardRoutes,
-  ...demoDashboardRoutes,
+  ...devOnlyRoutes,
   ...publicProfileRoutes,
+  ...notFoundRoutes,
 ];
 
 // Export individual route modules for testing or specific use cases

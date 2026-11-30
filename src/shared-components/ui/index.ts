@@ -21,4 +21,5 @@ export * from './SectionHead';
 export * from './Segmented';
 export * from './Skeleton';
 export * from './SplitShell';
+export * from './StatusPage';
 export * from './Tabs';

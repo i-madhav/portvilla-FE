@@ -6,7 +6,6 @@ import {
   ForgotPassword,
   ResetPassword,
   VerifyEmailPage,
-  ErrorTestPage,
 } from '@pages/auth';
 
 export const authRoutes: RouteObject[] = [
@@ -47,14 +46,6 @@ export const authRoutes: RouteObject[] = [
     element: (
       <AuthRoute>
         <VerifyEmailPage />
-      </AuthRoute>
-    ),
-  },
-  {
-    path: '/error-test',
-    element: (
-      <AuthRoute>
-        <ErrorTestPage />
       </AuthRoute>
     ),
   },
