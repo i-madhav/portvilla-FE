@@ -1,0 +1,63 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Demo dashboard — only what its Conversations, Knowledge and Access views need
+   beyond the shared primitives and the dashboard stylesheet. Every value is a
+   `--pv-` token. Classes keep the `dx-` prefix so deleting the demo is safe.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* The slide specimen: one column at the public page's reading width. */
+.dx-specimen { min-height: 100vh; padding: var(--pv-s-32) var(--pv-s-16) var(--pv-s-80); background: var(--pv-canvas); }
+.dx-specimen-col { display: grid; gap: var(--pv-s-16); width: 100%; max-width: var(--pv-profile); margin: 0 auto; }
+
+/* Knowledge: the gap log and the source cards. */
+.dx-gap-list { display: grid; }
+.dx-gap-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pv-s-16); padding: var(--pv-s-16) var(--pv-s-20); border-bottom: var(--pv-hairline) solid var(--pv-border); }
+.dx-gap-row:last-child { border-bottom: 0; }
+.dx-gap-copy { flex: 1 1 var(--pv-wrap); display: grid; gap: var(--pv-s-2); min-width: 0; }
+.dx-gap-icon,
+.dx-source-icon { width: var(--pv-chip-lg); height: var(--pv-chip-lg); }
+.dx-gap-icon { border-color: var(--pv-accent-border); background: var(--pv-accent-tint); color: var(--pv-accent); }
+
+.dx-source-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--pv-source-min), 1fr)); gap: var(--pv-s-20); }
+.dx-source { display: grid; gap: var(--pv-s-12); padding: var(--pv-s-20); align-content: start; height: 100%; }
+.dx-source-top { display: flex; align-items: flex-start; gap: var(--pv-s-12); }
+.dx-source-copy { flex: 1; min-width: 0; display: grid; gap: var(--pv-s-2); }
+.dx-source-failed { display: grid; gap: var(--pv-s-12); justify-items: start; }
+.dx-source-stats { display: grid; gap: var(--pv-s-8); }
+
+/* Conversations: the table's skeleton and the <640px card list. */
+.dx-table-skeleton { padding: var(--pv-s-16); }
+.dx-table-skeleton-row { display: flex; align-items: center; gap: var(--pv-s-16); padding: var(--pv-s-12) 0; border-bottom: var(--pv-hairline) solid var(--pv-border); }
+.dx-table-skeleton-row:last-child { border-bottom: 0; }
+.dx-table-skeleton-cell { flex: 1; display: grid; gap: var(--pv-s-8); min-width: 0; }
+
+.dx-conv-card { display: grid; gap: var(--pv-s-12); }
+.dx-conv-card-top { display: flex; align-items: center; gap: var(--pv-s-12); min-width: 0; }
+.dx-conv-card-top .pv-h3 { flex: 1; min-width: 0; }
+.dx-conv-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pv-s-12); }
+
+/* Access: visibility and the key list. */
+.dx-visibility { display: flex; align-items: flex-start; gap: var(--pv-s-16); }
+.dx-key-list { display: grid; }
+.dx-key-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pv-s-16); padding: var(--pv-s-16) var(--pv-s-20); border-bottom: var(--pv-hairline) solid var(--pv-border); }
+.dx-key-row:last-child { border-bottom: 0; }
+.dx-key-copy { flex: 1 1 var(--pv-wrap); display: grid; gap: var(--pv-s-2); min-width: 0; }
+.dx-key-meta { display: grid; gap: var(--pv-s-4); justify-items: start; }
+.dx-key-actions { display: flex; align-items: center; gap: var(--pv-s-4); }
+
+.dx-key-value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pv-s-8);
+  padding: var(--pv-s-4) var(--pv-s-4) var(--pv-s-4) var(--pv-s-12);
+  border: var(--pv-hairline) solid var(--pv-border);
+  border-radius: var(--pv-r-sm);
+  background: var(--pv-surface-sunken);
+  color: var(--pv-fg-2);
+  font-family: var(--pv-font-mono);
+  font-size: var(--pv-text-xs);
+}
+
+@media (max-width: 639px) {
+  .dx-key-actions { flex-wrap: wrap; width: 100%; }
+  .dx-key-value { flex: 1 1 auto; }
+}

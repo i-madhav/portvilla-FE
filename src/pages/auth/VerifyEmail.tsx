@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useResendOtp, useVerifyEmail } from '@api-hooks/auth/useAuthHooks';
 import { ROUTES } from '@routes/index';
 import { useAppSelector } from '@stores/store';
-import { AuthShell, Button, FormNotice, InputField } from '@shared-components/ui';
+import { AuthShell, Button, InputField, Notice } from '@shared-components/ui';
 
 export function VerifyEmailPage() {
   const navigate = useNavigate();
@@ -38,13 +38,15 @@ export function VerifyEmailPage() {
       title="Check your inbox."
       description="Enter the six-digit code sent to the account email."
     >
-      <form onSubmit={handleVerify} className="grid gap-5">
-        {!emailFromState ? <InputField label="Email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /> : <p className="font-mono text-micro text-ink-45">delivery / {email}</p>}
+      <form onSubmit={handleVerify} className="pv-form">
+        {!emailFromState
+          ? <InputField label="Email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
+          : <Notice>We sent the code to {email}.</Notice>}
         <InputField label="Verification code" type="text" required inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))} placeholder="123456" />
-        {error ? <FormNotice>error / {error}</FormNotice> : null}
-        {verifyMutation.isSuccess ? <FormNotice>account.state / verified — redirecting</FormNotice> : null}
-        <Button type="submit" fullWidth disabled={isLoading}>{isLoading ? 'Verifying…' : 'Verify email'}</Button>
-        <Button variant="secondary" fullWidth onClick={handleResend} disabled={isLoading || !email}>Resend code</Button>
+        {error ? <Notice tone="error">{error}</Notice> : null}
+        {verifyMutation.isSuccess ? <Notice tone="success">Email verified. Taking you to sign in.</Notice> : null}
+        <Button type="submit" variant="primary" size="lg" fullWidth loading={isLoading}>Verify email</Button>
+        <Button size="lg" fullWidth onClick={handleResend} disabled={isLoading || !email}>Resend code</Button>
       </form>
     </AuthShell>
   );

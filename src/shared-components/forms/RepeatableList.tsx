@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { COLORS, RADIUS, MOTION } from '@shared-components/theme';
+import { Icon, IconButton } from '@shared-components/ui';
 
 interface RepeatableListProps<T> {
   items: T[];
@@ -10,7 +10,7 @@ interface RepeatableListProps<T> {
   emptyHint?: string;
   /** Render the editable fields for one entry; call `update` with a partial patch. */
   renderItem: (item: T, update: (patch: Partial<T>) => void, index: number) => ReactNode;
-  /** Label for each entry's remove button, e.g. "role" → "Remove role". */
+  /** Noun for each entry's controls, e.g. "role" → "Remove role 2". */
   itemNoun?: string;
   /**
    * Show move up/down controls.
@@ -25,9 +25,9 @@ interface RepeatableListProps<T> {
 }
 
 /**
- * Generic add / remove list editor used across onboarding array-steps and the
- * dashboard. Each entry is a card with a remove button; an "add" button appends
- * a fresh entry from `makeEmpty`.
+ * Generic add / remove list editor used across onboarding and the dashboard.
+ * Each entry is a tile with its own controls; an add button appends a fresh
+ * entry from `makeEmpty`.
  */
 export function RepeatableList<T>({
   items,
@@ -41,168 +41,44 @@ export function RepeatableList<T>({
   maxItems,
 }: RepeatableListProps<T>) {
   const canAdd = maxItems === undefined || items.length < maxItems;
-  const updateAt = (i: number, patch: Partial<T>) =>
-    onChange(items.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
-  const removeAt = (i: number) => onChange(items.filter((_, idx) => idx !== i));
+  const updateAt = (index: number, patch: Partial<T>) =>
+    onChange(items.map((item, current) => (current === index ? { ...item, ...patch } : item)));
+  const removeAt = (index: number) => onChange(items.filter((_, current) => current !== index));
   const add = () => onChange([...items, makeEmpty()]);
 
-  const moveBy = (i: number, delta: number) => {
-    const target = i + delta;
+  const moveBy = (index: number, delta: number) => {
+    const target = index + delta;
     if (target < 0 || target >= items.length) return;
     const next = [...items];
-    [next[i], next[target]] = [next[target], next[i]];
+    [next[index], next[target]] = [next[target], next[index]];
     onChange(next);
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-      {items.length === 0 && emptyHint && (
-        <p style={{ color: COLORS.textMuted, fontSize: '0.8rem', margin: 0 }}>{emptyHint}</p>
-      )}
+    <div className="pv-repeat">
+      {items.length === 0 && emptyHint ? <p className="pv-small">{emptyHint}</p> : null}
 
-      {items.map((item, i) => (
-        <div
-          key={i}
-          style={{
-            position: 'relative',
-            padding: '0.875rem 2.25rem 0.875rem 0.875rem',
-            borderRadius: RADIUS.md,
-            background: COLORS.surfaceRaised,
-            border: `1px solid ${COLORS.borderSubtle}`,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.625rem',
-          }}
-        >
-          {reorderable && (
-            <div
-              style={{
-                position: 'absolute',
-                top: '0.5rem',
-                right: '3.25rem',
-                display: 'flex',
-                gap: '0.15rem',
-              }}
-            >
-              <MoveButton
-                direction="up"
-                disabled={i === 0}
-                onClick={() => moveBy(i, -1)}
-                label={`Move ${itemNoun} ${i + 1} up`}
-              />
-              <MoveButton
-                direction="down"
-                disabled={i === items.length - 1}
-                onClick={() => moveBy(i, 1)}
-                label={`Move ${itemNoun} ${i + 1} down`}
-              />
-            </div>
-          )}
-          <button
-            type="button"
-            className="pv-focusable"
-            onClick={() => removeAt(i)}
-            aria-label={`Remove ${itemNoun} ${i + 1}`}
-            style={{
-              position: 'absolute',
-              top: '0.5rem',
-              right: '0.5rem',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '2.75rem',
-              height: '2.75rem',
-              borderRadius: RADIUS.sm,
-              background: 'transparent',
-              border: 'none',
-              color: COLORS.textMuted,
-              cursor: 'pointer',
-              padding: 0,
-              transition: `color ${MOTION.fast}, background ${MOTION.fast}`,
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.color = COLORS.danger;
-              e.currentTarget.style.background = COLORS.dangerSubtle;
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.color = COLORS.textMuted;
-              e.currentTarget.style.background = 'transparent';
-            }}
-          >
-            <span aria-hidden="true">×</span>
-          </button>
-          {renderItem(item, (patch) => updateAt(i, patch), i)}
+      {items.map((item, index) => (
+        <div key={index} className="pv-repeat-item">
+          <div className="pv-repeat-tools">
+            {reorderable ? (
+              <>
+                <IconButton label={`Move ${itemNoun} ${index + 1} up`} name="chevron-up" disabled={index === 0} onClick={() => moveBy(index, -1)} />
+                <IconButton label={`Move ${itemNoun} ${index + 1} down`} name="chevron-down" disabled={index === items.length - 1} onClick={() => moveBy(index, 1)} />
+              </>
+            ) : null}
+            <IconButton label={`Remove ${itemNoun} ${index + 1}`} name="trash" onClick={() => removeAt(index)} />
+          </div>
+          {renderItem(item, (patch) => updateAt(index, patch), index)}
         </div>
       ))}
 
-      {canAdd && (
-      <button
-        type="button"
-        className="pv-focusable"
-        onClick={add}
-        style={{
-          background: 'transparent',
-          border: `1px dashed ${COLORS.border}`,
-          color: COLORS.textSecondary,
-          borderRadius: RADIUS.md,
-          padding: '0.7rem',
-          minHeight: '2.75rem',
-          cursor: 'pointer',
-          fontSize: '0.85rem',
-          fontWeight: 600,
-          transition: `border-color ${MOTION.fast}, color ${MOTION.fast}`,
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.borderColor = COLORS.accent;
-          e.currentTarget.style.color = COLORS.accent;
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.borderColor = COLORS.border;
-          e.currentTarget.style.color = COLORS.textSecondary;
-        }}
-      >
-        + {addLabel}
-      </button>
-      )}
+      {canAdd ? (
+        <button type="button" className="pv-repeat-add pv-focusable" onClick={add}>
+          <Icon name="plus" size="sm" />
+          {addLabel}
+        </button>
+      ) : null}
     </div>
-  );
-}
-
-function MoveButton({
-  direction,
-  disabled,
-  onClick,
-  label,
-}: {
-  direction: 'up' | 'down';
-  disabled: boolean;
-  onClick: () => void;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      className="pv-focusable"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: '1.5rem',
-        height: '1.5rem',
-        borderRadius: RADIUS.sm,
-        background: 'transparent',
-        border: 'none',
-        color: disabled ? COLORS.borderSubtle : COLORS.textMuted,
-        cursor: disabled ? 'default' : 'pointer',
-        padding: 0,
-        fontSize: '0.7rem',
-        lineHeight: 1,
-      }}
-    >
-      <span aria-hidden="true">{direction === 'up' ? '↑' : '↓'}</span>
-    </button>
   );
 }

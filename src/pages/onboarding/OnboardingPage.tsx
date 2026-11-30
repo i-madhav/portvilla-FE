@@ -4,23 +4,23 @@ import { useAppSelector } from '@stores/store';
 import { ROUTES } from '@routes/index';
 import { useOwnProfileQuery } from '@api-hooks/profile/useProfileHooks';
 import type { ResumeSuggestionsDto } from '@typings/profileApi';
-import { Brand } from '@shared-components/ui';
+import { Panel, Skeleton, SplitShell } from '@shared-components/ui';
 
-import { pageStyle, shellStyle, formColumnStyle, COLORS } from './styles';
+import './onboarding.css';
+import { SetupAside } from './components/SetupAside';
 import { StepIndicator } from './components/StepIndicator';
 import { AccountStep } from './steps/AccountStep';
+import { DescribeStep, type DescribeValues } from './steps/DescribeStep';
+import { GenerateStep } from './steps/GenerateStep';
+import { ReviewStep } from './steps/ReviewStep';
 import { IdentityStep } from './steps/IdentityStep';
 import { ResumeStep } from './steps/ResumeStep';
 import { SkillsStep } from './steps/SkillsStep';
 import { JourneyStep } from './steps/JourneyStep';
 import { WorkStep } from './steps/WorkStep';
 import { ContactStep } from './steps/ContactStep';
-import {
-  useOnboardingFlow,
-  stepIndex,
-  hasOnboardingInProgress,
-  clearDraft,
-} from './hooks/useOnboardingFlow';
+import { useOnboardingFlow } from './hooks/useOnboardingFlow';
+import { stepIndex } from './lib/steps';
 
 const EMPTY_SUGGESTIONS: ResumeSuggestionsDto = {
   identity: null,
@@ -29,6 +29,12 @@ const EMPTY_SUGGESTIONS: ResumeSuggestionsDto = {
   works: [],
 };
 
+/**
+ * The setup flow: one step at a time on the paper side, the whole route on
+ * the ink side, saving as it goes.
+ * Two paths after the account step (plan §10): Describe → Generate → Review,
+ * or the manual steps, each reachable from the other.
+ */
 export function OnboardingPage() {
   const navigate = useNavigate();
   const { accessToken } = useAppSelector((s) => s.auth);
@@ -38,24 +44,27 @@ export function OnboardingPage() {
 
   const [suggestions, setSuggestions] = useState<ResumeSuggestionsDto>(EMPTY_SUGGESTIONS);
 
-  const finish = useCallback(() => navigate(ROUTES.DASHBOARD, { replace: true }), [navigate]);
-  const flow = useOnboardingFlow(finish);
+  const leave = useCallback(
+    (destination: string = ROUTES.DASHBOARD) => navigate(destination, { replace: true }),
+    [navigate],
+  );
+  const flow = useOnboardingFlow(leave);
 
   useEffect(() => {
     if (!accessToken) navigate(ROUTES.LOGIN, { replace: true });
   }, [accessToken, navigate]);
 
-  // A profile that exists with no draft in flight means onboarding is done (or
-  // was done on another device) — the dashboard is where they belong. When a
-  // draft *is* in flight the profile exists on purpose: it was created at the
-  // Identity step and the remaining steps are still patching it.
+  // A profile that exists while this setup never created one means onboarding
+  // is done (or was done on another device) — the dashboard is where they
+  // belong. When this setup *did* create it (Describe or Identity), the rest
+  // of the flow is still working on it. The flow's own state decides, not a
+  // re-read of storage: the store learns about a new profile a moment before
+  // the stored draft does, and `isCommitting` covers exactly that moment.
+  const { profileCreated, isCommitting, exit } = flow;
   useEffect(() => {
     if (isBootstrapping) return;
-    if (profileState.exists && !hasOnboardingInProgress()) {
-      clearDraft();
-      navigate(ROUTES.DASHBOARD, { replace: true });
-    }
-  }, [isBootstrapping, profileState.exists, navigate]);
+    if (profileState.exists && !profileCreated && !isCommitting) exit();
+  }, [isBootstrapping, profileState.exists, profileCreated, isCommitting, exit]);
 
   const applySuggestions = useCallback(
     (s: ResumeSuggestionsDto) => {
@@ -80,112 +89,153 @@ export function OnboardingPage() {
 
   if (!accessToken || isBootstrapping) {
     return (
-      <div style={{ ...pageStyle, alignItems: 'center' }}>
-        <div
-          aria-label="Loading"
-          style={{
-            width: '1.75rem',
-            height: '1.75rem',
-            borderRadius: '50%',
-            border: `2px solid ${COLORS.borderSubtle}`,
-            borderTopColor: COLORS.accent,
-            animation: 'spin 0.7s linear infinite',
-          }}
-        />
-      </div>
+      <SplitShell label="Agent setup" aside={null}>
+        <Panel className="pv-onboarding-card" aria-busy="true" aria-label="Loading">
+          <div className="pv-step-form">
+            <Skeleton width="40%" height={12} shape="pill" />
+            <Skeleton width="80%" height={38} shape="pill" />
+            <Skeleton height={44} shape="tile" />
+            <Skeleton height={44} shape="tile" />
+          </div>
+        </Panel>
+      </SplitShell>
     );
   }
 
   const index = stepIndex(flow.step, flow.steps);
   const busy = flow.isCommitting;
   const data = flow.data;
+  const describeValues: DescribeValues = {
+    entityType: data.identity.entityType,
+    name: data.identity.name,
+    description: data.description,
+  };
+  const withDescribeValues = (values: DescribeValues) => ({
+    identity: { ...data.identity, entityType: values.entityType, name: values.name },
+    description: values.description,
+  });
 
   return (
-    <div style={pageStyle}>
-      <header className="mx-auto mb-6 flex w-full max-w-content items-center justify-between gap-4">
-        <Brand />
-        <p className="font-mono text-label uppercase text-ink-45">agent setup / {String(index + 1).padStart(2, '0')} of {String(flow.steps.length).padStart(2, '0')}</p>
-      </header>
-      <div className="pv-onboarding-shell" style={shellStyle}>
-        <div className="pv-form-column" style={formColumnStyle}>
-          <StepIndicator
-            currentIndex={index}
-            total={flow.steps.length}
-            label={flow.steps[index].label}
-            onBack={index > 0 ? flow.goBack : undefined}
+    // The review shows a whole deck, so the column widens to the public one.
+    <SplitShell
+      label="Agent setup"
+      width={flow.step === 'review' ? 'wide' : 'form'}
+      aside={<SetupAside steps={flow.steps} currentIndex={index} path={flow.path} />}
+    >
+      <Panel as="section" className="pv-onboarding-card" aria-label={flow.steps[index].label}>
+        <StepIndicator
+          currentIndex={index}
+          total={flow.steps.length}
+          label={flow.steps[index].label}
+          onBack={flow.goBack ?? undefined}
+        />
+
+        {flow.step === 'account' && (
+          <AccountStep
+            username={data.username}
+            visibility={data.visibility}
+            protectedPassword={data.protectedPassword}
+            externalError={flow.usernameError}
+            onClearExternalError={flow.clearUsernameError}
+            busy={busy}
+            onContinue={(v) => void flow.commitAndAdvance(v)}
           />
+        )}
 
-          {flow.step === 'account' && (
-            <AccountStep
-              username={data.username}
-              visibility={data.visibility}
-              protectedPassword={data.protectedPassword}
-              externalError={flow.usernameError}
-              onClearExternalError={flow.clearUsernameError}
-              busy={busy}
-              onContinue={(v) => void flow.commitAndAdvance(v)}
-            />
-          )}
+        {flow.step === 'describe' && (
+          <DescribeStep
+            initial={describeValues}
+            busy={busy}
+            onContinue={(values) => void flow.commitAndAdvance(withDescribeValues(values))}
+            onManual={(values) => {
+              flow.patch(withDescribeValues(values));
+              flow.switchPath('manual');
+            }}
+          />
+        )}
 
-          {flow.step === 'identity' && (
-            <IdentityStep
-              initial={data.identity}
-              busy={busy}
-              onContinue={(identity) => void flow.commitAndAdvance({ identity })}
-            />
-          )}
+        {flow.step === 'generate' && (
+          <GenerateStep
+            description={data.description}
+            onGenerated={flow.recordDraft}
+            onManual={() => flow.switchPath('manual')}
+          />
+        )}
 
-          {flow.step === 'resume' && (
-            <ResumeStep
-              onSuggestions={applySuggestions}
-              onSkip={() => flow.goTo('skills')}
-              onFinishNow={() => void flow.finish({})}
-            />
-          )}
+        {flow.step === 'review' && data.generated && (
+          <ReviewStep
+            result={data.generated}
+            profile={profileState.data}
+            accepting={busy}
+            onAccept={(sections) => void flow.acceptDraft(sections)}
+            onRegenerate={flow.regenerate}
+            onFixByHand={() => flow.exit(ROUTES.KNOWLEDGE)}
+          />
+        )}
 
-          {flow.step === 'skills' && (
-            <SkillsStep
-              initial={data.capabilities}
-              suggested={suggestions.capabilities.map((c) => c.name)}
-              busy={busy}
-              onContinue={(capabilities) => void flow.commitAndAdvance({ capabilities })}
-              onSkip={() => flow.goTo('journey')}
-              onFinishNow={() => void flow.finish({})}
-            />
-          )}
+        {flow.step === 'identity' && (
+          <IdentityStep
+            initial={data.identity}
+            busy={busy}
+            onContinue={(identity) => void flow.commitAndAdvance({ identity })}
+            onDescribeInstead={(identity) => {
+              flow.patch({ identity });
+              flow.switchPath('generated');
+            }}
+          />
+        )}
 
-          {flow.step === 'journey' && (
-            <JourneyStep
-              entityType={data.identity.entityType}
-              initial={data.timeline}
-              suggested={suggestions.timeline}
-              busy={busy}
-              onContinue={(timeline) => void flow.commitAndAdvance({ timeline })}
-              onSkip={() => flow.goTo('work')}
-              onFinishNow={() => void flow.finish({})}
-            />
-          )}
+        {flow.step === 'resume' && (
+          <ResumeStep
+            onSuggestions={applySuggestions}
+            onSkip={() => flow.goTo('skills')}
+            onFinishNow={() => void flow.finish({})}
+          />
+        )}
 
-          {flow.step === 'work' && (
-            <WorkStep
-              initial={data.works}
-              suggested={suggestions.works}
-              busy={busy}
-              onContinue={(works) => void flow.commitAndAdvance({ works })}
-              onSkip={() => flow.goTo('contact')}
-              onFinishNow={() => void flow.finish({})}
-            />
-          )}
+        {flow.step === 'skills' && (
+          <SkillsStep
+            initial={data.capabilities}
+            suggested={suggestions.capabilities.map((c) => c.name)}
+            busy={busy}
+            onContinue={(capabilities) => void flow.commitAndAdvance({ capabilities })}
+            onSkip={() => flow.goTo('journey')}
+            onFinishNow={() => void flow.finish({})}
+          />
+        )}
 
-          {flow.step === 'contact' && (
-            <ContactStep
-              initial={data.social}
-              busy={busy}
-              onSubmit={(social) => void flow.finish({ social })}
-            />
-          )}
-        </div>
-      </div>
-    </div>
+        {flow.step === 'journey' && (
+          <JourneyStep
+            entityType={data.identity.entityType}
+            initial={data.timeline}
+            suggested={suggestions.timeline}
+            busy={busy}
+            onContinue={(timeline) => void flow.commitAndAdvance({ timeline })}
+            onSkip={() => flow.goTo('work')}
+            onFinishNow={() => void flow.finish({})}
+          />
+        )}
+
+        {flow.step === 'work' && (
+          <WorkStep
+            entityType={data.identity.entityType}
+            initial={data.works}
+            suggested={suggestions.works}
+            busy={busy}
+            onContinue={(works) => void flow.commitAndAdvance({ works })}
+            onSkip={() => flow.goTo('contact')}
+            onFinishNow={() => void flow.finish({})}
+          />
+        )}
+
+        {flow.step === 'contact' && (
+          <ContactStep
+            initial={data.social}
+            busy={busy}
+            onSubmit={(social) => void flow.finish({ social })}
+          />
+        )}
+      </Panel>
+    </SplitShell>
   );
 }

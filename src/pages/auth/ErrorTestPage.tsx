@@ -12,11 +12,11 @@ export function ErrorTestPage() {
       eyebrow="dev — error states"
       title="Error test page."
       description="Trigger the application error boundary or a failed network request."
-      footer={<Link className="font-semibold text-violet-deep" to={ROUTES.LOGIN}>Back to sign in</Link>}
+      footer={<Link className="pv-link pv-focusable" to={ROUTES.LOGIN}>Back to sign in</Link>}
     >
-      <div className="grid gap-3">
-        <Button fullWidth onClick={() => setThrowError(true)}>Simulate render error</Button>
-        <Button variant="secondary" fullWidth onClick={() => { void fetch('https://httpstat.us/500').catch(() => undefined); }}>Trigger 500 fetch</Button>
+      <div className="pv-form">
+        <Button variant="primary" size="lg" fullWidth onClick={() => setThrowError(true)}>Simulate render error</Button>
+        <Button size="lg" fullWidth onClick={() => { void fetch('https://httpstat.us/500').catch(() => undefined); }}>Trigger 500 fetch</Button>
       </div>
     </AuthShell>
   );

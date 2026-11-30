@@ -1,0 +1,393 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Portvilla — design tokens. THE single source of truth.
+
+   Every colour, type step, radius, shadow, duration and control size in the
+   product interface is defined here and nowhere else. `tailwind.config.ts`
+   reads from these variables, the feature stylesheets consume them by name,
+   and no component carries a literal in TSX. If a value is not in this file,
+   it should not exist in the interface.
+
+   Three tiers, and components may only reach for the last two:
+
+     1 · PALETTE   raw brand values, as RGB channel triplets. The only place a
+                   hex-equivalent appears. Changing a triplet recolours every
+                   alpha derived from it, because the ramps compose it with
+                   `rgb(… / α)` rather than restating the colour.
+     2 · RAMPS     the alpha steps each hue is actually used at.
+     3 · ROLES     what components reference — `--pv-fg`, `--pv-border`,
+                   `--pv-surface`. A component should never name a hue.
+
+   Promoted from the signed-off demo dashboard (decision 2026-09-05), with the
+   `dx-` prefix replaced by the app-wide `pv-` so ownership stays obvious.
+   ───────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* ══ 1 · PALETTE ═══════════════════════════════════════════════════════ */
+  /* Channel triplets so every alpha in tier 2 can be composed from one source
+     instead of restating the colour with a different opacity. */
+
+  --pv-c-black-rgb: 0 0 0;            /* the wireframe's ground — pure black  */
+  --pv-c-ink-rgb: 20 19 26;           /* theme `ink.DEFAULT`      #14131A     */
+  --pv-c-paper-rgb: 246 245 241;      /* theme `paper.DEFAULT`    #F6F5F1     */
+  --pv-c-white-rgb: 255 255 255;      /* theme `paper.raised`     #FFFFFF     */
+  --pv-c-violet-rgb: 109 40 217;      /* theme `violet.DEFAULT`   #6D28D9     */
+  --pv-c-violet-deep-rgb: 91 33 182;  /* theme `violet.deep`      #5B21B6     */
+  --pv-c-violet-soft-rgb: 167 139 250;/* theme `violet.soft`      #A78BFA     */
+  --pv-c-citron-rgb: 216 243 90;      /* theme `citron.DEFAULT`   #D8F35A     */
+  --pv-c-teal-rgb: 8 145 178;         /* theme `teal.DEFAULT`     #0891B2     */
+  --pv-c-moss-rgb: 77 124 15;         /* theme `moss.DEFAULT`     #4D7C0F     */
+
+  --pv-c-black: rgb(var(--pv-c-black-rgb));
+  --pv-c-ink: rgb(var(--pv-c-ink-rgb));
+  --pv-c-paper: rgb(var(--pv-c-paper-rgb));
+  --pv-c-white: rgb(var(--pv-c-white-rgb));
+  --pv-c-violet: rgb(var(--pv-c-violet-rgb));
+  --pv-c-violet-deep: rgb(var(--pv-c-violet-deep-rgb));
+  --pv-c-violet-soft: rgb(var(--pv-c-violet-soft-rgb));
+  --pv-c-citron: rgb(var(--pv-c-citron-rgb));
+  --pv-c-teal: rgb(var(--pv-c-teal-rgb));
+  --pv-c-moss: rgb(var(--pv-c-moss-rgb));
+
+  /* ══ 2 · ALPHA RAMPS ═══════════════════════════════════════════════════ */
+
+  /* ink on paper — the app's own ramp, same steps as `theme.colors.ink` */
+  --pv-ink-90: rgb(var(--pv-c-ink-rgb) / 0.9);
+  --pv-ink-70: rgb(var(--pv-c-ink-rgb) / 0.7);
+  --pv-ink-60: rgb(var(--pv-c-ink-rgb) / 0.6);
+  --pv-ink-45: rgb(var(--pv-c-ink-rgb) / 0.45);
+  --pv-ink-14: rgb(var(--pv-c-ink-rgb) / 0.14);
+  --pv-ink-12: rgb(var(--pv-c-ink-rgb) / 0.12);
+  --pv-ink-08: rgb(var(--pv-c-ink-rgb) / 0.08);
+  --pv-ink-05: rgb(var(--pv-c-ink-rgb) / 0.05);
+  --pv-ink-045: rgb(var(--pv-c-ink-rgb) / 0.045);
+
+  /* paper on black — the inverse ramp, for anything sitting on the ground.
+     .82 and .62 are the two text steps; both were measured against the
+     rendered backdrop rather than picked by eye (8.9:1 and 5.7:1). */
+  --pv-paper-82: rgb(var(--pv-c-paper-rgb) / 0.82);
+  --pv-paper-62: rgb(var(--pv-c-paper-rgb) / 0.62);
+  --pv-paper-18: rgb(var(--pv-c-paper-rgb) / 0.18);
+  --pv-paper-16: rgb(var(--pv-c-paper-rgb) / 0.16);
+  --pv-paper-14: rgb(var(--pv-c-paper-rgb) / 0.14);
+  --pv-paper-10: rgb(var(--pv-c-paper-rgb) / 0.1);
+  --pv-paper-06: rgb(var(--pv-c-paper-rgb) / 0.06);
+  --pv-paper-04: rgb(var(--pv-c-paper-rgb) / 0.04);
+
+  --pv-white-84: rgb(var(--pv-c-white-rgb) / 0.84);
+  --pv-white-76: rgb(var(--pv-c-white-rgb) / 0.76);
+
+  --pv-violet-85: rgb(var(--pv-c-violet-rgb) / 0.85);
+  --pv-violet-62: rgb(var(--pv-c-violet-rgb) / 0.62);
+  --pv-violet-50: rgb(var(--pv-c-violet-rgb) / 0.5);
+  --pv-violet-45: rgb(var(--pv-c-violet-rgb) / 0.45);
+  --pv-violet-28: rgb(var(--pv-c-violet-rgb) / 0.28);
+  --pv-violet-22: rgb(var(--pv-c-violet-rgb) / 0.22);
+  --pv-violet-18: rgb(var(--pv-c-violet-rgb) / 0.18);
+  --pv-violet-16: rgb(var(--pv-c-violet-rgb) / 0.16);
+  --pv-violet-10: rgb(var(--pv-c-violet-rgb) / 0.1);
+  --pv-violet-06: rgb(var(--pv-c-violet-rgb) / 0.06);
+  --pv-violet-soft-16: rgb(var(--pv-c-violet-soft-rgb) / 0.16);
+  --pv-violet-deep-44: rgb(var(--pv-c-violet-deep-rgb) / 0.44);
+
+  --pv-citron-14: rgb(var(--pv-c-citron-rgb) / 0.14);
+  --pv-citron-10: rgb(var(--pv-c-citron-rgb) / 0.1);
+  --pv-citron-05: rgb(var(--pv-c-citron-rgb) / 0.05);
+
+  --pv-teal-22: rgb(var(--pv-c-teal-rgb) / 0.22);
+  --pv-teal-12: rgb(var(--pv-c-teal-rgb) / 0.12);
+  --pv-moss-12: rgb(var(--pv-c-moss-rgb) / 0.12);
+
+  --pv-black-94: rgb(var(--pv-c-black-rgb) / 0.94);
+  --pv-black-82: rgb(var(--pv-c-black-rgb) / 0.82);
+  --pv-black-72: rgb(var(--pv-c-black-rgb) / 0.72);
+  --pv-black-50: rgb(var(--pv-c-black-rgb) / 0.5);
+  --pv-black-28: rgb(var(--pv-c-black-rgb) / 0.28);
+
+  /* ══ 3 · SEMANTIC ROLES ════════════════════════════════════════════════ */
+  /* The demo has two grounds. Anything on the card uses the `on-paper` set;
+     anything on the black ground — the rail, and the ink setup card — uses the
+     `on-ink` set. A component picks a set and never mixes them. */
+
+  --pv-ground: var(--pv-c-black);
+
+  /* on paper */
+  --pv-canvas: var(--pv-c-paper);
+  --pv-surface: var(--pv-white-84);
+  --pv-surface-raised: var(--pv-c-white);
+  --pv-surface-sunken: var(--pv-c-paper);
+  /* the ink plane: the setup card, the primary button, the toast */
+  --pv-surface-ink: var(--pv-c-ink);
+  --pv-field: var(--pv-white-76);
+
+  --pv-fg: var(--pv-c-ink);
+  --pv-fg-2: var(--pv-ink-70);
+  --pv-fg-3: var(--pv-ink-60);
+  --pv-fg-4: var(--pv-ink-45);       /* non-text only: icon strokes, placeholders */
+  --pv-fg-inverse: var(--pv-c-paper);
+
+  --pv-border: var(--pv-ink-08);
+  --pv-border-strong: var(--pv-ink-12);
+  --pv-border-accent: var(--pv-violet-45);
+  --pv-fill-hover: var(--pv-ink-08);
+  --pv-fill-active: var(--pv-ink-12);
+
+  /* on ink / on black */
+  --pv-fg-on-ink: var(--pv-c-paper);
+  --pv-fg-on-ink-2: var(--pv-paper-82);
+  --pv-fg-on-ink-3: var(--pv-paper-62);
+  --pv-border-on-ink: var(--pv-paper-18);
+  --pv-border-on-ink-soft: var(--pv-paper-16);
+  --pv-fill-on-ink: var(--pv-paper-10);
+  --pv-fill-on-ink-strong: var(--pv-paper-16);
+  --pv-fill-on-ink-subtle: var(--pv-paper-04);
+  --pv-highlight-on-ink: var(--pv-paper-10);   /* 1px top edge on raised chips */
+
+  /* accent — violet is the action colour on paper, its soft step on ink */
+  --pv-accent: var(--pv-c-violet);
+  --pv-accent-on-ink: var(--pv-c-violet-soft);
+  --pv-accent-tint: var(--pv-violet-10);
+  --pv-accent-border: var(--pv-violet-28);
+  --pv-accent-glow: var(--pv-violet-85);
+  --pv-link: var(--pv-c-violet-deep);       /* links and schema keys on white */
+
+  /* status — citron is the only "live"/"needs you" colour, and the only place
+     a second hue is spent */
+  --pv-live: var(--pv-c-citron);
+  --pv-live-tint: var(--pv-citron-14);
+  --pv-live-halo: var(--pv-citron-10);
+  --pv-live-halo-wide: var(--pv-citron-05);
+
+  /* the animated ground's four fields */
+  --pv-field-violet: var(--pv-violet-50);
+  --pv-field-violet-deep: var(--pv-violet-deep-44);
+  --pv-field-teal: var(--pv-teal-22);
+  --pv-field-citron: var(--pv-citron-10);
+  --pv-scrim-near: var(--pv-black-94);
+  --pv-scrim-mid: var(--pv-black-82);
+  --pv-scrim-far: var(--pv-black-72);
+  --pv-scrim-edge: var(--pv-black-28);
+  --pv-scrim-dialog: var(--pv-black-50);
+
+  /* the slide stage — generated art on paper, never above 16% alpha, so the
+     violet budget is spent by the washes' area and not their strength */
+  --pv-slide-field: var(--pv-violet-10);
+  --pv-slide-field-soft: var(--pv-violet-soft-16);
+  --pv-slide-field-faint: var(--pv-violet-06);
+  --pv-cover-field: var(--pv-violet-16);
+  /* a watermark on a slide — the stage's position numeral, a plan's initial —
+     never read as text */
+  --pv-slide-numeral: var(--pv-ink-08);
+  /* the metrics slide's two data hues, the only place teal and moss appear on
+     a slide: the key mark at full strength, the tile wash at 12% */
+  --pv-stat-teal: var(--pv-c-teal);
+  --pv-stat-moss: var(--pv-c-moss);
+  --pv-stat-wash-teal: var(--pv-teal-12);
+  --pv-stat-wash-moss: var(--pv-moss-12);
+
+  /* an avatar's initials sit on one of three violet tints, picked by seed */
+  --pv-avatar-tint-a: var(--pv-violet-10);
+  --pv-avatar-tint-b: var(--pv-violet-soft-16);
+  --pv-avatar-tint-c: var(--pv-violet-16);
+
+  /* the active nav marker's gradient */
+  --pv-marker-from: var(--pv-violet-62);
+  --pv-marker-to: var(--pv-violet-22);
+  --pv-marker-tail: var(--pv-paper-06);
+
+  /* ══ 4 · TYPOGRAPHY ════════════════════════════════════════════════════ */
+  /* Two families, both already loaded by the app's own `@import`. */
+  --pv-font-sans: 'Bricolage Grotesque', system-ui, sans-serif;
+  --pv-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Seven steps, ~1.2 ratio. Every piece of text on the screen maps to one of
+     these; there are no ad-hoc sizes. 12px is the floor and is reserved for
+     mono uppercase micro-labels. */
+  --pv-text-2xs: 12px;      /* mono caps: eyebrows, table heads, chips, badges */
+  --pv-text-xs: 13px;       /* meta, controls, table cells, nav descriptions   */
+  --pv-text-md: 15px;       /* body, nav labels, subheads — the app's base     */
+  --pv-text-lg: 18.5px;     /* lede, agent names, wordmark  (theme `lead`)     */
+  --pv-text-xl: 20px;       /* section headings             (theme `h3`)       */
+  --pv-text-metric: clamp(24px, 2.2vw, 28px);  /* metric values               */
+  --pv-text-display: clamp(32px, 3.6vw, 46px);
+  /* The one size outside the scale: form controls sit at 16px because iOS
+     zooms the viewport on focus for anything smaller. */
+  --pv-text-field: 16px;
+
+  /* The public/marketing register. Not used inside the application shell. */
+  --pv-text-hero: clamp(34px, 4.4vw, 58px);
+
+  /* Four weights. Hierarchy is carried by weight before size. */
+  --pv-weight-regular: 400;
+  --pv-weight-medium: 500;
+  --pv-weight-semibold: 600;
+  --pv-weight-bold: 700;
+
+  /* Six line-heights, tied to the size they belong with. */
+  --pv-lh-none: 1;          /* buttons and other single-line controls */
+  --pv-lh-display: 1.05;
+  --pv-lh-tight: 1.2;
+  --pv-lh-snug: 1.3;
+  --pv-lh-normal: 1.5;
+  --pv-lh-relaxed: 1.6;
+
+  /* Four tracking steps: negative grows with size, positive only on caps. */
+  --pv-track-display: -0.038em;
+  --pv-track-tight: -0.025em;
+  --pv-track-snug: -0.01em;
+  --pv-track-caps: 0.12em;
+
+  /* Measures. */
+  --pv-measure-display: 20ch;
+  --pv-measure-lede: 62ch;
+  --pv-measure-prose: 44ch;
+  --pv-measure-list: 58ch;
+
+  /* ══ 5 · SPACE ═════════════════════════════════════════════════════════ */
+  /* One 4px base. These are the only legal spacing values in the demo. */
+  --pv-s-2: 2px;
+  --pv-s-4: 4px;
+  --pv-s-8: 8px;
+  --pv-s-12: 12px;
+  --pv-s-16: 16px;
+  --pv-s-20: 20px;
+  --pv-s-24: 24px;
+  --pv-s-32: 32px;
+  --pv-s-40: 40px;
+  --pv-s-48: 48px;
+  --pv-s-64: 64px;
+  --pv-s-80: 80px;
+
+  /* ══ 6 · RADIUS ════════════════════════════════════════════════════════ */
+  /* The app's own family. Nested radius = outer − padding, never equal. */
+  --pv-r-xs: 4px;
+  --pv-r-sm: 8px;
+  --pv-r-tile: 12px;        /* dense tile: nav items, segmented controls */
+  --pv-r-field: 18px;       /* form tile: inputs, selects, option cards   */
+  --pv-r-card: 20px;        /* theme `card`  */
+  --pv-r-stage: 28px;       /* theme `stage` */
+  --pv-r-pill: 999px;
+  --pv-r-mark-ring: 10px;   /* --pv-r-sm + the ring's 2px offset */
+  --pv-r-spectrum: 21px;    /* --pv-r-card + the spectrum's 1px hairline */
+
+  /* ══ 7 · ELEVATION ═════════════════════════════════════════════════════ */
+  /* On paper, depth is the app's hue-tinted shadows. On black they are
+     invisible, so the card is separated by a violet halo instead and the rail
+     by nothing at all — it is meant to sit on the ground. */
+  --pv-shadow-card: 0 10px 28px var(--pv-ink-045);
+  --pv-shadow-lift: 0 14px 40px var(--pv-ink-05);
+  --pv-shadow-stage: 0 26px 70px var(--pv-ink-08);
+  --pv-halo: 0 0 0 1px var(--pv-paper-06), 0 40px 120px -20px var(--pv-violet-45);
+  --pv-marker-glow: 0 10px 26px -10px var(--pv-accent-glow);
+
+  /* ══ 8 · MOTION ════════════════════════════════════════════════════════ */
+  --pv-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --pv-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --pv-ease-hover: cubic-bezier(0.2, 0, 0, 1);
+  --pv-ease-settle: cubic-bezier(0.34, 1.28, 0.64, 1);
+
+  --pv-t-micro: 160ms;      /* hover and press feedback   */
+  --pv-t-quick: 200ms;      /* state changes              */
+  --pv-t-enter: 280ms;      /* entrances, drawer, collapse */
+  --pv-t-settle: 420ms;     /* the marker slide, rail stagger */
+  --pv-t-stagger: 40ms;     /* between staggered siblings */
+
+  --pv-t-spin: 900ms;
+  --pv-t-shimmer: 1400ms;
+  --pv-t-pulse: 2400ms;
+
+  /* the ground's periods — near-coprime so the composite does not visibly
+     repeat, and long enough that nothing reads as looping */
+  --pv-t-orbit-a: 68s;
+  --pv-t-orbit-b: 53s;
+  --pv-t-orbit-c: 89s;
+  --pv-t-crawl-a: 66s;
+  --pv-t-crawl-b: 104s;
+
+  /* ══ 9 · SIZE & LAYOUT ═════════════════════════════════════════════════ */
+  /* Control heights. 44px is the touch minimum, 32px the pointer minimum. */
+  --pv-control-sm: 32px;
+  --pv-control-md: 36px;
+  --pv-control-lg: 44px;
+  --pv-chip: 28px;          /* nav icon tiles, the brand mark */
+  --pv-chip-lg: 36px;       /* source and gap icons */
+  --pv-avatar: 48px;        /* empty/error state icons */
+  --pv-box: 20px;           /* the checkbox's visible box */
+  --pv-check: 24px;         /* the setup checklist's circle */
+
+  --pv-ring: 22px;          /* the setup card's progress ring */
+
+  --pv-icon-sm: 14px;
+  --pv-icon-md: 16px;
+  --pv-icon-lg: 20px;
+
+  /* Opacity is a design decision too, so the recurring ones are named. */
+  --pv-opacity-disabled: 0.45;
+  --pv-opacity-hint: 0.5;
+  --pv-opacity-ring: 0.85;
+  --pv-opacity-grain: 0.34;
+  --pv-opacity-grain-slow: 0.22;
+  --pv-opacity-art: 0.4;
+  --pv-opacity-dim: 0.42;   /* what the agent is not pointing at, while it points (plan §15) */
+
+  --pv-hairline: 1px;
+  --pv-rule: 2px;           /* the active tab underline, focus ring width */
+
+  --pv-rail: 252px;
+  --pv-rail-collapsed: 68px;
+  --pv-inset: 20px;         /* shell padding and overlay insets, one measure */
+  --pv-gap: 20px;           /* rail to card */
+  --pv-view: 1180px;
+  --pv-view-wide: 1600px;   /* ≥1440px: the dashboard view grows with the screen instead of floating in it */
+  --pv-art: 420px;          /* the starburst's drawing surface */
+  --pv-cell-max: 340px;     /* the widest a table's primary cell may grow */
+  --pv-wrap: 240px;         /* flex-basis at which a toolbar row wraps */
+  --pv-source-min: 280px;   /* auto-fit track floor for card grids */
+  --pv-drawer: 440px;
+  --pv-modal: 440px;
+  --pv-table-min: 760px;
+  --pv-field-min: 180px;    /* auto-fit track floor for side-by-side fields */
+  --pv-auth: 448px;         /* the account card */
+  --pv-onboarding: 672px;   /* the setup column */
+  --pv-profile: 736px;      /* the public profile column */
+  --pv-avatar-lg: 64px;     /* profile image on the public page */
+  --pv-avatar-sm: 40px;     /* an avatar in a byline: a testimonial's author */
+  --pv-cover: 160px;        /* public profile cover image */
+  --pv-presence: 40px;      /* the agent's presence disc, docked */
+  --pv-presence-lg: 80px;   /* the presence disc, centred */
+  --pv-slide-image: 144px;  /* cover image inside a slide */
+  --pv-shot-focus: 320px;   /* the cover band while a screenshot is shown whole for a hotspot */
+  --pv-kv-label: 112px;     /* key column in read-only key/value rows */
+  --pv-chart: 160px;        /* the activity chart's bar height */
+  --pv-slide-stage: 360px;  /* the slide stage's floor at ≥640px, so a short slide is not a strip */
+  --pv-monogram: 152px;     /* the identity slide's monogram, rings included */
+  --pv-slide-tile: 208px;   /* a contact tile's width — three to a row in the reading column */
+  --pv-testimonial-glyph: 64px; /* the testimonials slide's quotation mark, drawn as art */
+  --pv-team-member: 128px;  /* a team member's column floor — four to a row in the reading column */
+  --pv-filmstrip-item: 176px; /* one slide on the owner's deck filmstrip */
+  --pv-onboarding-wide: 816px; /* the onboarding review step: the public column plus the card's padding */
+  --pv-split-aside: 400px;  /* the ink panel's floor in the split shell (auth, onboarding) at ≥1024px */
+  --pv-profile-info: 440px; /* the public page's reading column beside the agent's stage at ≥1024px */
+  --pv-profile-info-min: 340px;
+  --pv-present-zoom-md: 1.25; /* Present mode's enlargement on a laptop screen */
+  --pv-present-zoom-lg: 1.5;  /* …and on a large display or projector */
+
+  --pv-z-shell: 1;
+  --pv-z-overlay: 4;
+  --pv-z-dialog: 5;
+  --pv-z-toast: 6;
+}
+
+/* ══ RESPONSIVE OVERRIDES ══════════════════════════════════════════════════ */
+/* The shell's insets and reading width change with the viewport; nothing
+   else does. Set here so overlays portalled to <body> see the same values. */
+@media (min-width: 1440px) {
+  :root { --pv-inset: var(--pv-s-24); --pv-gap: var(--pv-s-24); --pv-view: var(--pv-view-wide); }
+}
+
+@media (max-width: 1023px) {
+  :root { --pv-gap: var(--pv-s-12); }
+}
+
+@media (max-width: 639px) {
+  :root { --pv-inset: var(--pv-s-8); --pv-gap: var(--pv-s-8); }
+}

@@ -1,41 +1,21 @@
+import { useId } from 'react';
 import { MAX_STAGES_PER_WORK, STAGE_SUMMARY_MAX_LENGTH } from '@typings/profileApi';
 import type { StageEntryDto } from '@typings/profileApi';
-import { COLORS, RADIUS, inputStyle, labelStyle, textareaStyle, selectStyle } from '@shared-components/theme';
+import { InputField, SelectField, TextareaField } from '@shared-components/ui';
 import { RepeatableList } from '@shared-components/forms/RepeatableList';
+import { emptyStage } from '@app/lib/profile/entryFactories';
+import { WORK_STATUS_LABELS, toOptions } from '@app/lib/profile/options';
 
-const miniLabel = { ...labelStyle, fontSize: '0.68rem', marginBottom: '0.25rem' };
-
-const STATUS_OPTIONS: { value: StageEntryDto['status']; label: string }[] = [
-  { value: 'completed', label: 'Done' },
-  { value: 'in-progress', label: 'In progress' },
-  { value: 'active', label: 'Active' },
-  { value: 'archived', label: 'Archived' },
-];
-
-const makeEmptyStage = (): StageEntryDto => ({
-  label: '',
-  status: 'completed',
-  summary: '',
-  detail: null,
-  date: null,
-  endDate: null,
-  highlights: [],
-});
+const STATUS_OPTIONS = toOptions(WORK_STATUS_LABELS);
 
 /**
  * The arc of one work: how it started, what happened next, where it is now.
  *
  * **Order is the only ordering** — the agent walks stages in the order stored
  * here, one per turn, so the move controls are the feature rather than a
- * convenience. There is no rank field to disagree with the array.
- *
- * Stages are optional throughout. A work with none behaves exactly as before.
+ * convenience. Stages are optional; a work with none is simply described.
  */
-export function StagesEditor({
-  stages,
-  onChange,
-  workLabel,
-}: {
+export function StagesEditor({ stages, onChange, workLabel }: {
   stages: StageEntryDto[];
   onChange: (next: StageEntryDto[]) => void;
   workLabel: string;
@@ -43,105 +23,36 @@ export function StagesEditor({
   const atLimit = stages.length >= MAX_STAGES_PER_WORK;
 
   return (
-    <div
-      style={{
-        borderTop: `1px dashed ${COLORS.borderSubtle}`,
-        paddingTop: '0.75rem',
-        marginTop: '0.25rem',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.5rem' }}>
-        <label style={miniLabel}>
-          Story ({stages.length === 0 ? 'optional' : `${stages.length} part${stages.length === 1 ? '' : 's'}`})
-        </label>
-        {atLimit && (
-          <span style={{ color: COLORS.textMuted, fontSize: '0.68rem' }}>
-            Maximum {MAX_STAGES_PER_WORK} parts
-          </span>
-        )}
+    <div className="pv-stages">
+      <div className="pv-section-head-copy">
+        <p className="pv-label">
+          Story <span className="pv-label-optional">{stages.length === 0 ? 'optional' : `${stages.length} part${stages.length === 1 ? '' : 's'}`}</span>
+        </p>
+        <p className="pv-small">
+          Your agent tells this one part per turn, pausing for the visitor between them. Leave it
+          empty and it simply describes the work.{atLimit ? ` Maximum ${MAX_STAGES_PER_WORK} parts.` : ''}
+        </p>
       </div>
-      <p style={{ color: COLORS.textMuted, fontSize: '0.72rem', margin: '0 0 0.6rem', lineHeight: 1.5 }}>
-        Your agent tells this one part per turn, pausing for the visitor between them. Leave it
-        empty and it simply describes the work.
-      </p>
 
       <RepeatableList
         items={stages}
         onChange={onChange}
-        makeEmpty={makeEmptyStage}
+        makeEmpty={emptyStage}
         addLabel={stages.length === 0 ? 'Add the first part' : 'Add a part'}
         itemNoun="part"
         maxItems={MAX_STAGES_PER_WORK}
         reorderable
         renderItem={(stage, update, index) => (
           <>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <div style={{ flex: 1.4 }}>
-                <label style={miniLabel}>Part {index + 1}</label>
-                <input
-                  aria-label={`${workLabel} part ${index + 1} label`}
-                  value={stage.label}
-                  onChange={(e) => update({ label: e.target.value })}
-                  style={inputStyle()}
-                  placeholder="Private beta"
-                />
-              </div>
-              <div style={{ flex: 1 }}>
-                <label style={miniLabel}>Status</label>
-                <select
-                  aria-label={`${workLabel} part ${index + 1} status`}
-                  value={stage.status}
-                  onChange={(e) => update({ status: e.target.value as StageEntryDto['status'] })}
-                  style={selectStyle()}
-                >
-                  {STATUS_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="pv-form-row">
+              <InputField label={`Part ${index + 1}`} placeholder="Private beta" value={stage.label} onChange={(event) => update({ label: event.target.value })} aria-label={`${workLabel} part ${index + 1} label`} />
+              <SelectField label="Status" options={STATUS_OPTIONS} value={stage.status} onChange={(status) => update({ status })} />
             </div>
-
-            <SpokenSummary
-              value={stage.summary}
-              onChange={(summary) => update({ summary })}
-              ariaLabel={`${workLabel} part ${index + 1} spoken line`}
-            />
-
-            <div>
-              <label style={miniLabel}>If they ask for more</label>
-              <textarea
-                aria-label={`${workLabel} part ${index + 1} detail`}
-                value={stage.detail ?? ''}
-                onChange={(e) => update({ detail: e.target.value || null })}
-                style={textareaStyle()}
-                rows={2}
-                placeholder="The fuller story — only said when a visitor asks to go deeper."
-              />
-            </div>
-
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <div style={{ flex: 1 }}>
-                <label style={miniLabel}>From</label>
-                <input
-                  aria-label={`${workLabel} part ${index + 1} start date`}
-                  value={stage.date ?? ''}
-                  onChange={(e) => update({ date: e.target.value || null })}
-                  style={inputStyle()}
-                  placeholder="2025-03"
-                />
-              </div>
-              <div style={{ flex: 1 }}>
-                <label style={miniLabel}>To</label>
-                <input
-                  aria-label={`${workLabel} part ${index + 1} end date`}
-                  value={stage.endDate ?? ''}
-                  onChange={(e) => update({ endDate: e.target.value || null })}
-                  style={inputStyle()}
-                  placeholder="2025-06 · blank for ongoing"
-                />
-              </div>
+            <SpokenSummary value={stage.summary} onChange={(summary) => update({ summary })} ariaLabel={`${workLabel} part ${index + 1} spoken line`} />
+            <TextareaField label="If they ask for more" optional rows={2} placeholder="The fuller story — only said when a visitor asks to go deeper." value={stage.detail ?? ''} onChange={(event) => update({ detail: event.target.value || null })} />
+            <div className="pv-form-row">
+              <InputField label="From" optional placeholder="2025-03" value={stage.date ?? ''} onChange={(event) => update({ date: event.target.value || null })} />
+              <InputField label="To" optional placeholder="2025-06" hint="Blank for ongoing" value={stage.endDate ?? ''} onChange={(event) => update({ endDate: event.target.value || null })} />
             </div>
           </>
         )}
@@ -151,51 +62,38 @@ export function StagesEditor({
 }
 
 /**
- * The spoken line, with its length surfaced as breath rather than as characters.
- *
- * The API rejects anything past {@link STAGE_SUMMARY_MAX_LENGTH}, but a raw
- * "184/200" tells an author nothing about why the limit exists. This is the one
- * field in the dashboard that is *heard* rather than read, so the counter says
- * what it will sound like.
+ * The spoken line, with its length surfaced as breath rather than characters.
+ * This is the one field in the dashboard that is *heard* rather than read, so
+ * the counter says what it will sound like.
  */
-function SpokenSummary({
-  value,
-  onChange,
-  ariaLabel,
-}: {
+function SpokenSummary({ value, onChange, ariaLabel }: {
   value: string;
   onChange: (next: string) => void;
   ariaLabel: string;
 }) {
   const remaining = STAGE_SUMMARY_MAX_LENGTH - value.length;
   const over = remaining < 0;
+  const countId = useId();
 
   return (
-    <div>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.5rem' }}>
-        <label style={miniLabel}>Said out loud</label>
-        <span
-          style={{
-            fontSize: '0.68rem',
-            color: over ? COLORS.danger : COLORS.textMuted,
-            fontWeight: over ? 700 : 400,
-          }}
-        >
+    <div className="pv-field-chrome">
+      <div className="pv-spoken">
+        <span className="pv-label">Said out loud</span>
+        <span className="pv-spoken-count" data-over={over ? 'true' : 'false'} id={countId} aria-live="polite">
           {over ? `${-remaining} too many to say` : `${remaining} left`}
         </span>
       </div>
       <textarea
+        className="pv-field"
         aria-label={ariaLabel}
+        aria-describedby={countId}
+        aria-invalid={over || undefined}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-        style={{
-          ...textareaStyle(over ? 'error' : 'default'),
-          borderRadius: RADIUS.sm,
-        }}
+        onChange={(event) => onChange(event.target.value)}
         rows={2}
         placeholder="Fifty teams, invite only."
       />
-      <p style={{ color: COLORS.textMuted, fontSize: '0.68rem', margin: '0.3rem 0 0', lineHeight: 1.45 }}>
+      <p className="pv-field-hint">
         One breath — about {STAGE_SUMMARY_MAX_LENGTH} characters, roughly ten seconds of speech.
         Longer than that and the visitor is listening to a monologue.
       </p>

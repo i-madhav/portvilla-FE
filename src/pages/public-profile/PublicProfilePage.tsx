@@ -1,26 +1,14 @@
-import { useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { Brand, Button, ButtonAnchor, Surface } from '@shared-components/ui';
-import {
-  COLORS,
-  RADIUS,
-  SHADOW,
-  FONT,
-  pillStyle,
-  inputStyle,
-  noticeStyle,
-} from '@shared-components/theme';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ROUTES } from '@routes/index';
+import { Avatar, Brand, Button, ButtonAnchor, ButtonLink, Chip, Icon, InputField, Notice, Panel, Skeleton } from '@shared-components/ui';
 import type { PublicProfileDto } from '@typings/profileApi';
-import { usePublicProfile } from './usePublicProfile';
-import { usePortfolioVoice } from './usePortfolioVoice';
+import { mediaUrl } from '@app/lib/media/mediaUrl';
+import './public-profile.css';
+import { usePublicProfile } from './hooks/usePublicProfile';
+import { usePortfolioVoice } from './hooks/usePortfolioVoice';
+import { askPrompts } from './lib/askPrompts';
 import { VoiceStage } from './VoiceStage';
-
-const page: React.CSSProperties = {
-  background: COLORS.canvas,
-  minHeight: '100vh',
-  padding: '2rem 1rem 5rem',
-};
-const shell: React.CSSProperties = { maxWidth: '46rem', margin: '0 auto' };
 
 export function PublicProfilePage() {
   const { username } = useParams<{ username: string }>();
@@ -28,34 +16,48 @@ export function PublicProfilePage() {
 
   if (state.status === 'loading') {
     return (
-      <div style={{ ...page, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div
-          aria-label="Loading"
-          style={{
-            width: '1.75rem',
-            height: '1.75rem',
-            borderRadius: '50%',
-            border: `2px solid ${COLORS.borderSubtle}`,
-            borderTopColor: COLORS.accent,
-            animation: 'spin 0.7s linear infinite',
-          }}
-        />
-      </div>
+      <ProfileFrame busy>
+        <div className="pv-profile-info">
+          <Panel className="pv-profile-head">
+            <div className="pv-profile-id">
+              <Skeleton width={64} height={64} shape="tile" />
+              <div className="pv-profile-name">
+                <Skeleton width="48%" height={24} shape="pill" />
+                <Skeleton width="70%" height={14} shape="pill" />
+              </div>
+            </div>
+            <Skeleton height={14} shape="pill" />
+            <Skeleton width="82%" height={14} shape="pill" />
+          </Panel>
+        </div>
+        <div className="pv-profile-stage">
+          <Panel className="pv-voice-idle" padded={false}>
+            <Skeleton width={80} height={80} shape="pill" />
+            <Skeleton width="48%" height={24} shape="pill" />
+            <Skeleton width={180} height={48} shape="pill" />
+          </Panel>
+        </div>
+      </ProfileFrame>
     );
   }
 
   if (state.status === 'not-found') {
     return (
-      <Centered
+      <StatusPage
         title="Nothing here"
-        body="This profile doesn't exist, or its owner keeps it private."
+        body="This profile doesn’t exist, or its owner keeps it private. Check the link with whoever shared it."
+        action={<ButtonLink variant="primary" to={ROUTES.SIGNUP}>Create your own agent</ButtonLink>}
       />
     );
   }
 
   if (state.status === 'error') {
     return (
-      <Centered title="Something went wrong" body="We couldn't load this profile. Try again shortly." />
+      <StatusPage
+        title="Something went wrong"
+        body="We couldn’t load this profile. Check your connection and try again."
+        action={<Button variant="primary" icon="refresh" onClick={() => window.location.reload()}>Try again</Button>}
+      />
     );
   }
 
@@ -66,313 +68,196 @@ export function PublicProfilePage() {
   return <ProfileView profile={state.profile} username={username} />;
 }
 
-function Centered({ title, body }: { title: string; body: string }) {
+/**
+ * The page's top bar and ground. Every state of the public page sits in it,
+ * so the brand and the way out are where the visitor left them.
+ */
+function ProfileFrame({ children, busy = false }: { children: ReactNode; busy?: boolean }) {
   return (
-    <div style={{ ...page, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ textAlign: 'center', maxWidth: '22rem' }}>
-        <h1 style={{ color: COLORS.textPrimary, fontSize: '1.3rem', fontWeight: 700, margin: 0 }}>
-          {title}
-        </h1>
-        <p style={{ color: COLORS.textMuted, fontSize: '0.9rem', margin: '0.6rem 0 0', lineHeight: 1.55 }}>
-          {body}
-        </p>
+    <div className="pv-profile" aria-busy={busy || undefined} aria-label={busy ? 'Loading profile' : undefined}>
+      <header className="pv-profile-top">
+        <Brand />
+        <Link className="pv-link pv-small" to={ROUTES.SIGNUP}>Create your own agent</Link>
+      </header>
+      <div className="pv-profile-layout">{children}</div>
+    </div>
+  );
+}
+
+/** A dead end with a way out: what happened, and one thing to do next. */
+function StatusPage({ title, body, action }: { title: string; body: string; action: ReactNode }) {
+  return (
+    <div className="pv-centered">
+      <div className="pv-centered-brand"><Brand /></div>
+      <div className="pv-centered-copy">
+        <h1 className="pv-h2">{title}</h1>
+        <p className="pv-body">{body}</p>
+        <div className="pv-centered-actions">{action}</div>
       </div>
     </div>
   );
 }
 
-function PasswordGate({
-  username,
-  state,
-  onUnlock,
-}: {
+function PasswordGate({ username, state, onUnlock }: {
   username: string;
   state: { status: 'protected'; unlocking: boolean; error: string | null };
   onUnlock: (password: string) => void;
 }) {
   const [password, setPassword] = useState('');
   return (
-    <div style={{ ...page, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
+    <div className="pv-centered">
+      <div className="pv-centered-brand"><Brand /></div>
+      <Panel
+        as="form"
+        className="pv-gate"
+        onSubmit={(event) => {
+          event.preventDefault();
           if (password) onUnlock(password);
         }}
-        style={{
-          background: COLORS.surface,
-          border: `1px solid ${COLORS.borderSubtle}`,
-          borderRadius: RADIUS.xl,
-          boxShadow: SHADOW.lg,
-          padding: '2rem',
-          width: '100%',
-          maxWidth: '22rem',
-        }}
       >
-        <div
-          aria-hidden="true"
-          style={{
-            width: '2.5rem',
-            height: '2.5rem',
-            borderRadius: RADIUS.md,
-            background: COLORS.accentSubtle,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: '1rem',
-          }}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={COLORS.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-          </svg>
+        <span className="pv-state-icon" data-tone="accent" aria-hidden="true"><Icon name="lock" size="lg" /></span>
+        <div className="pv-section-head-copy">
+          <h1 className="pv-h2">This profile is private</h1>
+          <p className="pv-body">Enter the password <span className="pv-mono pv-strong">{username}</span> shared with you.</p>
         </div>
-        <h1 style={{ color: COLORS.textPrimary, fontSize: '1.1rem', fontWeight: 700, margin: 0 }}>
-          This profile is private
-        </h1>
-        <p style={{ color: COLORS.textMuted, fontSize: '0.85rem', margin: '0.4rem 0 1.25rem', lineHeight: 1.5 }}>
-          Enter the password{' '}
-          <span style={{ fontFamily: FONT.mono, color: COLORS.textSecondary }}>{username}</span> shared
-          with you.
-        </p>
-
-        <input
-          className="pv-field"
+        <InputField
+          label="Password"
           type="password"
           autoFocus
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          style={inputStyle(state.error ? 'error' : 'default')}
+          onChange={(event) => setPassword(event.target.value)}
           placeholder="Password"
+          error={state.error}
         />
-        {state.error && <p style={{ ...noticeStyle('error'), marginTop: '0.6rem' }}>{state.error}</p>}
-
-        <Button type="submit" fullWidth disabled={!password || state.unlocking} className="mt-4">
-          {state.unlocking ? 'Checking…' : 'View profile'}
-        </Button>
-      </form>
+        <Button type="submit" variant="primary" size="lg" fullWidth loading={state.unlocking} disabled={!password}>View profile</Button>
+      </Panel>
     </div>
   );
 }
 
+/**
+ * The visitor's page. At ≥1024px it is two panes that fill the screen: what
+ * the owner saved, to read, and the agent's stage, held in view so a slide
+ * the agent shows is never scrolled away. Below that, one column with the
+ * agent docked at the bottom.
+ */
 function ProfileView({ profile, username }: { profile: PublicProfileDto; username?: string }) {
   const id = profile.identity;
-  const initial = (id.name || profile.username || '?').charAt(0).toUpperCase();
+  const ownerName = id.name || profile.username;
   const voice = usePortfolioVoice(username ?? profile.username);
+  const prompts = useMemo(() => askPrompts(profile), [profile]);
 
   return (
-    <div style={page}>
-      <div style={shell}>
-        <div style={{ marginBottom: '1.5rem' }}><Brand /></div>
-        {id.coverImage && (
-          <div
-            style={{
-              height: '10rem',
-              borderRadius: RADIUS.xl,
-              backgroundImage: `url(${id.coverImage})`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-              marginBottom: '-3rem',
-            }}
-          />
-        )}
+    <ProfileFrame>
+      <div className="pv-profile-info">
+        {/* The cover is user content, so its image is the one dynamic style here. */}
+        {id.coverImage ? <div className="pv-profile-cover" style={{ backgroundImage: `url(${mediaUrl(id.coverImage, 'l')})` }} aria-hidden="true" /> : null}
 
-        <header
-          style={{
-            background: COLORS.surface,
-            border: `1px solid ${COLORS.borderSubtle}`,
-            borderRadius: RADIUS.xl,
-            boxShadow: SHADOW.md,
-            padding: '1.5rem',
-            position: 'relative',
-          }}
-        >
-          <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            <div
-              style={{
-                width: '4rem',
-                height: '4rem',
-                flexShrink: 0,
-                borderRadius: RADIUS.lg,
-                background: COLORS.accentSubtle,
-                border: `1px solid ${COLORS.borderSubtle}`,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                overflow: 'hidden',
-                color: COLORS.accent,
-                fontSize: '1.6rem',
-                fontWeight: 700,
-              }}
-            >
-              {id.primaryImage ? (
-                <img src={id.primaryImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              ) : (
-                initial
-              )}
-            </div>
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <h1 style={{ color: COLORS.textPrimary, fontSize: '1.5rem', fontWeight: 700, letterSpacing: '-0.02em', margin: 0 }}>
-                {id.name}
-              </h1>
-              {id.tagline && (
-                <p style={{ color: COLORS.textSecondary, fontSize: '0.9rem', margin: '0.2rem 0 0' }}>
-                  {id.tagline}
-                </p>
-              )}
-              <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginTop: '0.6rem' }}>
-                {id.location && <span style={pillStyle('neutral')}>{id.location}</span>}
-                {id.industry && <span style={pillStyle('neutral')}>{id.industry}</span>}
-                {id.availability && <span style={pillStyle('success')}>{id.availability}</span>}
+        <Panel as="section" className="pv-profile-head" aria-label="About">
+          <div className="pv-profile-id">
+            <Avatar name={ownerName} src={id.primaryImage} seed={profile.username} />
+            <div className="pv-profile-name">
+              <h1 className="pv-h2">{id.name}</h1>
+              {id.tagline ? <p className="pv-body">{id.tagline}</p> : null}
+              <div className="pv-chips">
+                {id.location ? <Chip icon="globe">{id.location}</Chip> : null}
+                {id.industry ? <Chip icon="layers">{id.industry}</Chip> : null}
+                {id.availability ? <Chip icon="spark" tone="accent">{id.availability}</Chip> : null}
               </div>
             </div>
           </div>
+          {id.bio ? <p className="pv-body">{id.bio}</p> : null}
+        </Panel>
 
-          {id.bio && (
-            <p style={{ color: COLORS.textSecondary, fontSize: '0.9rem', lineHeight: 1.6, margin: '1.25rem 0 0' }}>
-              {id.bio}
-            </p>
-          )}
-        </header>
+        {id.about ? (
+          <Card title="About"><p className="pv-body pv-prewrap">{id.about}</p></Card>
+        ) : null}
 
-        {id.about && (
-          <Card title="About">
-            <p style={{ color: COLORS.textSecondary, fontSize: '0.9rem', lineHeight: 1.65, margin: 0, whiteSpace: 'pre-wrap' }}>
-              {id.about}
-            </p>
-          </Card>
-        )}
-
-        {profile.capabilities.length > 0 && (
+        {profile.capabilities.length > 0 ? (
           <Card title="Skills">
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-              {profile.capabilities.map((c, i) => (
-                <span key={`${c.name}-${i}`} style={pillStyle('accent')}>
-                  {c.name}
-                </span>
+            <div className="pv-chips">
+              {profile.capabilities.map((capability, index) => (
+                <Chip key={`${capability.name}-${index}`} tone="accent">{capability.name}</Chip>
               ))}
             </div>
           </Card>
-        )}
+        ) : null}
 
-        {profile.timeline.length > 0 && (
+        {profile.timeline.length > 0 ? (
           <Card title="Journey">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-              {profile.timeline.map((t, i) => (
-                <div key={`${t.label}-${i}`} style={{ display: 'flex', gap: '0.85rem' }}>
-                  <span style={{ fontFamily: FONT.mono, fontSize: '0.72rem', color: COLORS.textMuted, width: '4.5rem', flexShrink: 0, paddingTop: '0.1rem' }}>
-                    {t.date}
-                    {t.endDate ? `–${t.endDate}` : t.date ? '–now' : ''}
+            <div className="pv-stack-tight">
+              {profile.timeline.map((entry, index) => (
+                <div key={`${entry.label}-${index}`} className="pv-tl-row" data-highlight={entry.highlight ? 'true' : 'false'}>
+                  <span className="pv-small pv-mono pv-tabular">
+                    {entry.date}{entry.endDate ? ` – ${entry.endDate}` : entry.date ? ' – now' : ''}
                   </span>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ color: COLORS.textPrimary, fontSize: '0.88rem', fontWeight: 600 }}>
-                      {t.label}
-                      {t.organization && <span style={{ color: COLORS.textMuted, fontWeight: 400 }}> · {t.organization}</span>}
-                    </div>
-                    {t.description && (
-                      <p style={{ color: COLORS.textMuted, fontSize: '0.82rem', margin: '0.2rem 0 0', lineHeight: 1.5 }}>
-                        {t.description}
-                      </p>
-                    )}
+                  <div className="pv-tl-copy">
+                    <span className="pv-h3">
+                      {entry.label}
+                      {entry.organization ? <span className="pv-small"> · {entry.organization}</span> : null}
+                    </span>
+                    {entry.description ? <p className="pv-small">{entry.description}</p> : null}
                   </div>
                 </div>
               ))}
             </div>
           </Card>
-        )}
+        ) : null}
 
-        {profile.works.length > 0 && (
+        {profile.works.length > 0 ? (
           <Card title="Work">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              {profile.works.map((w, i) => (
-                <div key={`${w.name}-${i}`}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <span style={{ color: COLORS.textPrimary, fontSize: '0.92rem', fontWeight: 700 }}>{w.name}</span>
-                    {w.url && (
-                      <a href={w.url} target="_blank" rel="noopener noreferrer" style={{ color: COLORS.accent, fontSize: '0.78rem', textDecoration: 'none' }}>
-                        Visit ↗
-                      </a>
-                    )}
+            <ul className="pv-entries">
+              {profile.works.map((work, index) => (
+                <li key={`${work.name}-${index}`} className="pv-entry">
+                  <div className="pv-entry-title">
+                    <span className="pv-h3">{work.name}</span>
+                    {work.url ? (
+                      <a className="pv-row-open pv-focusable" href={work.url} target="_blank" rel="noopener noreferrer">Visit<Icon name="external" size="sm" /></a>
+                    ) : null}
                   </div>
-                  {w.tagline && <p style={{ color: COLORS.textMuted, fontSize: '0.82rem', margin: '0.15rem 0 0' }}>{w.tagline}</p>}
-                  {w.description && (
-                    <p style={{ color: COLORS.textSecondary, fontSize: '0.85rem', margin: '0.4rem 0 0', lineHeight: 1.55 }}>
-                      {w.description}
-                    </p>
-                  )}
-                  {w.technologies.length > 0 && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', marginTop: '0.5rem' }}>
-                      {w.technologies.map((t, j) => (
-                        <span key={`${t}-${j}`} style={pillStyle('neutral')}>
-                          {t}
-                        </span>
-                      ))}
+                  {work.tagline ? <p className="pv-small">{work.tagline}</p> : null}
+                  {work.description ? <p className="pv-body">{work.description}</p> : null}
+                  {work.technologies.length > 0 ? (
+                    <div className="pv-chips">
+                      {work.technologies.map((technology, tIndex) => <Chip key={`${technology}-${tIndex}`}>{technology}</Chip>)}
                     </div>
-                  )}
-                </div>
+                  ) : null}
+                </li>
               ))}
-            </div>
+            </ul>
           </Card>
-        )}
+        ) : null}
 
-        {(profile.social.links.length > 0 || profile.social.calendarUrl) && (
+        {profile.social.links.length > 0 || profile.social.calendarUrl ? (
           <Card title="Get in touch">
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-              {profile.social.calendarUrl && (
-                <ButtonAnchor href={profile.social.calendarUrl} target="_blank" rel="noopener noreferrer">
-                  Book a call
-                </ButtonAnchor>
-              )}
-              {profile.social.links.map((l, i) => (
-                <ButtonAnchor key={`${l.platform}-${i}`} href={l.url} target="_blank" rel="noopener noreferrer" variant="secondary">
-                  {l.label || l.platform}
+            <div className="pv-work-links">
+              {profile.social.calendarUrl ? (
+                <ButtonAnchor variant="primary" icon="calendar" href={profile.social.calendarUrl} target="_blank" rel="noopener noreferrer">Book a call</ButtonAnchor>
+              ) : null}
+              {profile.social.links.map((link, index) => (
+                <ButtonAnchor key={`${link.platform}-${index}`} iconEnd="external" href={link.url} target="_blank" rel="noopener noreferrer">
+                  {link.label || link.platform}
                 </ButtonAnchor>
               ))}
             </div>
           </Card>
-        )}
+        ) : null}
 
-        {/*
-          Sticky rather than in flow: the agent decides what is on screen, and a
-          slide that appears above the fold while the visitor is reading further
-          down would be shown to nobody.
-        */}
-        <div
-          style={{
-            position: 'sticky',
-            bottom: '1rem',
-            zIndex: 10,
-            marginTop: '2rem',
-            maxHeight: '72vh',
-            overflowY: 'auto',
-          }}
-        >
-          <VoiceStage voice={voice} agentName={profile.agentName} />
-        </div>
-
-        <p style={{ textAlign: 'center', color: COLORS.textMuted, fontSize: '0.75rem', marginTop: '1.5rem' }}>
-          powered by Portvilla
-        </p>
+        <Notice>Powered by Portvilla — a voice agent that answers only from what {ownerName} has saved.</Notice>
       </div>
-    </div>
+
+      <section className="pv-profile-stage" aria-label={`Talk to ${profile.agentName}`}>
+        <VoiceStage voice={voice} agentName={profile.agentName} ownerName={ownerName} prompts={prompts} />
+      </section>
+    </ProfileFrame>
   );
 }
 
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
+function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Surface className="pv-card mt-4 p-card">
-      <h2
-        style={{
-          color: COLORS.textMuted,
-          fontSize: '0.7rem',
-          fontWeight: 700,
-          letterSpacing: '0.08em',
-          textTransform: 'uppercase',
-          margin: '0 0 0.9rem',
-        }}
-      >
-        {title}
-      </h2>
+    <Panel as="section" className="pv-profile-card" aria-label={title}>
+      <p className="pv-eyebrow">{title}</p>
       {children}
-    </Surface>
+    </Panel>
   );
 }

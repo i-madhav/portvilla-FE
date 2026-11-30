@@ -4,6 +4,9 @@ import { Provider } from 'react-redux';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import './index.css';
+// Tokens and base load after Tailwind's preflight so their rules win.
+import './styles/tokens.css';
+import './styles/base.css';
 import { store } from '@stores/store';
 import { clearTokensAndState, refreshTokens } from '@stores/authSlice';
 import {

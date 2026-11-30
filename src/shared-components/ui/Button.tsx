@@ -1,86 +1,87 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react';
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router-dom';
+import { cx } from '@app/lib/ui/cx';
+import { Icon, type IconName } from './Icon';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
-export type ButtonSize = 'default' | 'compact';
+export type ButtonVariant = 'default' | 'primary' | 'ghost' | 'danger';
+/** `md` is the 36px pointer control; `lg` the 44px touch control for form submits. */
+export type ButtonSize = 'md' | 'lg';
 
-const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'border-transparent bg-ink text-paper shadow-cta hover:bg-ink-90',
-  secondary: 'border-ink-12 bg-paper-raised/80 text-ink backdrop-blur-glass hover:border-violet/45',
-  ghost: 'border-transparent bg-transparent text-ink-60 hover:text-ink',
-};
-
-const sizeClasses: Record<ButtonSize, string> = {
-  default: 'min-h-11 px-button-x py-button-y text-sm',
-  compact: 'min-h-11 px-4 py-2 text-micro',
-};
-
-function classes(
-  variant: ButtonVariant,
-  size: ButtonSize,
-  fullWidth: boolean,
-  className?: string,
-) {
-  return [
-    'pv-button pv-focusable inline-flex items-center justify-center gap-2 rounded-pill border font-sans font-semibold leading-none transition disabled:pointer-events-none disabled:opacity-45',
-    variantClasses[variant],
-    sizeClasses[size],
-    fullWidth ? 'w-full' : '',
-    className ?? '',
-  ].join(' ');
-}
-
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonStyleProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
   fullWidth?: boolean;
+  icon?: IconName;
+  iconEnd?: IconName;
+  className?: string;
+}
+
+function buttonClass({ fullWidth, className }: ButtonStyleProps) {
+  return cx('pv-btn pv-focusable', fullWidth && 'pv-btn-full', className);
+}
+
+/** Icon, label, trailing icon — with the leading icon swapped for a spinner while loading. */
+function Content({ icon, iconEnd, loading = false, children }: {
+  icon?: IconName;
+  iconEnd?: IconName;
+  loading?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      {loading ? <Icon name="refresh" className="pv-btn-spin" /> : icon ? <Icon name={icon} /> : null}
+      {children}
+      {iconEnd && !loading ? <Icon name={iconEnd} /> : null}
+    </>
+  );
+}
+
+export interface ButtonProps extends ButtonStyleProps, Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
+  /** Keeps the label and disables the control; the leading icon becomes a spinner. */
+  loading?: boolean;
 }
 
 export function Button({
-  variant = 'primary',
-  size = 'default',
-  fullWidth = false,
-  className,
-  type = 'button',
-  ...props
+  variant = 'default', size = 'md', fullWidth, icon, iconEnd, className,
+  loading = false, disabled, type = 'button', children, ...rest
 }: ButtonProps) {
   return (
     <button
       type={type}
-      className={classes(variant, size, fullWidth, className)}
-      {...props}
-    />
+      className={buttonClass({ fullWidth, className })}
+      data-variant={variant}
+      data-size={size}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      {...rest}
+    >
+      <Content icon={icon} iconEnd={iconEnd} loading={loading}>{children}</Content>
+    </button>
   );
 }
 
-export interface ButtonLinkProps extends LinkProps {
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-  fullWidth?: boolean;
-}
+export interface ButtonLinkProps extends ButtonStyleProps, Omit<LinkProps, 'className'> {}
 
+/** Internal navigation with button treatment. */
 export function ButtonLink({
-  variant = 'primary',
-  size = 'default',
-  fullWidth = false,
-  className,
-  ...props
+  variant = 'default', size = 'md', fullWidth, icon, iconEnd, className, children, ...rest
 }: ButtonLinkProps) {
-  return <Link className={classes(variant, size, fullWidth, className)} {...props} />;
+  return (
+    <Link className={buttonClass({ fullWidth, className })} data-variant={variant} data-size={size} {...rest}>
+      <Content icon={icon} iconEnd={iconEnd}>{children}</Content>
+    </Link>
+  );
 }
 
-export interface ButtonAnchorProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-  fullWidth?: boolean;
-}
+export interface ButtonAnchorProps extends ButtonStyleProps, Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className'> {}
 
+/** External navigation with button treatment. */
 export function ButtonAnchor({
-  variant = 'primary',
-  size = 'default',
-  fullWidth = false,
-  className,
-  ...props
+  variant = 'default', size = 'md', fullWidth, icon, iconEnd, className, children, ...rest
 }: ButtonAnchorProps) {
-  return <a className={classes(variant, size, fullWidth, className)} {...props} />;
+  return (
+    <a className={buttonClass({ fullWidth, className })} data-variant={variant} data-size={size} {...rest}>
+      <Content icon={icon} iconEnd={iconEnd}>{children}</Content>
+    </a>
+  );
 }

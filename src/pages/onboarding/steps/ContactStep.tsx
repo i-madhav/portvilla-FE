@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import type { SocialDto } from '@typings/profileApi';
+import { InputField, SelectField } from '@shared-components/ui';
 import { RepeatableList } from '@shared-components/forms/RepeatableList';
+import { emptySocialLink, type SocialLink } from '@app/lib/profile/entryFactories';
+import { SOCIAL_PLATFORMS, titleCase } from '@app/lib/profile/options';
+import { orNull } from '@app/lib/ui/formHelpers';
 import { StepActions } from '../components/StepActions';
 import { StepHeader } from '../components/StepHeader';
-import { COLORS, labelStyle, inputStyle, selectStyle, fieldGroupStyle } from '../styles';
 
 interface ContactStepProps {
   initial: SocialDto;
@@ -11,26 +14,7 @@ interface ContactStepProps {
   busy: boolean;
 }
 
-type SocialLink = SocialDto['links'][number];
-
-const PLATFORMS = [
-  'github',
-  'linkedin',
-  'x',
-  'website',
-  'dribbble',
-  'behance',
-  'youtube',
-  'instagram',
-  'other',
-];
-
-// Defaults to a real platform rather than an empty string: a blank `platform`
-// silently disqualified the row from being saved.
-const makeEmptyLink = (): SocialLink => ({ platform: 'github', url: '', label: null });
-
-const miniLabel = { ...labelStyle, fontSize: '0.72rem', marginBottom: '0.3rem' };
-const orNull = (s: string): string | null => (s.trim() ? s.trim() : null);
+const PLATFORM_OPTIONS = SOCIAL_PLATFORMS.map((platform) => ({ value: platform, label: titleCase(platform) }));
 
 export function ContactStep({ initial, onSubmit, busy }: ContactStepProps) {
   const [links, setLinks] = useState<SocialLink[]>(initial.links);
@@ -49,114 +33,32 @@ export function ContactStep({ initial, onSubmit, busy }: ContactStepProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form className="pv-step-form" onSubmit={handleSubmit}>
       <StepHeader
         title="How should people reach you?"
         subtitle="Last one. Your agent points visitors here when they want to talk to the real you."
       />
 
-      <div style={fieldGroupStyle('1.25rem')}>
-        <label style={labelStyle} htmlFor="pv-email">
-          Email
-          <span style={{ color: COLORS.textMuted, fontWeight: 400, marginLeft: '0.3rem' }}>
-            optional
-          </span>
-        </label>
-        <input
-          id="pv-email"
-          className="pv-field"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          style={inputStyle()}
-          placeholder="you@example.com"
-        />
+      <InputField id="pv-email" label="Email" optional type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+
+      <div className="pv-form-row">
+        <InputField id="pv-phone" label="Phone" optional type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+49 …" />
+        <InputField id="pv-calendar" label="Booking link" optional type="url" value={calendarUrl} onChange={(e) => setCalendarUrl(e.target.value)} placeholder="https://cal.com/you" />
       </div>
 
-      <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-        <div style={{ flex: '1 1 10rem', minWidth: 0 }}>
-          <div style={fieldGroupStyle('1.25rem')}>
-            <label style={labelStyle} htmlFor="pv-phone">
-              Phone
-              <span style={{ color: COLORS.textMuted, fontWeight: 400, marginLeft: '0.3rem' }}>
-                optional
-              </span>
-            </label>
-            <input
-              id="pv-phone"
-              className="pv-field"
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              style={inputStyle()}
-              placeholder="+49 …"
-            />
-          </div>
-        </div>
-        <div style={{ flex: '1 1 10rem', minWidth: 0 }}>
-          <div style={fieldGroupStyle('1.25rem')}>
-            <label style={labelStyle} htmlFor="pv-calendar">
-              Booking link
-              <span style={{ color: COLORS.textMuted, fontWeight: 400, marginLeft: '0.3rem' }}>
-                optional
-              </span>
-            </label>
-            <input
-              id="pv-calendar"
-              className="pv-field"
-              type="url"
-              value={calendarUrl}
-              onChange={(e) => setCalendarUrl(e.target.value)}
-              style={inputStyle()}
-              placeholder="https://cal.com/you"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div style={fieldGroupStyle('0.5rem')}>
-        <span style={labelStyle}>Profiles &amp; links</span>
+      <div className="pv-field-chrome">
+        <span className="pv-label">Profiles &amp; links</span>
         <RepeatableList
           items={links}
           onChange={setLinks}
-          makeEmpty={makeEmptyLink}
+          makeEmpty={emptySocialLink}
           addLabel="Add a link"
           itemNoun="link"
           emptyHint="GitHub, LinkedIn, your site — wherever your work already lives."
           renderItem={(item, update, index) => (
-            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-              <div style={{ flex: '1 1 7rem', minWidth: 0 }}>
-                <label style={miniLabel} htmlFor={`pv-link-platform-${index}`}>
-                  Platform
-                </label>
-                <select
-                  id={`pv-link-platform-${index}`}
-                  className="pv-field"
-                  value={item.platform}
-                  onChange={(e) => update({ platform: e.target.value })}
-                  style={selectStyle()}
-                >
-                  {PLATFORMS.map((p) => (
-                    <option key={p} value={p}>
-                      {p.charAt(0).toUpperCase() + p.slice(1)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div style={{ flex: '2 1 12rem', minWidth: 0 }}>
-                <label style={miniLabel} htmlFor={`pv-link-url-${index}`}>
-                  URL
-                </label>
-                <input
-                  id={`pv-link-url-${index}`}
-                  className="pv-field"
-                  type="url"
-                  value={item.url}
-                  onChange={(e) => update({ url: e.target.value })}
-                  style={inputStyle()}
-                  placeholder="https://…"
-                />
-              </div>
+            <div className="pv-form-row">
+              <SelectField id={`pv-link-platform-${index}`} label="Platform" options={PLATFORM_OPTIONS} value={item.platform as (typeof SOCIAL_PLATFORMS)[number]} onChange={(platform) => update({ platform })} />
+              <InputField id={`pv-link-url-${index}`} label="URL" type="url" value={item.url} onChange={(e) => update({ url: e.target.value })} placeholder="https://…" />
             </div>
           )}
         />

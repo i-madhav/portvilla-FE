@@ -1,0 +1,250 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Portvilla — base. Reset, ground, focus, the type classes and the shared
+   motion vocabulary. Every value is a token from `tokens.css`.
+
+   Loaded after Tailwind's preflight (see `main.tsx`), so the rules here win.
+   Feature stylesheets add to this; they never restate it.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* ── ground ──────────────────────────────────────────────────────────────── */
+
+html {
+  scroll-behavior: smooth;
+  background: var(--pv-canvas);
+}
+
+body {
+  min-width: 320px;
+  margin: 0;
+  /* `clip`, not `hidden`: `hidden` turns the body into a scroll container,
+     which silently demotes every `position: sticky` descendant. */
+  overflow-x: clip;
+  background: var(--pv-canvas);
+  color: var(--pv-fg);
+  font-family: var(--pv-font-sans);
+  font-size: var(--pv-text-md);
+  line-height: var(--pv-lh-relaxed);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+button,
+input,
+select,
+textarea { font: inherit; color: inherit; }
+
+button { padding: 0; border: 0; background: none; cursor: pointer; }
+button,
+a { -webkit-tap-highlight-color: transparent; }
+a { color: inherit; }
+
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+
+::selection { background: var(--pv-live); color: var(--pv-fg); }
+
+::-webkit-scrollbar { width: var(--pv-s-8); }
+::-webkit-scrollbar-track { background: transparent; }
+
+::-webkit-scrollbar-thumb {
+  border: var(--pv-rule) solid transparent;
+  border-radius: var(--pv-r-pill);
+  background: var(--pv-border-strong);
+  background-clip: padding-box;
+}
+
+/* ── focus ───────────────────────────────────────────────────────────────── */
+/* 2px ring, 2px offset, in the accent. The offset colour is the ground the
+   control sits on, so the ring never draws a paper halo on an ink surface:
+   anything on the ink ground carries `data-ground="ink"`. */
+
+.pv-focusable:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 var(--pv-rule) var(--pv-canvas),
+    0 0 0 calc(var(--pv-rule) * 2) var(--pv-accent);
+}
+
+[data-ground='ink'] .pv-focusable:focus-visible {
+  box-shadow:
+    0 0 0 var(--pv-rule) var(--pv-surface-ink),
+    0 0 0 calc(var(--pv-rule) * 2) var(--pv-accent-on-ink);
+}
+
+/* ── type ────────────────────────────────────────────────────────────────── */
+/* Seven steps. Every piece of text maps to one of these classes; a raw
+   `font-size` anywhere else is a bug. */
+
+.pv-eyebrow {
+  color: var(--pv-fg-3);
+  font-family: var(--pv-font-mono);
+  font-size: var(--pv-text-2xs);
+  font-weight: var(--pv-weight-medium);
+  letter-spacing: var(--pv-track-caps);
+  line-height: var(--pv-lh-tight);
+  text-transform: uppercase;
+}
+
+.pv-eyebrow[data-tone='accent'] { color: var(--pv-accent); }
+
+.pv-display {
+  max-width: var(--pv-measure-display);
+  color: var(--pv-fg);
+  font-size: var(--pv-text-display);
+  font-weight: var(--pv-weight-semibold);
+  letter-spacing: var(--pv-track-display);
+  line-height: var(--pv-lh-display);
+  text-wrap: balance;
+}
+
+/* The public register: account and profile headings. */
+.pv-hero {
+  color: var(--pv-fg);
+  font-size: var(--pv-text-hero);
+  font-weight: var(--pv-weight-bold);
+  letter-spacing: var(--pv-track-display);
+  line-height: var(--pv-lh-display);
+  text-wrap: balance;
+}
+
+.pv-lede {
+  max-width: var(--pv-measure-lede);
+  color: var(--pv-fg-2);
+  font-size: var(--pv-text-lg);
+  line-height: var(--pv-lh-normal);
+  text-wrap: pretty;
+}
+
+.pv-h2 {
+  color: var(--pv-fg);
+  font-size: var(--pv-text-xl);
+  font-weight: var(--pv-weight-bold);
+  letter-spacing: var(--pv-track-tight);
+  line-height: var(--pv-lh-tight);
+}
+
+.pv-h3 {
+  color: var(--pv-fg);
+  font-size: var(--pv-text-md);
+  font-weight: var(--pv-weight-semibold);
+  letter-spacing: var(--pv-track-snug);
+  line-height: var(--pv-lh-snug);
+}
+
+.pv-body { color: var(--pv-fg-2); font-size: var(--pv-text-md); line-height: var(--pv-lh-relaxed); text-wrap: pretty; }
+.pv-small { color: var(--pv-fg-3); font-size: var(--pv-text-xs); line-height: var(--pv-lh-normal); }
+
+/* The same roles, inverted for the ink ground. */
+[data-ground='ink'] .pv-display,
+[data-ground='ink'] .pv-h2,
+[data-ground='ink'] .pv-h3 { color: var(--pv-fg-on-ink); }
+[data-ground='ink'] .pv-lede,
+[data-ground='ink'] .pv-body { color: var(--pv-fg-on-ink-2); }
+[data-ground='ink'] .pv-eyebrow,
+[data-ground='ink'] .pv-small { color: var(--pv-fg-on-ink-3); }
+
+/* ── utilities ───────────────────────────────────────────────────────────── */
+
+.pv-tabular { font-variant-numeric: tabular-nums; }
+.pv-mono { font-family: var(--pv-font-mono); }
+.pv-strong { color: var(--pv-fg); font-weight: var(--pv-weight-semibold); }
+.pv-spacer { flex: 1 1 auto; }
+.pv-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-prewrap { white-space: pre-wrap; }
+
+.pv-clamp-2 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.pv-sr {
+  position: absolute;
+  width: var(--pv-hairline);
+  height: var(--pv-hairline);
+  margin: calc(var(--pv-hairline) * -1);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pv-link {
+  color: var(--pv-link);
+  font-weight: var(--pv-weight-semibold);
+  text-decoration: none;
+  border-radius: var(--pv-r-xs);
+}
+
+.pv-link:hover { text-decoration: underline; }
+
+/* ── motion vocabulary ───────────────────────────────────────────────────── */
+
+@keyframes pv-spin { to { transform: rotate(360deg); } }
+@keyframes pv-fade { from { opacity: 0; } to { opacity: 1; } }
+
+@keyframes pv-reveal {
+  from { opacity: 0; transform: translate3d(0, calc(var(--pv-s-8) * -1), 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes pv-rise {
+  from { opacity: 0; transform: translate3d(0, var(--pv-s-12), 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes pv-sweep {
+  from { background-position: 150% 0; }
+  to   { background-position: -150% 0; }
+}
+
+/* The ambient loops — shared by the dashboard's sand and the slide ground.
+   Each field traces a closed ellipse at constant speed. `alternate` on an ease
+   curve stalled at both ends and read as stuck; these loops start and end on
+   the same waypoint, so `linear` runs them at unbroken velocity. Eight
+   waypoints keep every direction change under 45°. Scale is held constant
+   because a pulsing scale has to turn around somewhere. */
+@keyframes pv-orbit-a {
+  0%     { transform: translate3d(4%, 0, 0) scale(1.14); }
+  12.5%  { transform: translate3d(2.83%, 2.12%, 0) scale(1.14); }
+  25%    { transform: translate3d(0, 3%, 0) scale(1.14); }
+  37.5%  { transform: translate3d(-2.83%, 2.12%, 0) scale(1.14); }
+  50%    { transform: translate3d(-4%, 0, 0) scale(1.14); }
+  62.5%  { transform: translate3d(-2.83%, -2.12%, 0) scale(1.14); }
+  75%    { transform: translate3d(0, -3%, 0) scale(1.14); }
+  87.5%  { transform: translate3d(2.83%, -2.12%, 0) scale(1.14); }
+  100%   { transform: translate3d(4%, 0, 0) scale(1.14); }
+}
+
+@keyframes pv-orbit-b {
+  0%     { transform: translate3d(5%, 0, 0) scale(1.08); }
+  12.5%  { transform: translate3d(3.54%, -2.83%, 0) scale(1.08); }
+  25%    { transform: translate3d(0, -4%, 0) scale(1.08); }
+  37.5%  { transform: translate3d(-3.54%, -2.83%, 0) scale(1.08); }
+  50%    { transform: translate3d(-5%, 0, 0) scale(1.08); }
+  62.5%  { transform: translate3d(-3.54%, 2.83%, 0) scale(1.08); }
+  75%    { transform: translate3d(0, 4%, 0) scale(1.08); }
+  87.5%  { transform: translate3d(3.54%, 2.83%, 0) scale(1.08); }
+  100%   { transform: translate3d(5%, 0, 0) scale(1.08); }
+}
+
+@keyframes pv-orbit-c {
+  0%     { transform: translate3d(0, 5%, 0) scale(1.2); }
+  12.5%  { transform: translate3d(-2.12%, 3.54%, 0) scale(1.2); }
+  25%    { transform: translate3d(-3%, 0, 0) scale(1.2); }
+  37.5%  { transform: translate3d(-2.12%, -3.54%, 0) scale(1.2); }
+  50%    { transform: translate3d(0, -5%, 0) scale(1.2); }
+  62.5%  { transform: translate3d(2.12%, -3.54%, 0) scale(1.2); }
+  75%    { transform: translate3d(3%, 0, 0) scale(1.2); }
+  87.5%  { transform: translate3d(2.12%, 3.54%, 0) scale(1.2); }
+  100%   { transform: translate3d(0, 5%, 0) scale(1.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

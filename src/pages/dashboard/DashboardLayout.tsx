@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '@stores/store';
 import { logout } from '@stores/authSlice';
@@ -7,18 +7,20 @@ import { useOwnProfileQuery, useUpdateProfile } from '@api-hooks/profile/useProf
 import type { UpdateProfilePayload } from '@typings/profileApi';
 import { publicProfileLabel, publicProfileUrl } from '@app/lib/api';
 
-import { pageStyle } from './styles';
-import { DashboardNav, type NavItem, type NavAccount } from './components/DashboardNav';
-import { DirtyGuard } from './DirtyGuard';
-import { knowledgeSections } from './knowledgeSections';
-import type { DashboardContext } from './context';
+import './dashboard.css';
+import { DirtyGuard } from './components/DirtyGuard';
+import { PageHead } from './components/PageHead';
+import { Rail, type RailAccount } from './components/Rail';
+import { SandField } from './components/SandField';
 import { useProfileCompleteness } from './hooks/useProfileCompleteness';
-
+import type { DashboardContext } from './lib/context';
+import { buildNavItems } from './lib/navItems';
 
 /**
- * The dashboard shell: profile loading, the persistent rail, and the
- * unsaved-changes guard. Each view is a nested route, so views are
- * linkable, bookmarkable, and reachable with the Back button.
+ * The dashboard shell: an animated ground, a collapsible rail sitting on it,
+ * and one stage card where the routed view renders. It loads the profile,
+ * guards unsaved edits, and hands each view what it needs through the outlet
+ * context. Each view owns its own further requests.
  */
 export function DashboardLayout() {
   const navigate = useNavigate();
@@ -28,6 +30,9 @@ export function DashboardLayout() {
   const profile = useAppSelector((state) => state.profile.data);
   const updateMutation = useUpdateProfile();
   const completeness = useProfileCompleteness(profile);
+  const [expanded, setExpanded] = useState(true);
+
+  const toggle = useCallback(() => setExpanded((open) => !open), []);
 
   const save = useCallback(
     async (payload: UpdateProfilePayload) => {
@@ -41,9 +46,7 @@ export function DashboardLayout() {
   }, [query.isLoading, profile, navigate]);
 
   const jumpToKnowledge = useCallback(
-    (section: string) => {
-      navigate(`${ROUTES.KNOWLEDGE}/${section}`);
-    },
+    (section: string) => navigate(`${ROUTES.KNOWLEDGE}/${section}`),
     [navigate],
   );
 
@@ -52,32 +55,22 @@ export function DashboardLayout() {
     navigate(ROUTES.LOGIN, { replace: true });
   }, [dispatch, navigate]);
 
+  const items = useMemo(() => buildNavItems(completeness), [completeness]);
+
   if (query.isLoading || !profile) {
+    // The shell appears at once; only the stage waits for the profile.
     return (
-      <div style={{ ...pageStyle, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div className="pv-dashboard-loader" aria-label="Loading dashboard" role="status" />
-      </div>
+      <Shell expanded={expanded}>
+        <div />
+        <main className="pv-stage" aria-busy="true">
+          <div className="pv-view"><PageHead title="" lede=" " loading /></div>
+        </main>
+      </Shell>
     );
   }
 
-  const navItems: NavItem[] = [
-    { to: ROUTES.OVERVIEW, label: 'Overview', description: 'Performance & activity', icon: 'analytics' },
-    {
-      to: ROUTES.KNOWLEDGE, label: 'Agent knowledge', description: 'Information & displays', icon: 'knowledge',
-      needsAttention: completeness.percent < 100,
-      // The sections live in the rail rather than in a second navigation
-      // inside the page, so there is one place that answers "where am I".
-      children: knowledgeSections(profile, completeness).map((section) => ({
-        to: `${ROUTES.KNOWLEDGE}/${section.id}`,
-        label: section.label,
-        needsAttention: section.needsAttention,
-      })),
-    },
-    { to: ROUTES.CONFIGURATION, label: 'Configuration', description: 'Voice, model & access', icon: 'settings' },
-  ];
-
-  const account: NavAccount = {
-    name: profile.identity.name || '',
+  const account: RailAccount = {
+    name: profile.identity.name,
     handle: publicProfileLabel(profile.username),
     image: profile.identity.primaryImage,
     url: publicProfileUrl(profile.username),
@@ -94,15 +87,27 @@ export function DashboardLayout() {
 
   return (
     <DirtyGuard>
-      <div style={pageStyle}>
-        <div className="pv-dashboard-shell">
-          <DashboardNav items={navItems} onLogout={handleLogout} account={account} />
+      <Shell expanded={expanded}>
+        <Rail items={items} expanded={expanded} onToggle={toggle} account={account} onLogout={handleLogout} />
+        {/* Everything the routed view renders scrolls here, so the frame and
+            rail never move. */}
+        <main className="pv-stage" id="pv-stage" tabIndex={-1}>
+          <Outlet context={context} />
+        </main>
+      </Shell>
+    </DirtyGuard>
+  );
+}
 
-          <main className="pv-dashboard-main" id="dashboard-main" tabIndex={-1}>
-            <Outlet context={context} />
-          </main>
+function Shell({ expanded, children }: { expanded: boolean; children: ReactNode }) {
+  return (
+    <div className="pv-root">
+      <SandField />
+      <div className="pv-shell">
+        <div className="pv-frame" data-expanded={expanded ? 'true' : 'false'}>
+          {children}
         </div>
       </div>
-    </DirtyGuard>
+    </div>
   );
 }

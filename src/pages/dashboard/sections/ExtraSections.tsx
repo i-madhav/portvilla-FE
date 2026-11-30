@@ -1,48 +1,43 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type {
   ContentEntryDto,
-  ContentType,
   MediaEntryDto,
   MetricEntryDto,
   OfferingEntryDto,
   TeamMemberEntryDto,
   TestimonialEntryDto,
-  TestimonialRelationship,
+  UpdateProfilePayload,
 } from '@typings/profileApi';
-import { ContentType as Content, TestimonialRelationship as Relationship } from '@typings/profileApi';
-import { arrayToCsv, csvToArray } from '@app/lib/ui/formHelpers';
+import { CheckboxField, Chip, InputField, SelectField, TextareaField } from '@shared-components/ui';
 import { RepeatableList } from '@shared-components/forms/RepeatableList';
-import { inputStyle, labelStyle, selectStyle, textareaStyle } from '@shared-components/theme';
+import { ChipInput } from '@shared-components/forms/ChipInput';
+import { ImageField } from '@shared-components/forms/ImageField';
+import {
+  emptyContent, emptyMedia, emptyMetric, emptyOffering, emptyTeamMember, emptyTestimonial,
+} from '@app/lib/profile/entryFactories';
+import { CONTENT_TYPE_LABELS, MEDIA_TYPE_LABELS, RELATIONSHIP_LABELS, toOptions } from '@app/lib/profile/options';
 import { EditableSection } from '../components/EditableSection';
 import { EditActions } from '../components/EditActions';
-import { Chips, EmptyText } from '../components/display';
+import { EmptyText, Entry, EntryList } from '../components/EntryList';
+import { useSectionForm } from '../hooks/useSectionForm';
 import type { SectionProps } from './types';
 
 export type ExtraSectionId = 'offerings' | 'metrics' | 'testimonials' | 'team' | 'media' | 'content';
 
 interface ExtraSectionsProps extends SectionProps {
-  visible?: ExtraSectionId[];
+  visible: ExtraSectionId[];
 }
 
-const miniLabel = { ...labelStyle, fontSize: '0.68rem', marginBottom: '0.25rem' };
-const fieldPair = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(10rem, 1fr))', gap: '0.6rem' };
-const checkboxLabel = { ...miniLabel, display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: 0, whiteSpace: 'nowrap' as const };
+const RELATIONSHIP_OPTIONS = toOptions(RELATIONSHIP_LABELS);
+const CONTENT_OPTIONS = toOptions(CONTENT_TYPE_LABELS);
+const MEDIA_OPTIONS = toOptions(MEDIA_TYPE_LABELS);
 
-const RELATIONSHIP_OPTIONS: { value: TestimonialRelationship; label: string }[] = [
-  { value: Relationship.Colleague, label: 'Colleague' },
-  { value: Relationship.Manager, label: 'Manager' },
-  { value: Relationship.Client, label: 'Client' },
-  { value: Relationship.User, label: 'User' },
-  { value: Relationship.Investor, label: 'Investor' },
-  { value: Relationship.Other, label: 'Other' },
-];
-
-/** Less common schema sections stay editable here, but the parent controls
- * which ones make sense for the selected entity type. */
+/** The less common schema sections. The parent decides which make sense for
+ *  the entity type; each card here is one list editor over one profile array. */
 export function ExtraSections({ profile, save, visible }: ExtraSectionsProps) {
-  const show = (id: ExtraSectionId) => !visible || visible.includes(id);
+  const show = (id: ExtraSectionId) => visible.includes(id);
   return (
-    <div className="pv-extra-sections">
+    <div className="pv-stack">
       {show('offerings') ? <OfferingsCard profile={profile} save={save} /> : null}
       {show('metrics') ? <MetricsCard profile={profile} save={save} /> : null}
       {show('testimonials') ? <TestimonialsCard profile={profile} save={save} /> : null}
@@ -53,38 +48,66 @@ export function ExtraSections({ profile, save, visible }: ExtraSectionsProps) {
   );
 }
 
+// ─── One list editor, six times ──────────────────────────────────────────────
+
+interface ListEditorProps<T> {
+  initial: T[];
+  makeEmpty: () => T;
+  addLabel: string;
+  itemNoun: string;
+  /** Rows the API would reject are dropped, not sent. */
+  keep: (item: T) => boolean;
+  toPayload: (items: T[]) => UpdateProfilePayload;
+  render: (item: T, update: (patch: Partial<T>) => void, index: number) => ReactNode;
+  save: SectionProps['save'];
+  done: () => void;
+}
+
+/** Owns the draft list, so Cancel discards edits instead of keeping them for next time. */
+function ListEditor<T>({ initial, makeEmpty, addLabel, itemNoun, keep, toPayload, render, save, done }: ListEditorProps<T>) {
+  const [items, setItems] = useState<T[]>(initial);
+  const form = useSectionForm(save, done);
+  return (
+    <form className="pv-form" onSubmit={form.submit(() => toPayload(items.filter(keep)))}>
+      <RepeatableList items={items} onChange={setItems} makeEmpty={makeEmpty} addLabel={addLabel} itemNoun={itemNoun} emptyHint="Nothing added yet." renderItem={render} />
+      <EditActions onCancel={done} saving={form.saving} />
+    </form>
+  );
+}
+
 function OfferingsCard({ profile, save }: SectionProps) {
-  const [items, setItems] = useState(profile.offerings);
+  const items = profile.offerings;
   return (
     <EditableSection
       title="Offerings"
       description="Services, products, or plans visitors can explore."
-      view={items.length ? <div>{items.map((item, i) => <Row key={i} primary={item.name} secondary={item.description} trailing={item.price ?? undefined} />)}</div> : <EmptyText>No offerings yet.</EmptyText>}
+      view={items.length ? (
+        <EntryList>
+          {items.map((item, index) => <Entry key={item.key ?? index} title={item.name} meta={item.price ?? undefined} description={item.description} chips={item.features} href={item.cta?.url} />)}
+        </EntryList>
+      ) : <EmptyText>No offerings yet.</EmptyText>}
       edit={({ done }) => (
-        <ListForm
-          items={items}
-          setItems={setItems}
-          makeEmpty={emptyOffering}
-          addLabel="Add an offering"
-          onSave={() => save({ offerings: items.filter((item) => item.name.trim() && item.description.trim()) })}
-          done={done}
-          render={(item, update, i) => (
+        <ListEditor<OfferingEntryDto>
+          initial={items} makeEmpty={emptyOffering} addLabel="Add an offering" itemNoun="offering"
+          keep={(item) => Boolean(item.name.trim() && item.description.trim())}
+          toPayload={(offerings) => ({ offerings })}
+          save={save} done={done}
+          render={(item, update) => (
             <>
-              <div style={fieldPair}>
-                <Field label="Name"><input aria-label={`Offering ${i + 1} name`} value={item.name} onChange={(e) => update({ name: e.target.value })} style={inputStyle()} /></Field>
-                <Field label="Price"><input aria-label={`Offering ${i + 1} price`} value={item.price ?? ''} onChange={(e) => update({ price: e.target.value || null })} style={inputStyle()} placeholder="e.g. $49/mo" /></Field>
+              <div className="pv-form-row">
+                <InputField label="Name" value={item.name} onChange={(event) => update({ name: event.target.value })} />
+                <InputField label="Price" optional placeholder="e.g. $49/mo" value={item.price ?? ''} onChange={(event) => update({ price: event.target.value || null })} />
               </div>
-              <Field label="Description"><textarea aria-label={`Offering ${i + 1} description`} value={item.description} onChange={(e) => update({ description: e.target.value })} style={textareaStyle()} rows={2} /></Field>
-              <Field label="Features"><input aria-label={`Offering ${i + 1} features`} value={arrayToCsv(item.features)} onChange={(e) => update({ features: csvToArray(e.target.value) })} style={inputStyle()} placeholder="Comma-separated" /></Field>
-              <Field label="Tags"><input aria-label={`Offering ${i + 1} tags`} value={arrayToCsv(item.tags)} onChange={(e) => update({ tags: csvToArray(e.target.value) })} style={inputStyle()} placeholder="Comma-separated" /></Field>
-              <div style={fieldPair}>
-                <Field label="CTA label"><input aria-label={`Offering ${i + 1} CTA label`} value={item.cta?.label ?? ''} onChange={(e) => update({ cta: e.target.value ? { label: e.target.value, url: item.cta?.url ?? '' } : null })} style={inputStyle()} placeholder="Get started" /></Field>
-                <Field label="CTA link"><input aria-label={`Offering ${i + 1} CTA link`} value={item.cta?.url ?? ''} onChange={(e) => update({ cta: item.cta?.label ? { label: item.cta.label, url: e.target.value } : item.cta }) } style={inputStyle()} placeholder="https://…" disabled={!item.cta?.label} /></Field>
+              <TextareaField label="Description" rows={2} value={item.description} onChange={(event) => update({ description: event.target.value })} />
+              <div className="pv-field-chrome">
+                <span className="pv-label">Features <span className="pv-label-optional">optional</span></span>
+                <ChipInput ariaLabel={`Features of ${item.name || 'this offering'}`} values={item.features} onChange={(features) => update({ features })} placeholder="Unlimited seats, priority support…" />
               </div>
-              <label style={checkboxLabel}>
-                <input aria-label={`Offering ${i + 1} highlighted`} type="checkbox" checked={item.highlighted} onChange={(e) => update({ highlighted: e.target.checked })} />
-                Highlighted
-              </label>
+              <div className="pv-form-row">
+                <InputField label="Call to action" optional placeholder="Get started" value={item.cta?.label ?? ''} onChange={(event) => update({ cta: event.target.value ? { label: event.target.value, url: item.cta?.url ?? '' } : null })} />
+                <InputField label="Call to action link" optional type="url" placeholder="https://…" disabled={!item.cta?.label} value={item.cta?.url ?? ''} onChange={(event) => update({ cta: item.cta?.label ? { label: item.cta.label, url: event.target.value } : item.cta })} />
+              </div>
+              <CheckboxField label="Highlight this offering" checked={item.highlighted} onChange={(event) => update({ highlighted: event.target.checked })} />
             </>
           )}
         />
@@ -94,212 +117,214 @@ function OfferingsCard({ profile, save }: SectionProps) {
 }
 
 function MetricsCard({ profile, save }: SectionProps) {
-  const [items, setItems] = useState(profile.metrics);
+  const items = profile.metrics;
   return (
     <EditableSection
       title="Metrics"
       description="Specific numbers that make the story credible."
-      view={items.length ? <div className="pv-metrics-preview">{items.map((item, i) => <div key={i}><strong>{item.value}</strong><span>{item.label}</span></div>)}</div> : <EmptyText>No metrics yet.</EmptyText>}
+      view={items.length ? (
+        <div className="pv-metric-list">
+          {items.map((item, index) => (
+            <div key={item.key ?? index}>
+              <span className="pv-metric-value pv-tabular">{item.value}</span>
+              <span className="pv-small">{item.label}</span>
+            </div>
+          ))}
+        </div>
+      ) : <EmptyText>No metrics yet.</EmptyText>}
       edit={({ done }) => (
-        <ListForm items={items} setItems={setItems} makeEmpty={emptyMetric} addLabel="Add a metric" onSave={() => save({ metrics: items.filter((item) => item.value.trim() && item.label.trim()) })} done={done} render={(item, update, i) => (
-          <>
-            <div style={fieldPair}>
-              <Field label="Value"><input aria-label={`Metric ${i + 1} value`} value={item.value} onChange={(e) => update({ value: e.target.value })} style={inputStyle()} placeholder="e.g. 5k+" /></Field>
-              <Field label="Label"><input aria-label={`Metric ${i + 1} label`} value={item.label} onChange={(e) => update({ label: e.target.value })} style={inputStyle()} placeholder="e.g. Active users" /></Field>
-            </div>
-            <div style={fieldPair}>
-              <Field label="Context"><input aria-label={`Metric ${i + 1} description`} value={item.description ?? ''} onChange={(e) => update({ description: e.target.value || null })} style={inputStyle()} /></Field>
-              <Field label="Category"><input aria-label={`Metric ${i + 1} category`} value={item.category ?? ''} onChange={(e) => update({ category: e.target.value || null })} style={inputStyle()} /></Field>
-            </div>
-          </>
-        )} />
+        <ListEditor<MetricEntryDto>
+          initial={items} makeEmpty={emptyMetric} addLabel="Add a metric" itemNoun="metric"
+          keep={(item) => Boolean(item.value.trim() && item.label.trim())}
+          toPayload={(metrics) => ({ metrics })}
+          save={save} done={done}
+          render={(item, update) => (
+            <>
+              <div className="pv-form-row">
+                <InputField label="Value" placeholder="e.g. 5k+" value={item.value} onChange={(event) => update({ value: event.target.value })} />
+                <InputField label="Label" placeholder="e.g. Active users" value={item.label} onChange={(event) => update({ label: event.target.value })} />
+              </div>
+              <div className="pv-form-row">
+                <InputField label="Context" optional value={item.description ?? ''} onChange={(event) => update({ description: event.target.value || null })} />
+                <InputField label="Category" optional value={item.category ?? ''} onChange={(event) => update({ category: event.target.value || null })} />
+              </div>
+            </>
+          )}
+        />
       )}
     />
   );
 }
 
 function TestimonialsCard({ profile, save }: SectionProps) {
-  const [items, setItems] = useState(profile.testimonials);
+  const items = profile.testimonials;
   return (
     <EditableSection
       title="Testimonials"
       description="Approved quotes your agent can show as social proof."
-      view={items.length ? <div>{items.map((item, i) => <blockquote className="pv-knowledge-quote" key={i}>“{item.text}”<footer>— {item.author}{item.organization ? `, ${item.organization}` : ''}</footer></blockquote>)}</div> : <EmptyText>No testimonials yet.</EmptyText>}
+      view={items.length ? (
+        <div className="pv-stack">
+          {items.map((item, index) => (
+            <blockquote className="pv-quote" key={item.key ?? index}>
+              “{item.text}”
+              <footer>— {item.author}{item.organization ? `, ${item.organization}` : ''}</footer>
+            </blockquote>
+          ))}
+        </div>
+      ) : <EmptyText>No testimonials yet.</EmptyText>}
       edit={({ done }) => (
-        <ListForm items={items} setItems={setItems} makeEmpty={emptyTestimonial} addLabel="Add a testimonial" onSave={() => save({ testimonials: items.filter((item) => item.text.trim() && item.author.trim()) })} done={done} render={(item, update, i) => (
-          <>
-            <Field label="Quote"><textarea aria-label={`Testimonial ${i + 1} quote`} value={item.text} onChange={(e) => update({ text: e.target.value })} style={textareaStyle()} rows={3} /></Field>
-            <div style={fieldPair}>
-              <Field label="Author"><input aria-label={`Testimonial ${i + 1} author`} value={item.author} onChange={(e) => update({ author: e.target.value })} style={inputStyle()} /></Field>
-              <Field label="Role"><input aria-label={`Testimonial ${i + 1} role`} value={item.role ?? ''} onChange={(e) => update({ role: e.target.value || null })} style={inputStyle()} /></Field>
-            </div>
-            <div style={fieldPair}>
-              <Field label="Organization"><input aria-label={`Testimonial ${i + 1} organization`} value={item.organization ?? ''} onChange={(e) => update({ organization: e.target.value || null })} style={inputStyle()} /></Field>
-              <Field label="Relationship">
-                <select aria-label={`Testimonial ${i + 1} relationship`} value={item.relationship} onChange={(e) => update({ relationship: e.target.value as TestimonialRelationship })} style={selectStyle()}>
-                  {RELATIONSHIP_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                  ))}
-                </select>
-              </Field>
-            </div>
-            <label style={checkboxLabel}>
-              <input aria-label={`Testimonial ${i + 1} featured`} type="checkbox" checked={item.featured} onChange={(e) => update({ featured: e.target.checked })} />
-              Featured
-            </label>
-          </>
-        )} />
+        <ListEditor<TestimonialEntryDto>
+          initial={items} makeEmpty={emptyTestimonial} addLabel="Add a testimonial" itemNoun="testimonial"
+          keep={(item) => Boolean(item.text.trim() && item.author.trim())}
+          toPayload={(testimonials) => ({ testimonials })}
+          save={save} done={done}
+          render={(item, update) => (
+            <>
+              <TextareaField label="Quote" rows={3} value={item.text} onChange={(event) => update({ text: event.target.value })} />
+              <div className="pv-form-row">
+                <InputField label="Author" value={item.author} onChange={(event) => update({ author: event.target.value })} />
+                <InputField label="Role" optional value={item.role ?? ''} onChange={(event) => update({ role: event.target.value || null })} />
+              </div>
+              <div className="pv-form-row">
+                <InputField label="Organization" optional value={item.organization ?? ''} onChange={(event) => update({ organization: event.target.value || null })} />
+                <SelectField label="Relationship" options={RELATIONSHIP_OPTIONS} value={item.relationship} onChange={(relationship) => update({ relationship })} />
+              </div>
+              <ImageField label="Author photo" optional kind="profileImage" value={item.avatarUrl} onChange={(avatarUrl) => update({ avatarUrl })} />
+              <CheckboxField label="Featured" checked={item.featured} onChange={(event) => update({ featured: event.target.checked })} />
+            </>
+          )}
+        />
       )}
     />
   );
 }
 
 function TeamCard({ profile, save }: SectionProps) {
-  const [items, setItems] = useState(profile.team);
+  const items = profile.team;
   return (
     <EditableSection
       title="Team"
       description="People the agent may introduce on behalf of the organization."
-      view={items.length ? <div>{items.map((item, i) => <Row key={i} primary={item.name} secondary={item.role} />)}</div> : <EmptyText>No team members yet.</EmptyText>}
+      view={items.length ? (
+        <EntryList>
+          {items.map((item, index) => <Entry key={item.key ?? index} title={item.name} meta={item.role} description={item.bio} />)}
+        </EntryList>
+      ) : <EmptyText>No team members yet.</EmptyText>}
       edit={({ done }) => (
-        <ListForm items={items} setItems={setItems} makeEmpty={emptyTeamMember} addLabel="Add a team member" onSave={() => save({ team: items.filter((item) => item.name.trim() && item.role.trim()) })} done={done} render={(item, update, i) => (
-          <>
-            <div style={fieldPair}>
-              <Field label="Name"><input aria-label={`Team member ${i + 1} name`} value={item.name} onChange={(e) => update({ name: e.target.value })} style={inputStyle()} /></Field>
-              <Field label="Role"><input aria-label={`Team member ${i + 1} role`} value={item.role} onChange={(e) => update({ role: e.target.value })} style={inputStyle()} /></Field>
-            </div>
-            <Field label="Bio"><textarea aria-label={`Team member ${i + 1} bio`} value={item.bio ?? ''} onChange={(e) => update({ bio: e.target.value || null })} style={textareaStyle()} rows={2} /></Field>
-            <label style={miniLabel}>Links</label>
-            <RepeatableList
-              items={item.links}
-              onChange={(links) => update({ links })}
-              makeEmpty={() => ({ platform: '', url: '' })}
-              addLabel="Add a link"
-              emptyHint="No links yet."
-              renderItem={(link, updateLink, li) => (
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <div style={{ flex: 1 }}>
-                    <label style={miniLabel}>Platform</label>
-                    <input aria-label={`Team member ${i + 1} link ${li + 1} platform`} value={link.platform} onChange={(e) => updateLink({ platform: e.target.value })} style={inputStyle()} />
-                  </div>
-                  <div style={{ flex: 1.6 }}>
-                    <label style={miniLabel}>URL</label>
-                    <input aria-label={`Team member ${i + 1} link ${li + 1} URL`} value={link.url} onChange={(e) => updateLink({ url: e.target.value })} style={inputStyle()} placeholder="https://…" />
-                  </div>
-                </div>
-              )}
-            />
-          </>
-        )} />
+        <ListEditor<TeamMemberEntryDto>
+          initial={items} makeEmpty={emptyTeamMember} addLabel="Add a team member" itemNoun="team member"
+          keep={(item) => Boolean(item.name.trim() && item.role.trim())}
+          toPayload={(team) => ({ team })}
+          save={save} done={done}
+          render={(item, update) => (
+            <>
+              <div className="pv-form-row">
+                <InputField label="Name" value={item.name} onChange={(event) => update({ name: event.target.value })} />
+                <InputField label="Role" value={item.role} onChange={(event) => update({ role: event.target.value })} />
+              </div>
+              <TextareaField label="Bio" optional rows={2} value={item.bio ?? ''} onChange={(event) => update({ bio: event.target.value || null })} />
+              <ImageField label="Photo" optional kind="profileImage" value={item.avatarUrl} onChange={(avatarUrl) => update({ avatarUrl })} />
+              <div className="pv-field-chrome">
+                <span className="pv-label">Links <span className="pv-label-optional">optional</span></span>
+                <RepeatableList
+                  items={item.links}
+                  onChange={(links) => update({ links })}
+                  makeEmpty={() => ({ platform: '', url: '' })}
+                  addLabel="Add a link"
+                  itemNoun="link"
+                  renderItem={(link, updateLink) => (
+                    <div className="pv-form-row">
+                      <InputField label="Platform" value={link.platform} onChange={(event) => updateLink({ platform: event.target.value })} />
+                      <InputField label="URL" type="url" placeholder="https://…" value={link.url} onChange={(event) => updateLink({ url: event.target.value })} />
+                    </div>
+                  )}
+                />
+              </div>
+            </>
+          )}
+        />
       )}
     />
   );
 }
 
 function ContentCard({ profile, save }: SectionProps) {
-  const [items, setItems] = useState(profile.content);
+  const items = profile.content;
   return (
     <EditableSection
       title="Published content"
       description="Writing, talks, and media the agent can recommend."
-      view={items.length ? <div>{items.map((item, i) => <Row key={i} primary={item.title} secondary={item.type} trailing={<a href={item.url} target="_blank" rel="noreferrer">↗</a>} />)}</div> : <EmptyText>No published content yet.</EmptyText>}
+      view={items.length ? (
+        <EntryList>
+          {items.map((item, index) => <Entry key={item.key ?? index} title={item.title} meta={CONTENT_TYPE_LABELS[item.type]} description={item.description} href={item.url} />)}
+        </EntryList>
+      ) : <EmptyText>No published content yet.</EmptyText>}
       edit={({ done }) => (
-        <ListForm items={items} setItems={setItems} makeEmpty={emptyContent} addLabel="Add content" onSave={() => save({ content: items.filter((item) => item.title.trim() && item.url.trim()) })} done={done} render={(item, update, i) => (
-          <>
-            <div style={fieldPair}>
-              <Field label="Type"><select aria-label={`Content ${i + 1} type`} value={item.type} onChange={(e) => update({ type: e.target.value as ContentType })} style={selectStyle()}>{CONTENT_OPTIONS.map((type) => <option key={type} value={type}>{titleCase(type)}</option>)}</select></Field>
-              <Field label="Title"><input aria-label={`Content ${i + 1} title`} value={item.title} onChange={(e) => update({ title: e.target.value })} style={inputStyle()} /></Field>
-            </div>
-            <Field label="URL"><input type="url" aria-label={`Content ${i + 1} URL`} value={item.url} onChange={(e) => update({ url: e.target.value })} style={inputStyle()} placeholder="https://…" /></Field>
-            <Field label="Description"><textarea aria-label={`Content ${i + 1} description`} value={item.description ?? ''} onChange={(e) => update({ description: e.target.value || null })} style={textareaStyle()} rows={2} /></Field>
-            <div style={fieldPair}>
-              <Field label="Date"><input aria-label={`Content ${i + 1} date`} type="month" value={item.date ?? ''} onChange={(e) => update({ date: e.target.value || null })} style={inputStyle()} /></Field>
-              <Field label="Tags"><input aria-label={`Content ${i + 1} tags`} value={arrayToCsv(item.tags)} onChange={(e) => update({ tags: csvToArray(e.target.value) })} style={inputStyle()} placeholder="Comma-separated" /></Field>
-            </div>
-            <label style={checkboxLabel}>
-              <input aria-label={`Content ${i + 1} featured`} type="checkbox" checked={item.featured} onChange={(e) => update({ featured: e.target.checked })} />
-              Featured
-            </label>
-          </>
-        )} />
+        <ListEditor<ContentEntryDto>
+          initial={items} makeEmpty={emptyContent} addLabel="Add content" itemNoun="item"
+          keep={(item) => Boolean(item.title.trim() && item.url.trim())}
+          toPayload={(content) => ({ content })}
+          save={save} done={done}
+          render={(item, update) => (
+            <>
+              <div className="pv-form-row">
+                <SelectField label="Type" options={CONTENT_OPTIONS} value={item.type} onChange={(type) => update({ type })} />
+                <InputField label="Title" value={item.title} onChange={(event) => update({ title: event.target.value })} />
+              </div>
+              <InputField label="URL" type="url" placeholder="https://…" value={item.url} onChange={(event) => update({ url: event.target.value })} />
+              <TextareaField label="Description" optional rows={2} value={item.description ?? ''} onChange={(event) => update({ description: event.target.value || null })} />
+              <ImageField label="Thumbnail" optional kind="featureImage" shape="wide" value={item.thumbnailUrl} onChange={(thumbnailUrl) => update({ thumbnailUrl })} />
+              <div className="pv-form-row">
+                <InputField label="Date" optional type="month" value={item.date ?? ''} onChange={(event) => update({ date: event.target.value || null })} />
+                <CheckboxField label="Featured" checked={item.featured} onChange={(event) => update({ featured: event.target.checked })} />
+              </div>
+              <div className="pv-field-chrome">
+                <span className="pv-label">Tags <span className="pv-label-optional">optional</span></span>
+                <ChipInput ariaLabel={`Tags for ${item.title || 'this item'}`} values={item.tags} onChange={(tags) => update({ tags })} />
+              </div>
+            </>
+          )}
+        />
       )}
     />
   );
 }
 
 function MediaCard({ profile, save }: SectionProps) {
-  const [items, setItems] = useState(profile.media);
+  const items = profile.media;
   return (
     <EditableSection
       title="Media"
-      description="Images and videos available for visual responses."
-      view={items.length ? <Chips items={items.map((item) => item.caption || titleCase(item.type))} /> : <EmptyText>No media yet.</EmptyText>}
+      description="Images the agent shows as a gallery slide, and video links it can mention."
+      view={items.length ? (
+        <div className="pv-chips">
+          {items.map((item, index) => <Chip key={item.key ?? index} icon="image">{item.caption || MEDIA_TYPE_LABELS[item.type]}</Chip>)}
+        </div>
+      ) : <EmptyText>No media yet.</EmptyText>}
       edit={({ done }) => (
-        <ListForm items={items} setItems={setItems} makeEmpty={emptyMedia} addLabel="Add media" onSave={() => save({ media: items.filter((item) => item.url.trim()) })} done={done} render={(item, update, i) => (
-          <>
-            <div style={fieldPair}>
-              <Field label="Type"><select aria-label={`Media ${i + 1} type`} value={item.type} onChange={(e) => update({ type: e.target.value as MediaEntryDto['type'] })} style={selectStyle()}><option value="image">Image</option><option value="video">Video</option></select></Field>
-              <Field label="Category"><input aria-label={`Media ${i + 1} category`} value={item.category ?? ''} onChange={(e) => update({ category: e.target.value || null })} style={inputStyle()} /></Field>
-            </div>
-            <Field label="URL"><input type="url" aria-label={`Media ${i + 1} URL`} value={item.url} onChange={(e) => update({ url: e.target.value })} style={inputStyle()} placeholder="https://…" /></Field>
-            <Field label="Caption"><input aria-label={`Media ${i + 1} caption`} value={item.caption ?? ''} onChange={(e) => update({ caption: e.target.value || null })} style={inputStyle()} /></Field>
-          </>
-        )} />
+        <ListEditor<MediaEntryDto>
+          initial={items} makeEmpty={emptyMedia} addLabel="Add media" itemNoun="media item"
+          keep={(item) => Boolean(item.url.trim())}
+          toPayload={(media) => ({ media })}
+          save={save} done={done}
+          render={(item, update) => (
+            <>
+              <div className="pv-form-row">
+                <SelectField label="Type" options={MEDIA_OPTIONS} value={item.type} onChange={(type) => update({ type })} />
+                <InputField label="Category" optional value={item.category ?? ''} onChange={(event) => update({ category: event.target.value || null })} />
+              </div>
+              {/* Images are uploaded; a video stays a link, since there is no video
+                  upload kind and the slide does not project videos. */}
+              {item.type === 'image' ? (
+                <ImageField label="Image" kind="galleryImage" shape="wide" value={item.url || null} onChange={(url) => update({ url: url ?? '' })} />
+              ) : (
+                <InputField label="Video link" type="url" placeholder="https://…" value={item.url} onChange={(event) => update({ url: event.target.value })} />
+              )}
+              <InputField label="Caption" optional value={item.caption ?? ''} onChange={(event) => update({ caption: event.target.value || null })} />
+            </>
+          )}
+        />
       )}
     />
   );
 }
-
-function ListForm<T>({ items, setItems, makeEmpty, addLabel, onSave, done, render }: {
-  items: T[];
-  setItems: (items: T[]) => void;
-  makeEmpty: () => T;
-  addLabel: string;
-  onSave: () => Promise<void>;
-  done: () => void;
-  render: (item: T, update: (patch: Partial<T>) => void, index: number) => React.ReactNode;
-}) {
-  const [saving, setSaving] = useState(false);
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (saving) return;
-    setSaving(true);
-    try {
-      await onSave();
-      done();
-    } catch {
-      // Mutation hook owns the error toast.
-    } finally {
-      setSaving(false);
-    }
-  };
-  return (
-    <form onSubmit={(event) => void submit(event)}>
-      <RepeatableList items={items} onChange={setItems} makeEmpty={makeEmpty} addLabel={addLabel} emptyHint="Nothing added yet." renderItem={render} />
-      <EditActions onCancel={done} saving={saving} />
-    </form>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label style={miniLabel}>{label}{children}</label>;
-}
-
-function Row({ primary, secondary, trailing }: { primary: string; secondary?: string; trailing?: React.ReactNode }) {
-  return (
-    <div className="pv-knowledge-row">
-      <span><strong>{primary}</strong>{secondary ? <small>{secondary}</small> : null}</span>
-      {trailing ? <span className="pv-knowledge-row-trailing">{trailing}</span> : null}
-    </div>
-  );
-}
-
-const CONTENT_OPTIONS = Object.values(Content);
-const titleCase = (value: string) => value.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
-
-const emptyOffering = (): OfferingEntryDto => ({ name: '', description: '', icon: null, price: null, features: [], highlighted: false, tags: [], cta: null });
-const emptyMetric = (): MetricEntryDto => ({ value: '', label: '', description: null, icon: null, category: null });
-const emptyTestimonial = (): TestimonialEntryDto => ({ text: '', author: '', role: null, organization: null, avatarUrl: null, relationship: Relationship.Other as TestimonialRelationship, featured: false });
-const emptyTeamMember = (): TeamMemberEntryDto => ({ name: '', role: '', bio: null, avatarUrl: null, links: [] });
-const emptyContent = (): ContentEntryDto => ({ type: Content.Other, title: '', url: '', description: null, thumbnailUrl: null, date: null, tags: [], featured: false });
-const emptyMedia = (): MediaEntryDto => ({ url: '', caption: null, type: 'image', category: null });

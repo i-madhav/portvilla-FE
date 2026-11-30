@@ -117,6 +117,25 @@ export const AgentSpeakingSpeed = {
 
 export type AgentSpeakingSpeed = (typeof AgentSpeakingSpeed)[keyof typeof AgentSpeakingSpeed];
 
+// ─── Agent stack enums ───────────────────────────────────────────────────────
+
+export const PipelineKind = {
+  SttLlmTts: 'stt_llm_tts',
+  Realtime: 'realtime',
+  HalfCascade: 'half_cascade',
+} as const;
+
+export type PipelineKind = (typeof PipelineKind)[keyof typeof PipelineKind];
+
+export const ListenMode = { Primary: 'primary', Multilingual: 'multilingual' } as const;
+export type ListenMode = (typeof ListenMode)[keyof typeof ListenMode];
+
+export const ReplyLanguage = { Primary: 'primary', MatchVisitor: 'match_visitor' } as const;
+export type ReplyLanguage = (typeof ReplyLanguage)[keyof typeof ReplyLanguage];
+
+export const TurnPatience = { Quick: 'quick', Balanced: 'balanced', Patient: 'patient' } as const;
+export type TurnPatience = (typeof TurnPatience)[keyof typeof TurnPatience];
+
 // ─── Nested DTOs ──────────────────────────────────────────────────────────────
 
 export interface IdentityDto {
@@ -183,6 +202,39 @@ export const STAGE_SUMMARY_MAX_LENGTH = 200;
 /** Mirrors the API's `MAX_STAGES_PER_WORK`. */
 export const MAX_STAGES_PER_WORK = 20;
 
+/**
+ * An owner-drawn region on a screenshot: what the agent may point at, and the
+ * one line it may say about it. Geometry is a percentage of the image's own
+ * box, so the region holds at any displayed size. Plan §15.
+ */
+export interface HotspotDto {
+  key?: EntryKey;
+  /** ≤ {@link HOTSPOT_LABEL_MAX_LENGTH} — "Export button". */
+  label: string;
+  /** ≤ {@link HOTSPOT_NOTE_MAX_LENGTH}. Agent-side only; never on a visitor's screen. */
+  note: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Mirrors the API's `HotspotDto` bounds. */
+export const HOTSPOT_LABEL_MAX_LENGTH = 40;
+export const HOTSPOT_NOTE_MAX_LENGTH = 280;
+export const MAX_HOTSPOTS_PER_SCREENSHOT = 8;
+
+/**
+ * A work's screenshot. The API mints `key` on write, so a screenshot saved
+ * before keys existed arrives without one and gets it on the next save.
+ */
+export interface ScreenshotDto {
+  key?: EntryKey;
+  url: string;
+  caption: string | null;
+  hotspots?: HotspotDto[];
+}
+
 export interface WorkEntryDto {
   key?: EntryKey;
   type: WorkType;
@@ -192,14 +244,15 @@ export interface WorkEntryDto {
   url: string | null;
   repoUrl: string | null;
   coverImage: string | null;
-  screenshots: { url: string; caption: string | null }[];
+  screenshots: ScreenshotDto[];
   technologies: string[];
   tags: string[];
   status: 'active' | 'completed' | 'in-progress' | 'archived';
   highlights: string[];
   featured: boolean;
   codeSnippets: { language: string; code: string; description: string | null }[];
-  date: string | null;
+  /** When this work happened. Required — narration needs a time anchor. */
+  date: string;
   /** The work's arc, in order. Array order *is* the order — there is no rank field. */
   stages: StageEntryDto[];
 }
@@ -307,9 +360,88 @@ export interface UpdateAgentPersonaDto {
   tone?: AgentTone;
   verbosity?: AgentVerbosity;
   technicalDepth?: AgentTechnicalDepth;
-  speakingSpeed?: AgentSpeakingSpeed;
-  voiceId?: string | null;
 }
+
+// ─── Agent stack ─────────────────────────────────────────────────────────────
+// What the agent runs on. Model ids are LiveKit Inference descriptors validated
+// by the BE against its catalog; the FE renders options from
+// `GET /profiles/agent-stack/catalog` and never hardcodes one.
+
+export interface AgentStackDto {
+  /** Ready-made preset in use, or `null` once any engine field is customised. */
+  preset: string | null;
+  pipeline: PipelineKind;
+  language: { primary: string; listen: ListenMode; reply: ReplyLanguage };
+  stt: { model: string; keyterms: string[] };
+  llm: { model: string };
+  /** `voice` is `"<model>:<voiceId>"`. */
+  tts: { voice: string; speed: AgentSpeakingSpeed };
+  turnTaking: { allowInterruptions: boolean; patience: TurnPatience };
+}
+
+/** A PATCH: every group optional, every field inside it optional. */
+export type UpdateAgentStackDto = {
+  [G in keyof AgentStackDto]?: AgentStackDto[G] extends object ? Partial<AgentStackDto[G]> : AgentStackDto[G];
+};
+
+/** A ready-made stack as the dashboard sees it: a name and a character, never the engine. */
+export interface CatalogPreset { id: string; label: string; tagline: string; language: string }
+
+export interface CatalogLanguage { code: string; label: string }
+
+export interface CatalogSttModel {
+  id: string;
+  label: string;
+  description: string;
+  /** `null` means every language. */
+  languages: string[] | null;
+  multilingual: boolean;
+  keyterms: boolean;
+  turnDetection: 'model' | 'stt';
+}
+
+export interface CatalogLlmModel { id: string; label: string; description: string }
+
+export interface CatalogTtsModel { id: string; label: string; languages: string[]; speedControl: boolean }
+
+export interface CatalogVoice { descriptor: string; label: string; description: string; language: string }
+
+export interface CatalogPipeline {
+  id: PipelineKind;
+  label: string;
+  description: string;
+  available: boolean;
+  reason: string | null;
+}
+
+export interface AgentStackCatalogDto {
+  languages: CatalogLanguage[];
+  stt: CatalogSttModel[];
+  llm: CatalogLlmModel[];
+  ttsModels: CatalogTtsModel[];
+  voices: CatalogVoice[];
+  presets: CatalogPreset[];
+  /** Regular expression source a custom voice descriptor must match. */
+  customVoicePattern: string;
+  pipelines: CatalogPipeline[];
+  avatar: { available: boolean; reason: string };
+  defaults: AgentStackDto;
+}
+
+/**
+ * The owner's own description of the profile — the only input generation
+ * reads. Owner-only: the public profile, the agent's context and the preview
+ * never carry it. `text` is null until the owner writes one.
+ */
+export interface BriefDto {
+  text: string | null;
+}
+
+/** Mirrors the API's `MIN_DESCRIPTION_LENGTH` — below it there is nothing to draft from. */
+export const MIN_DESCRIPTION_LENGTH = 200;
+
+/** Mirrors the API's `MAX_BRIEF_LENGTH`. */
+export const MAX_DESCRIPTION_LENGTH = 8000;
 
 export interface UpdateVisibilityDto {
   visibility: ProfileVisibility;
@@ -333,6 +465,7 @@ export interface CreateProfilePayload {
   media?: MediaEntryDto[];
   content?: ContentEntryDto[];
   social?: SocialDto;
+  brief?: BriefDto;
   aiSettings?: AiSettingsDto;
 }
 
@@ -348,8 +481,10 @@ export interface UpdateProfilePayload {
   media?: MediaEntryDto[];
   content?: ContentEntryDto[];
   social?: SocialDto;
+  brief?: BriefDto;
   aiSettings?: AiSettingsDto;
   agentPersona?: UpdateAgentPersonaDto;
+  agentStack?: UpdateAgentStackDto;
   visibility?: UpdateVisibilityDto;
 }
 
@@ -387,8 +522,6 @@ export interface AgentPersonaResponseDto {
   tone: AgentTone;
   verbosity: AgentVerbosity;
   technicalDepth: AgentTechnicalDepth;
-  speakingSpeed: AgentSpeakingSpeed;
-  voiceId: string | null;
 }
 
 /** Full profile record returned to the authenticated owner. */
@@ -408,8 +541,10 @@ export interface ProfileDataResponseDto {
   media: MediaEntryDto[];
   content: ContentEntryDto[];
   social: SocialDto;
+  brief: BriefDto;
   aiSettings: AiSettingsResponseDto;
   agentPersona: AgentPersonaResponseDto;
+  agentStack: AgentStackDto;
   createdAt: string;
   updatedAt: string;
 }
@@ -459,13 +594,133 @@ export interface ResumeSuggestionsDto {
   } | null;
   capabilities: CapabilityEntryDto[];
   timeline: TimelineEntryDto[];
-  works: WorkEntryDto[];
+  // `date` is nullable here even though `WorkEntryDto.date` is required:
+  // extraction never derives a work date, so the user fills it in before this
+  // draft becomes a real entry.
+  works: (Omit<WorkEntryDto, 'date'> & { date: string | null })[];
 }
 
 export interface ResumeUploadResponseDto {
   profile: ProfileDataResponseDto;
   /** `null` when extraction is unavailable or the PDF yielded no usable text. */
   suggestions: ResumeSuggestionsDto | null;
+}
+
+// ─── Owner-facing slide preview ────────────────────────────────────────────────
+
+/**
+ * What the agent says when it shows a slide. `summary` is one breath, spoken
+ * on arrival; `detail` is held back until a visitor asks for more.
+ *
+ * Owner-facing only. The deck player shows `summary` as *What the agent will
+ * say*; a visitor's screen never shows either, which is why `@typings/slides`
+ * leaves it off the wire slide.
+ */
+export interface TalkTrack {
+  summary: string;
+  detail: string | null;
+}
+
+/**
+ * One slide exactly as `GET /profiles/me/preview` and `GET /agent/context/:username`
+ * both serve it — see `@typings/slides` for the payload shapes per `template`
+ * and the renderer that routes on it.
+ */
+export interface PreviewSlideDto {
+  id: string;
+  template: string;
+  title: string;
+  payload: unknown;
+  talkTrack: TalkTrack;
+}
+
+/** Exactly what the voice agent would narrate for this profile right now. */
+export interface ProfilePreviewDto {
+  username: string;
+  persona: AgentPersonaResponseDto;
+  slides: PreviewSlideDto[];
+}
+
+// ─── Generation: one description → a draft of every section ──────────────────
+// Mirrors portvilla-BE `src/profile/generation/generation.types.ts` and
+// `dto/profile-draft-response.dto.ts`. The endpoint writes nothing: the owner
+// accepts a draft by sending the chosen sections back through `PATCH /profiles/me`.
+
+/** The sections a description can produce, in the API's order. `media` is never generated. */
+export const GENERATED_SECTIONS = [
+  'identity',
+  'capabilities',
+  'timeline',
+  'works',
+  'offerings',
+  'metrics',
+  'testimonials',
+  'team',
+  'content',
+  'social',
+] as const;
+
+export type GeneratedSection = (typeof GENERATED_SECTIONS)[number];
+
+/** Every knowledge section the deck can project: the generated ones plus `media`. */
+export type ProfileSection = GeneratedSection | 'media';
+
+/**
+ * `generated`: entries survived. `empty`: the description held no material,
+ * which is a correct answer. `failed`: the call or the parse failed.
+ */
+export type SectionStatus = 'generated' | 'empty' | 'failed';
+
+export type DraftWarningCode =
+  | 'INVALID_ENTRY'
+  | 'UNGROUNDED_URL'
+  | 'UNGROUNDED_QUOTE'
+  | 'UNGROUNDED_METRIC'
+  | 'UNDATED_WORK'
+  | 'CAPPED'
+  | 'DUPLICATE'
+  | 'SECTION_FAILED'
+  | 'PARSE_FAILED';
+
+/** Something the draft left out, written for the owner to read. */
+export interface DraftWarning {
+  section: GeneratedSection;
+  code: DraftWarningCode;
+  message: string;
+}
+
+/**
+ * What one generation cost. Counts only. The three input counts are disjoint:
+ * full-rate input, the fan-out's cache reads, and the warm call's cache write.
+ */
+export interface GenerationUsage {
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadInputTokens: number;
+  cacheWriteInputTokens: number;
+  calls: number;
+  durationMs: number;
+}
+
+/**
+ * Exactly a `PATCH /profiles/me` body. A section with nothing found is
+ * **absent**, never `[]` — an empty array through PATCH would delete what the
+ * owner already has.
+ */
+export type ProfileDraft = Pick<UpdateProfilePayload, GeneratedSection>;
+
+export interface GenerateProfilePayload {
+  /** {@link MIN_DESCRIPTION_LENGTH}–{@link MAX_DESCRIPTION_LENGTH} characters. */
+  description: string;
+}
+
+export interface ProfileDraftResponseDto {
+  draft: ProfileDraft;
+  /** The deck the draft would produce, from the projector the agent reads. */
+  preview: { slides: PreviewSlideDto[] };
+  sections: Record<GeneratedSection, SectionStatus>;
+  warnings: DraftWarning[];
+  usage: GenerationUsage;
 }
 
 // ─── Public profile (anonymous view) ──────────────────────────────────────────

@@ -1,0 +1,697 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Dashboard — the shell and its views. Every value comes from `tokens.css`;
+   shared primitives are styled in `shared-components/ui/ui.css` and are not
+   restated here.
+
+   Structure, from the signed-off wireframe:
+
+     .pv-root      pure black, full viewport
+       .pv-sand    the animated ground — drifting gradient + moving grain
+       .pv-shell   transparent; NO frame, NO card around everything
+         .pv-rail  the sidebar, sitting directly on the black ground
+         .pv-stage THE card — the one surface on the page, and the only place
+                   dashboard data renders
+
+   Order: root → ground → shell → rail → stage → page furniture → setup card →
+   agent card → activity → knowledge → configuration → display previews →
+   responsive → motion preferences.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* ── root ────────────────────────────────────────────────────────────────── */
+
+.pv-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--pv-ground);
+  color: var(--pv-fg);
+}
+
+/* ── the animated ground ─────────────────────────────────────────────────── */
+/* Four gradient fields drift on long unsynchronised periods and two grain
+   layers crawl over them in different directions. The colour comes from the
+   drift; the sand comes from the crawl. */
+
+.pv-sand { position: absolute; inset: 0; overflow: hidden; background: var(--pv-ground); }
+.pv-sand-drift { position: absolute; inset: -35%; will-change: transform; }
+
+.pv-sand-a {
+  background: radial-gradient(40% 42% at 26% 74%, var(--pv-field-violet), transparent 68%);
+  animation: pv-orbit-a var(--pv-t-orbit-a) linear infinite;
+}
+
+.pv-sand-b {
+  background: radial-gradient(40% 44% at 72% 40%, var(--pv-field-violet-deep), transparent 66%);
+  animation: pv-orbit-b var(--pv-t-orbit-b) linear infinite;
+}
+
+.pv-sand-c {
+  background:
+    radial-gradient(38% 32% at 56% 96%, var(--pv-field-teal), transparent 70%),
+    radial-gradient(20% 18% at 14% 92%, var(--pv-field-citron), transparent 72%);
+  animation: pv-orbit-c var(--pv-t-orbit-c) linear infinite;
+}
+
+/* The `pv-orbit-*` loops live in `styles/base.css`: the slide ground uses them too. */
+
+/* The sand: one 180×180 turbulence tile crawling twice, on different axes and
+   periods. The crawl distances are whole multiples of the tile — anything else
+   lands the pattern out of register at the loop point and snaps. These pixel
+   literals are tied to the tile, not to the layout. */
+.pv-sand-grain {
+  position: absolute;
+  inset: -35%;
+  opacity: var(--pv-opacity-grain);
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  will-change: transform;
+  animation: pv-crawl-a var(--pv-t-crawl-a) linear infinite;
+}
+
+.pv-sand-grain-slow { opacity: var(--pv-opacity-grain-slow); mix-blend-mode: overlay; animation: pv-crawl-b var(--pv-t-crawl-b) linear infinite; }
+
+@keyframes pv-crawl-a { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(360px, 180px, 0); } }
+@keyframes pv-crawl-b { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-360px, 180px, 0); } }
+
+/* The legibility layer: everything the rail prints lives top-left, the bloom is
+   parked low-left, and this scrim holds the top-left near-black wherever the
+   fields drift. Light goes where there is no type. */
+.pv-sand-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(158deg, var(--pv-scrim-near) 0%, var(--pv-scrim-mid) 18%, var(--pv-scrim-edge) 44%, transparent 62%),
+    radial-gradient(130% 100% at 40% 45%, transparent 34%, var(--pv-scrim-far) 100%);
+}
+
+/* ── shell ───────────────────────────────────────────────────────────────── */
+
+.pv-shell { position: relative; z-index: var(--pv-z-shell); display: flex; height: 100%; padding: var(--pv-inset); }
+
+/* The collapse is a real layout change, not a transform: the stage genuinely
+   reclaims the space, and content must be measured for the width it has. */
+.pv-frame {
+  display: grid;
+  grid-template-columns: var(--pv-rail-collapsed) minmax(0, 1fr);
+  gap: var(--pv-gap);
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  transition: grid-template-columns var(--pv-t-enter) var(--pv-ease-enter);
+}
+
+.pv-frame[data-expanded='true'] { grid-template-columns: var(--pv-rail) minmax(0, 1fr); }
+
+/* ── rail — on the ground, no surface of its own ─────────────────────────── */
+
+.pv-rail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  gap: var(--pv-s-8);
+  padding: var(--pv-s-4);
+  overflow: hidden;
+  color: var(--pv-fg-on-ink-2);
+}
+
+.pv-rail-head {
+  display: flex;
+  align-items: center;
+  min-height: var(--pv-control-lg);
+  margin-bottom: var(--pv-s-24);
+  padding-left: var(--pv-s-8);
+  animation: pv-rail-in var(--pv-t-settle) var(--pv-ease-enter) backwards;
+}
+
+.pv-nav { position: relative; display: grid; gap: var(--pv-s-4); }
+
+/* One lit element that travels between items. The gradient falls away to the
+   right so the item reads as lit from the icon end, and the glow is the only
+   place in the rail where violet is allowed to bloom. */
+.pv-nav-marker {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--pv-r-tile);
+  background: linear-gradient(100deg, var(--pv-marker-from) 0%, var(--pv-marker-to) 58%, var(--pv-marker-tail) 100%);
+  box-shadow:
+    inset 0 0 0 var(--pv-hairline) var(--pv-border-on-ink-soft),
+    inset 0 var(--pv-hairline) 0 var(--pv-paper-14),
+    var(--pv-marker-glow);
+  pointer-events: none;
+  animation: pv-fade var(--pv-t-settle) var(--pv-ease-enter) calc(var(--pv-t-stagger) * 1.5) backwards;
+}
+
+/* Armed only after the first placement, so it does not slide in from the top
+   on load. The slight overshoot is the point — it settles rather than stops. */
+.pv-nav-marker[data-armed='true'] {
+  transition:
+    transform var(--pv-t-settle) var(--pv-ease-settle),
+    height var(--pv-t-enter) var(--pv-ease-enter);
+}
+
+.pv-nav-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--pv-s-12);
+  width: 100%;
+  min-height: var(--pv-control-lg);
+  padding: var(--pv-s-8);
+  overflow: hidden;
+  border-radius: var(--pv-r-tile);
+  color: var(--pv-fg-on-ink-2);
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background var(--pv-t-micro) var(--pv-ease-hover),
+    color var(--pv-t-micro) var(--pv-ease-hover);
+}
+
+.pv-nav .pv-nav-item { animation: pv-rail-in var(--pv-t-settle) var(--pv-ease-enter) backwards; }
+.pv-nav-item:hover { background: var(--pv-fill-on-ink); color: var(--pv-fg-on-ink); }
+.pv-nav-item:active { background: var(--pv-fill-on-ink-strong); }
+.pv-nav-item[aria-current='page'] { color: var(--pv-fg-on-ink); }
+
+.pv-nav .pv-nav-item:nth-of-type(1) { animation-delay: calc(var(--pv-t-stagger) * 1.5); }
+.pv-nav .pv-nav-item:nth-of-type(2) { animation-delay: calc(var(--pv-t-stagger) * 2.5); }
+.pv-nav .pv-nav-item:nth-of-type(3) { animation-delay: calc(var(--pv-t-stagger) * 3.5); }
+.pv-nav .pv-nav-item:nth-of-type(4) { animation-delay: calc(var(--pv-t-stagger) * 4.5); }
+
+@keyframes pv-rail-in {
+  from { opacity: 0; transform: translate3d(calc(var(--pv-s-12) * -1), 0, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+.pv-nav-icon {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--pv-chip);
+  height: var(--pv-chip);
+  overflow: hidden;
+  border: var(--pv-hairline) solid var(--pv-border-on-ink);
+  border-radius: var(--pv-r-sm);
+  background: var(--pv-fill-on-ink-subtle);
+  box-shadow: inset 0 var(--pv-hairline) 0 var(--pv-highlight-on-ink);
+  color: var(--pv-fg-on-ink-3);
+  font-size: var(--pv-text-xs);
+  font-weight: var(--pv-weight-bold);
+  transition:
+    background var(--pv-t-micro) var(--pv-ease-hover),
+    color var(--pv-t-micro) var(--pv-ease-hover),
+    border-color var(--pv-t-micro) var(--pv-ease-hover);
+}
+
+.pv-nav-icon img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Active state: the icon tile inverts. */
+.pv-nav-item[aria-current='page'] .pv-nav-icon { border-color: transparent; background: var(--pv-fg-on-ink); box-shadow: none; color: var(--pv-ground); }
+
+/* Collapsed, the count badge is hidden with the rest of the copy — but the
+   signal it carries must not vanish, so the icon takes a citron dot instead. */
+.pv-frame[data-expanded='false'] .pv-nav-item[data-attention='true'] .pv-nav-icon::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--pv-s-4) * -0.75);
+  right: calc(var(--pv-s-4) * -0.75);
+  width: var(--pv-s-8);
+  height: var(--pv-s-8);
+  border-radius: var(--pv-r-pill);
+  background: var(--pv-live);
+  box-shadow: 0 0 0 var(--pv-rule) var(--pv-ground);
+}
+
+.pv-nav-copy { display: grid; flex: 1; min-width: 0; gap: var(--pv-s-2); }
+.pv-nav-label { overflow: hidden; font-size: var(--pv-text-md); font-weight: var(--pv-weight-semibold); letter-spacing: var(--pv-track-snug); line-height: var(--pv-lh-snug); text-overflow: ellipsis; }
+.pv-nav-desc { overflow: hidden; color: var(--pv-fg-on-ink-3); font-size: var(--pv-text-xs); line-height: var(--pv-lh-snug); text-overflow: ellipsis; }
+
+/* The annotated "slight delay": labels lead out on collapse and trail in on
+   expand, so text never animates against a moving edge in either direction. */
+.pv-rail-fade {
+  transition:
+    opacity var(--pv-t-micro) var(--pv-ease-enter) var(--pv-t-micro),
+    transform var(--pv-t-enter) var(--pv-ease-enter) var(--pv-t-micro);
+}
+
+.pv-frame[data-expanded='false'] .pv-rail-fade {
+  opacity: 0;
+  transform: translate3d(calc(var(--pv-s-8) * -1), 0, 0);
+  transition:
+    opacity var(--pv-t-micro) var(--pv-ease-exit) 0ms,
+    transform var(--pv-t-quick) var(--pv-ease-exit) 0ms;
+  pointer-events: none;
+}
+
+.pv-rail-foot {
+  display: grid;
+  gap: var(--pv-s-4);
+  margin-top: auto;
+  padding-top: var(--pv-s-12);
+  border-top: var(--pv-hairline) solid var(--pv-border-on-ink);
+  animation: pv-rail-in var(--pv-t-settle) var(--pv-ease-enter) calc(var(--pv-t-stagger) * 5.5) backwards;
+}
+
+.pv-rail-toggle { color: var(--pv-fg-on-ink-3); font-size: var(--pv-text-xs); font-weight: var(--pv-weight-semibold); }
+.pv-rail-toggle-icon { display: grid; flex: none; place-items: center; width: var(--pv-chip); height: var(--pv-chip); }
+.pv-rail-toggle-icon svg { transition: transform var(--pv-t-enter) var(--pv-ease-enter); }
+.pv-frame[data-expanded='false'] .pv-rail-toggle-icon svg { transform: rotate(180deg); }
+
+.pv-rail-status { display: flex; align-items: center; gap: var(--pv-s-12); min-height: var(--pv-control-lg); padding: var(--pv-s-8); white-space: nowrap; }
+.pv-live-dot { display: grid; flex: none; place-items: center; width: var(--pv-chip); height: var(--pv-chip); }
+
+.pv-live-dot::after {
+  content: '';
+  width: var(--pv-s-8);
+  height: var(--pv-s-8);
+  border-radius: var(--pv-r-pill);
+  background: var(--pv-fg-on-ink-3);
+}
+
+.pv-live-dot[data-live='true']::after { background: var(--pv-live); animation: pv-pulse var(--pv-t-pulse) var(--pv-ease-hover) infinite; }
+
+@keyframes pv-pulse {
+  0%, 100% { box-shadow: 0 0 0 var(--pv-s-4) var(--pv-live-halo); }
+  50%      { box-shadow: 0 0 0 var(--pv-s-8) var(--pv-live-halo-wide); }
+}
+
+.pv-rail-status-copy { display: grid; gap: var(--pv-s-2); min-width: 0; }
+
+/* ── stage — the one card on the page ────────────────────────────────────── */
+
+.pv-stage {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border-radius: var(--pv-r-stage);
+  background: var(--pv-canvas);
+  box-shadow: var(--pv-halo);
+  scrollbar-width: thin;
+  scrollbar-color: var(--pv-border-strong) transparent;
+}
+
+.pv-view { max-width: var(--pv-view); margin: 0 auto; padding: var(--pv-s-48) var(--pv-s-40) var(--pv-s-64); }
+.pv-block + .pv-block { margin-top: var(--pv-s-64); }
+.pv-stack { display: grid; gap: var(--pv-s-20); }
+.pv-stack-tight { display: grid; gap: var(--pv-s-12); }
+
+/* ── setup card — the one ink surface inside the paper card ──────────────── */
+
+.pv-setup { position: relative; z-index: 1; padding: var(--pv-s-24); color: var(--pv-fg-on-ink-2); }
+.pv-setup-head { display: flex; align-items: center; justify-content: space-between; gap: var(--pv-s-16); margin-bottom: var(--pv-s-20); }
+.pv-setup-progress { display: flex; align-items: center; gap: var(--pv-s-8); color: var(--pv-fg-on-ink-2); font-size: var(--pv-text-xs); }
+.pv-setup-list { display: grid; gap: var(--pv-s-4); max-width: var(--pv-measure-list); }
+
+.pv-setup-row {
+  display: flex;
+  align-items: center;
+  gap: var(--pv-s-12);
+  width: 100%;
+  min-height: var(--pv-control-lg);
+  padding: var(--pv-s-8) var(--pv-s-12);
+  border-radius: var(--pv-r-tile);
+  color: var(--pv-fg-on-ink);
+  text-align: left;
+  transition: background var(--pv-t-micro) var(--pv-ease-hover);
+}
+
+.pv-setup-row:hover { background: var(--pv-fill-on-ink); }
+.pv-setup-row:active { background: var(--pv-fill-on-ink-strong); }
+.pv-setup-row[data-done='true'] { color: var(--pv-fg-on-ink-3); cursor: default; }
+.pv-setup-row[data-done='true']:hover { background: transparent; }
+
+.pv-setup-check { display: grid; flex: none; place-items: center; width: var(--pv-check); height: var(--pv-check); border: var(--pv-hairline) solid var(--pv-border-on-ink); border-radius: var(--pv-r-pill); }
+.pv-setup-row[data-done='true'] .pv-setup-check { border-color: transparent; background: var(--pv-fg-on-ink); color: var(--pv-fg); }
+/* The open step is the only citron on the card, so the eye finds it first. */
+.pv-setup-row[data-done='false'] .pv-setup-check { border-color: var(--pv-live); background: var(--pv-live-tint); color: var(--pv-live); }
+
+.pv-setup-label { flex: 1; min-width: 0; font-size: var(--pv-text-md); }
+.pv-setup-row[data-done='true'] .pv-setup-label { text-decoration: line-through; text-decoration-color: var(--pv-fg-on-ink-3); }
+
+.pv-setup-chevron { flex: none; color: var(--pv-fg-on-ink-3); transition: transform var(--pv-t-micro) var(--pv-ease-hover), color var(--pv-t-micro) var(--pv-ease-hover); }
+.pv-setup-row:hover .pv-setup-chevron { transform: translate3d(var(--pv-s-2), 0, 0); color: var(--pv-fg-on-ink); }
+
+/* Finished steps fold behind this; the chevron turns when they are shown. */
+.pv-setup-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pv-s-8);
+  min-height: var(--pv-control-md);
+  margin-top: var(--pv-s-12);
+  padding: 0 var(--pv-s-12);
+  border-radius: var(--pv-r-pill);
+  color: var(--pv-fg-on-ink-2);
+  font-size: var(--pv-text-xs);
+  font-weight: var(--pv-weight-semibold);
+  transition: background var(--pv-t-micro) var(--pv-ease-hover), color var(--pv-t-micro) var(--pv-ease-hover);
+}
+
+.pv-setup-toggle:hover { background: var(--pv-fill-on-ink); color: var(--pv-fg-on-ink); }
+.pv-setup-toggle svg { transition: transform var(--pv-t-micro) var(--pv-ease-hover); }
+.pv-setup-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
+.pv-setup-done-note { max-width: var(--pv-measure-list); color: var(--pv-fg-on-ink); font-size: var(--pv-text-md); }
+
+.pv-setup-art { position: absolute; top: 50%; right: 0; width: var(--pv-art); height: var(--pv-art); transform: translate3d(18%, -50%, 0); pointer-events: none; }
+
+/* ── agent card: mark and name outdented above the card ──────────────────── */
+
+.pv-agent + .pv-agent { margin-top: var(--pv-s-32); }
+.pv-agent-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pv-s-12); margin-bottom: var(--pv-s-12); padding-left: var(--pv-s-4); }
+
+.pv-agent-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--pv-control-sm);
+  height: var(--pv-control-sm);
+  overflow: hidden;
+  border-radius: var(--pv-r-sm);
+  background: var(--pv-surface-ink);
+  color: var(--pv-fg-inverse);
+  font-size: var(--pv-text-md);
+  font-weight: var(--pv-weight-bold);
+  letter-spacing: var(--pv-track-tight);
+}
+
+.pv-agent-mark img { width: 100%; height: 100%; object-fit: cover; }
+.pv-agent-name { flex: 1; min-width: 0; color: var(--pv-fg); font-size: var(--pv-text-lg); font-weight: var(--pv-weight-semibold); letter-spacing: var(--pv-track-tight); }
+.pv-agent-body { display: flex; align-items: flex-start; gap: var(--pv-s-20); padding: var(--pv-s-20); }
+.pv-agent-copy { flex: 1; min-width: 0; display: grid; gap: var(--pv-s-12); }
+
+.pv-agent-expand {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--pv-control-md);
+  height: var(--pv-control-md);
+  border: var(--pv-hairline) solid var(--pv-border-strong);
+  border-radius: var(--pv-r-pill);
+  color: var(--pv-fg-3);
+  transition:
+    background var(--pv-t-micro) var(--pv-ease-hover),
+    color var(--pv-t-micro) var(--pv-ease-hover),
+    border-color var(--pv-t-micro) var(--pv-ease-hover);
+}
+
+.pv-agent-expand:hover { border-color: var(--pv-accent); background: var(--pv-accent-tint); color: var(--pv-accent); }
+.pv-agent-expand:active { background: var(--pv-violet-18); }
+.pv-agent-expand svg { transition: transform var(--pv-t-quick) var(--pv-ease-enter); }
+.pv-agent-expand[aria-expanded='true'] svg { transform: rotate(180deg); }
+
+.pv-agent-detail { margin: 0 var(--pv-s-20) var(--pv-s-20); padding-top: var(--pv-s-20); border-top: var(--pv-hairline) solid var(--pv-border); animation: pv-reveal var(--pv-t-enter) var(--pv-ease-enter); }
+
+/* ── activity ────────────────────────────────────────────────────────────── */
+
+.pv-activity-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(var(--pv-source-min), 0.8fr); gap: var(--pv-s-20); }
+.pv-chart { display: grid; gap: var(--pv-s-12); }
+.pv-chart-bars { display: flex; align-items: flex-end; gap: var(--pv-s-4); height: var(--pv-chart); }
+.pv-chart-col { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; height: 100%; }
+
+.pv-chart-bar {
+  display: block;
+  width: 100%;
+  min-height: var(--pv-rule);
+  border-radius: var(--pv-r-xs) var(--pv-r-xs) 0 0;
+  background: var(--pv-accent);
+  transform-origin: bottom center;
+}
+
+.pv-chart-bar[data-empty='true'] { background: var(--pv-fill-active); }
+.pv-chart-axis { display: flex; gap: var(--pv-s-4); }
+.pv-chart-axis span { flex: 1; min-width: 0; overflow: hidden; color: var(--pv-fg-3); font-family: var(--pv-font-mono); font-size: var(--pv-text-2xs); text-align: center; }
+
+.pv-session-list { display: grid; }
+.pv-session-row { display: flex; align-items: center; gap: var(--pv-s-12); min-height: var(--pv-control-lg); padding: var(--pv-s-8) 0; border-bottom: var(--pv-hairline) solid var(--pv-border); }
+.pv-session-row:last-child { border-bottom: 0; }
+.pv-session-copy { flex: 1; min-width: 0; display: grid; gap: var(--pv-s-2); }
+
+/* ── knowledge ───────────────────────────────────────────────────────────── */
+
+.pv-section-nav { margin-bottom: var(--pv-s-24); }
+
+/* The attention dot beside a section label. */
+.pv-dot { display: inline-block; width: var(--pv-s-8); height: var(--pv-s-8); border-radius: var(--pv-r-pill); background: var(--pv-live); box-shadow: 0 0 0 var(--pv-s-2) var(--pv-live-halo); }
+
+.pv-editor-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--pv-s-16); margin-bottom: var(--pv-s-16); }
+.pv-editor-head .pv-section-head-copy { min-width: 0; }
+
+/* Read-only key/value rows. The empty word is set in mono so the state
+   survives a greyscale screen and a screen reader alike. */
+.pv-kv { display: grid; gap: var(--pv-s-8); }
+.pv-kv-row { display: grid; grid-template-columns: var(--pv-kv-label) minmax(0, 1fr); gap: var(--pv-s-12); align-items: baseline; }
+.pv-kv-row dt { color: var(--pv-fg-3); font-size: var(--pv-text-xs); line-height: var(--pv-lh-normal); }
+.pv-kv-row dd { color: var(--pv-fg); font-size: var(--pv-text-md); line-height: var(--pv-lh-relaxed); overflow-wrap: anywhere; }
+.pv-kv-row dd[data-empty='true'] { color: var(--pv-fg-3); font-family: var(--pv-font-mono); font-size: var(--pv-text-xs); }
+.pv-kv-thumb { display: block; width: var(--pv-avatar); height: var(--pv-avatar); border: var(--pv-hairline) solid var(--pv-border); border-radius: var(--pv-r-sm); object-fit: cover; }
+.pv-kv-thumb[data-shape='wide'] { width: calc(var(--pv-avatar) * 2); }
+
+.pv-entries { display: grid; }
+.pv-entry { display: grid; gap: var(--pv-s-4); padding: var(--pv-s-12) 0; border-bottom: var(--pv-hairline) solid var(--pv-border); }
+.pv-entry:first-child { padding-top: 0; }
+.pv-entry:last-child { padding-bottom: 0; border-bottom: 0; }
+.pv-entry-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--pv-s-8); }
+.pv-entry .pv-chips { margin-top: var(--pv-s-4); }
+
+.pv-quote { padding-left: var(--pv-s-16); border-left: var(--pv-rule) solid var(--pv-accent-border); color: var(--pv-fg-2); font-size: var(--pv-text-md); line-height: var(--pv-lh-relaxed); text-wrap: pretty; }
+.pv-quote footer { margin-top: var(--pv-s-4); color: var(--pv-fg-3); font-size: var(--pv-text-xs); }
+
+.pv-metric-list { display: flex; flex-wrap: wrap; gap: var(--pv-s-20) var(--pv-s-32); }
+.pv-metric-list > div { display: grid; gap: var(--pv-s-2); }
+
+.pv-spoken { display: flex; align-items: baseline; justify-content: space-between; gap: var(--pv-s-8); }
+.pv-spoken-count { color: var(--pv-fg-3); font-family: var(--pv-font-mono); font-size: var(--pv-text-2xs); font-variant-numeric: tabular-nums; }
+.pv-spoken-count[data-over='true'] { color: var(--pv-fg); font-weight: var(--pv-weight-bold); }
+
+.pv-stages { display: grid; gap: var(--pv-s-12); padding-top: var(--pv-s-12); border-top: var(--pv-hairline) dashed var(--pv-border-strong); }
+
+/* ── configuration ───────────────────────────────────────────────────────── */
+
+.pv-address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pv-s-12);
+  padding: var(--pv-s-8) var(--pv-s-8) var(--pv-s-8) var(--pv-s-16);
+  border: var(--pv-hairline) solid var(--pv-border);
+  border-radius: var(--pv-r-tile);
+  background: var(--pv-surface-sunken);
+}
+
+.pv-address-url { flex: 1 1 var(--pv-wrap); min-width: 0; overflow: hidden; color: var(--pv-link); font-family: var(--pv-font-mono); font-size: var(--pv-text-xs); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.pv-address-url:hover { text-decoration: underline; }
+.pv-address-actions { display: flex; flex-wrap: wrap; gap: var(--pv-s-4); }
+
+.pv-voice-options { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+
+/* ── voice setup: ready-made vs custom ───────────────────────────────────── */
+
+/* Two large tiles, never a filter-sized toggle: this is the decision the whole
+   section hangs off, so it gets the size and the position of one. */
+.pv-mode-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--pv-s-12); }
+.pv-mode-tile { align-items: flex-start; padding: var(--pv-s-16); min-height: var(--pv-control-lg); }
+.pv-mode-tile input { margin-top: var(--pv-s-4); }
+.pv-mode-tile-icon { display: grid; flex: none; place-items: center; width: var(--pv-control-md); height: var(--pv-control-md); border-radius: var(--pv-r-sm); background: var(--pv-surface-sunken); color: var(--pv-fg-2); }
+.pv-mode-tile[data-selected='true'] .pv-mode-tile-icon { background: var(--pv-accent); color: var(--pv-fg-on-ink); }
+.pv-mode-tile-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pv-s-8); }
+
+.pv-characters-block { display: grid; gap: var(--pv-s-12); margin-top: var(--pv-s-20); }
+.pv-characters-head { display: grid; gap: var(--pv-s-4); }
+.pv-characters { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--pv-s-12); }
+
+/* One character: the radio label picks, the button beside it plays. They are
+   siblings, not nested — a button inside a label toggles the radio too. */
+.pv-character {
+  display: grid;
+  gap: var(--pv-s-12);
+  padding: var(--pv-s-12) var(--pv-s-16) var(--pv-s-16);
+  border: var(--pv-hairline) solid var(--pv-border);
+  border-radius: var(--pv-r-field);
+  background: var(--pv-surface-raised);
+  transition: border-color var(--pv-t-quick) var(--pv-ease-hover), background var(--pv-t-quick) var(--pv-ease-hover);
+}
+.pv-character:hover { border-color: var(--pv-border-accent); }
+.pv-character[data-selected='true'] { border-color: var(--pv-accent); background: var(--pv-accent-tint); }
+.pv-character-pick { display: flex; align-items: flex-start; gap: var(--pv-s-12); cursor: pointer; }
+.pv-character-pick input { flex: none; width: var(--pv-box); height: var(--pv-box); margin: var(--pv-s-2) 0 0; accent-color: var(--pv-accent); }
+.pv-character-pick .pv-option-copy { flex: 1; min-width: 0; }
+.pv-character-actions { display: grid; gap: var(--pv-s-8); }
+.pv-character-actions .pv-btn { justify-self: start; min-width: 7rem; }
+.pv-character-progress { display: block; height: 4px; border-radius: 2px; background: var(--pv-surface-sunken); overflow: hidden; }
+.pv-character-progress > span { display: block; height: 100%; background: var(--pv-accent); transition: width 240ms linear; }
+.pv-character[data-playing='false'] .pv-character-progress { opacity: 0.5; }
+
+.pv-voice-setup-foot { display: grid; gap: var(--pv-s-12); margin-top: var(--pv-s-16); }
+.pv-voice-setup-status { margin: 0; }
+@media (min-width: 40rem) {
+  .pv-characters-block .pv-voice-setup-foot { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+}
+.pv-unavailable { display: grid; gap: var(--pv-s-4); margin: 0; padding: 0 0 0 var(--pv-s-16); color: var(--pv-fg-3); }
+
+.pv-visibility { display: flex; align-items: flex-start; gap: var(--pv-s-16); }
+.pv-visibility-copy { flex: 1; min-width: 0; display: grid; gap: var(--pv-s-12); }
+
+/* ── hotspot editor (plan §15) ───────────────────────────────────────────── */
+/* The canvas shrinks to the image's rendered box, so a region's percentages —
+   written to `--pv-hs-*`, the same variables the slide's ring reads — are
+   percentages of the image, never of a letterboxed frame. */
+
+.pv-hs-editor { display: grid; gap: var(--pv-s-12); justify-items: start; }
+.pv-hs-editor-head { display: grid; gap: var(--pv-s-4); }
+.pv-hs-frame { display: grid; justify-items: start; width: 100%; }
+
+.pv-hs-canvas {
+  position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  border: var(--pv-hairline) solid var(--pv-border);
+  border-radius: var(--pv-r-tile);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.pv-hs-canvas[data-full='true'] { cursor: default; }
+.pv-hs-canvas img { display: block; max-width: 100%; max-height: var(--pv-shot-focus); object-fit: contain; }
+
+.pv-hs-region {
+  position: absolute;
+  top: calc(var(--pv-hs-y) * 1%);
+  left: calc(var(--pv-hs-x) * 1%);
+  width: calc(var(--pv-hs-w) * 1%);
+  height: calc(var(--pv-hs-h) * 1%);
+  border: var(--pv-rule) solid var(--pv-accent);
+  border-radius: var(--pv-r-xs);
+  background: var(--pv-accent-tint);
+  cursor: pointer;
+}
+
+.pv-hs-region[data-selected='true'] { background: transparent; box-shadow: 0 0 0 var(--pv-rule) var(--pv-surface-raised); }
+.pv-hs-region[data-draft='true'] { border-style: dashed; pointer-events: none; }
+
+.pv-hs-badge {
+  display: grid;
+  place-items: center;
+  width: var(--pv-s-20);
+  height: var(--pv-s-20);
+  border-radius: var(--pv-r-pill);
+  background: var(--pv-accent);
+  color: var(--pv-fg-inverse);
+  font-size: var(--pv-text-2xs);
+  font-weight: var(--pv-weight-semibold);
+}
+
+.pv-hs-region > .pv-hs-badge { position: absolute; top: calc(var(--pv-s-8) * -1); left: calc(var(--pv-s-8) * -1); }
+
+.pv-hs-list { display: grid; gap: var(--pv-s-12); width: 100%; }
+
+.pv-hs-item {
+  display: grid;
+  gap: var(--pv-s-12);
+  padding: var(--pv-s-12);
+  border: var(--pv-hairline) solid var(--pv-border);
+  border-radius: var(--pv-r-tile);
+  background: var(--pv-surface-sunken);
+  transition: border-color var(--pv-t-micro) var(--pv-ease-hover);
+}
+
+.pv-hs-item[data-selected='true'] { border-color: var(--pv-accent-border); }
+.pv-hs-item-head { display: flex; align-items: center; gap: var(--pv-s-8); }
+
+/* ── display previews ────────────────────────────────────────────────────── */
+/* The deck itself is the slides module's (`slides.css`); the tab adds only its
+   header actions. */
+
+.pv-displays-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pv-s-8); }
+
+/* ── responsive ──────────────────────────────────────────────────────────── */
+
+@media (min-width: 1440px) {
+  .pv-view { padding: var(--pv-s-64) var(--pv-s-48) var(--pv-s-80); }
+}
+
+/* <1024: the rail is icon-only whatever the toggle says, and every two-up grid
+   folds. The card keeps its shape; only its density changes. */
+@media (max-width: 1023px) {
+  .pv-frame,
+  .pv-frame[data-expanded='true'] { grid-template-columns: var(--pv-rail-collapsed) minmax(0, 1fr); }
+  .pv-rail-fade { opacity: 0; transform: translate3d(calc(var(--pv-s-8) * -1), 0, 0); pointer-events: none; }
+  .pv-nav-item[data-attention='true'] .pv-nav-icon::after {
+    content: '';
+    position: absolute;
+    top: calc(var(--pv-s-4) * -0.75);
+    right: calc(var(--pv-s-4) * -0.75);
+    width: var(--pv-s-8);
+    height: var(--pv-s-8);
+    border-radius: var(--pv-r-pill);
+    background: var(--pv-live);
+    box-shadow: 0 0 0 var(--pv-rule) var(--pv-ground);
+  }
+  .pv-view { padding: var(--pv-s-32) var(--pv-s-24) var(--pv-s-48); }
+  .pv-block + .pv-block { margin-top: var(--pv-s-48); }
+  .pv-setup-art { opacity: var(--pv-opacity-art); }
+  .pv-activity-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* <640: the rail leaves the side entirely and becomes a horizontal bar above
+   the card — a real reflow, not a stack. */
+@media (max-width: 639px) {
+  .pv-frame,
+  .pv-frame[data-expanded='true'] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .pv-rail { flex-direction: row; align-items: center; gap: var(--pv-s-4); padding: 0 var(--pv-s-4); }
+  .pv-rail-head { margin-bottom: 0; padding-left: var(--pv-s-4); }
+  .pv-rail-toggle,
+  .pv-rail-status { display: none; }
+  .pv-nav { grid-auto-flow: column; gap: var(--pv-s-2); }
+  /* The marker spans the nav's width, the wrong axis once the rail is a
+     horizontal bar — the flat active state does the job in four icons. */
+  .pv-nav-marker { display: none; }
+  .pv-nav-item[aria-current='page'] { background: var(--pv-fill-on-ink-strong); box-shadow: inset 0 0 0 var(--pv-hairline) var(--pv-border-on-ink); }
+  .pv-nav-item { width: auto; padding: var(--pv-s-8); }
+  .pv-rail-foot { grid-auto-flow: column; margin: 0 0 0 auto; padding: 0; border-top: 0; }
+  .pv-stage { border-radius: var(--pv-r-card); }
+  .pv-view { padding: var(--pv-s-24) var(--pv-s-16) var(--pv-s-40); }
+  .pv-block + .pv-block { margin-top: var(--pv-s-40); }
+  .pv-lede { font-size: var(--pv-text-md); }
+  .pv-setup { padding: var(--pv-s-16); }
+  .pv-setup-art { display: none; }
+  .pv-agent-body { flex-direction: column; padding: var(--pv-s-16); }
+  .pv-agent-expand { align-self: flex-end; }
+  .pv-kv-row { grid-template-columns: minmax(0, 1fr); gap: var(--pv-s-2); }
+}
+
+/* ── motion preferences ──────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-sand-drift,
+  .pv-sand-grain,
+  .pv-nav .pv-nav-item,
+  .pv-nav-marker,
+  .pv-rail-head,
+  .pv-rail-foot,
+  .pv-live-dot[data-live='true']::after,
+  .pv-agent-detail { animation: none; }
+
+  .pv-frame,
+  .pv-frame[data-expanded='false'] .pv-rail-fade,
+  .pv-rail-fade,
+  .pv-nav-marker[data-armed='true'],
+  .pv-rail-toggle-icon svg,
+  .pv-nav-item,
+  .pv-nav-icon,
+  .pv-setup-row,
+  .pv-setup-chevron,
+  .pv-setup-toggle,
+  .pv-setup-toggle svg,
+  .pv-hs-item,
+  .pv-agent-expand,
+  .pv-agent-expand svg { transition-duration: 1ms; transition-delay: 0ms; }
+
+  .pv-setup-row:hover .pv-setup-chevron { transform: none; }
+}

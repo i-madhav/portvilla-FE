@@ -1,204 +1,90 @@
 import { useState } from 'react';
-import type { EntityType, TimelineEntryDto, TimelineCategory } from '@typings/profileApi';
-import { TimelineCategory as Category } from '@typings/profileApi';
-import { labelStyle, inputStyle, textareaStyle, selectStyle } from '@shared-components/theme';
+import type { EntityType, TimelineEntryDto } from '@typings/profileApi';
+import { CheckboxField, InputField, SelectField, TextareaField } from '@shared-components/ui';
 import { RepeatableList } from '@shared-components/forms/RepeatableList';
+import { emptyTimelineEntry } from '@app/lib/profile/entryFactories';
+import { entityCopy } from '@app/lib/profile/entityCopy';
+import { timelineCategoriesFor } from '@app/lib/profile/options';
 import { EditableSection } from '../components/EditableSection';
 import { EditActions } from '../components/EditActions';
-import { EmptyText } from '../components/display';
-import { COLORS } from '../styles';
+import { EmptyText, Entry, EntryList } from '../components/EntryList';
+import { useSectionForm } from '../hooks/useSectionForm';
 import type { SectionProps } from './types';
+import { ImageField } from '@shared-components/forms/ImageField';
 
-const makeEmpty = (): TimelineEntryDto => ({
-  category: Category.Career,
-  date: '',
-  endDate: null,
-  label: '',
-  organization: null,
-  organizationLogoUrl: null,
-  description: null,
-  highlight: false,
-  url: null,
-});
-
-const CATEGORY_OPTIONS: { value: TimelineCategory; label: string }[] = [
-  { value: Category.Career, label: 'Career / Job' },
-  { value: Category.Education, label: 'Education' },
-  { value: Category.Certification, label: 'Certification' },
-  { value: Category.Award, label: 'Award' },
-  { value: Category.Milestone, label: 'Milestone' },
-  { value: Category.ProductLaunch, label: 'Product launch' },
-  { value: Category.Other, label: 'Other' },
-];
-
-const miniLabel = { ...labelStyle, fontSize: '0.68rem', marginBottom: '0.25rem' };
-const range = (t: TimelineEntryDto) => `${t.date}${t.endDate ? ` – ${t.endDate}` : ' – present'}`;
+const range = (entry: TimelineEntryDto) => `${entry.date}${entry.endDate ? ` – ${entry.endDate}` : ' – present'}`;
 
 export function TimelineSection({ profile, save }: SectionProps) {
-  const timeline = profile.timeline;
   const entityType = profile.identity.entityType;
-  const individual = entityType === 'individual';
+  const copy = entityCopy(entityType);
 
   return (
     <EditableSection
-      title={individual ? 'Experience & education' : entityType === 'product' ? 'Releases & milestones' : 'Organization milestones'}
-      description={individual ? 'Roles, education, certifications, and career highlights.' : 'Dated launches, awards, certifications, and moments that shaped the story.'}
+      title={copy.timeline}
+      description={entityType === 'individual'
+        ? 'Roles, education, certifications, and career highlights.'
+        : 'Dated launches, awards, certifications, and moments that shaped the story.'}
       view={
-        timeline.length === 0 ? (
-          <EmptyText>No timeline entries yet.</EmptyText>
+        profile.timeline.length === 0 ? (
+          <EmptyText>Nothing dated yet. Add a role, a launch, or a moment that mattered.</EmptyText>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {timeline.map((t, i) => (
-              <div key={i} style={{ borderLeft: `2px solid ${COLORS.border}`, paddingLeft: '0.75rem' }}>
-                <div style={{ color: COLORS.textPrimary, fontSize: '0.85rem', fontWeight: 600 }}>{t.label}</div>
-                <div style={{ color: COLORS.textMuted, fontSize: '0.72rem' }}>
-                  {[t.organization, range(t)].filter(Boolean).join(' · ')}
-                </div>
-                {t.description && (
-                  <div style={{ color: COLORS.textSecondary, fontSize: '0.75rem', marginTop: '0.2rem' }}>
-                    {t.description}
-                  </div>
-                )}
-              </div>
+          <EntryList>
+            {profile.timeline.map((entry, index) => (
+              <Entry
+                key={entry.key ?? index}
+                title={entry.label}
+                meta={[entry.organization, range(entry)].filter(Boolean).join(' · ')}
+                description={entry.description}
+                href={entry.url}
+              />
             ))}
-          </div>
+          </EntryList>
         )
       }
-      edit={({ done }) => <TimelineEdit initial={timeline} entityType={entityType} save={save} done={done} />}
+      edit={({ done }) => <TimelineEdit initial={profile.timeline} entityType={entityType} save={save} done={done} />}
     />
   );
 }
 
-function TimelineEdit({
-  initial,
-  entityType,
-  save,
-  done,
-}: {
+function TimelineEdit({ initial, entityType, save, done }: {
   initial: TimelineEntryDto[];
   entityType: EntityType;
   save: SectionProps['save'];
   done: () => void;
 }) {
   const [items, setItems] = useState<TimelineEntryDto[]>(initial);
-  const [saving, setSaving] = useState(false);
-  const individual = entityType === 'individual';
-  const categoryOptions = individual
-    ? CATEGORY_OPTIONS
-    : CATEGORY_OPTIONS.filter((option) =>
-        entityType === 'product'
-          ? option.value === Category.ProductLaunch
-            || option.value === Category.Milestone
-            || option.value === Category.Award
-            || option.value === Category.Other
-          : option.value !== Category.Career && option.value !== Category.Education,
-      );
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (saving) return;
-    setSaving(true);
-    try {
-      await save({ timeline: items.filter((t) => t.label.trim() && t.date.trim()) });
-      done();
-    } catch {
-      /* toast handled upstream */
-    } finally {
-      setSaving(false);
-    }
-  };
+  const form = useSectionForm(save, done);
+  const categories = timelineCategoriesFor(entityType);
 
   return (
-    <form onSubmit={submit}>
+    <form className="pv-form" onSubmit={form.submit(() => ({ timeline: items.filter((entry) => entry.label.trim() && entry.date.trim()) }))}>
       <RepeatableList
         items={items}
         onChange={setItems}
-        makeEmpty={() => ({ ...makeEmpty(), category: individual ? Category.Career : entityType === 'product' ? Category.ProductLaunch : Category.Milestone })}
-        addLabel={individual ? 'Add experience' : 'Add a milestone'}
+        makeEmpty={() => emptyTimelineEntry(entityType)}
+        addLabel={entityType === 'individual' ? 'Add experience' : 'Add a milestone'}
         emptyHint="No entries yet."
-        renderItem={(item, update, index) => (
+        renderItem={(item, update) => (
           <>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <div style={{ flex: 1 }}>
-                <label style={miniLabel}>Type</label>
-                <select
-                  aria-label={`Experience ${index + 1} type`}
-                  value={item.category}
-                  onChange={(e) => update({ category: e.target.value as TimelineCategory })}
-                  style={selectStyle()}
-                >
-                  {categoryOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div style={{ flex: 1 }}>
-                <label style={miniLabel}>Organization</label>
-                <input
-                  aria-label={`Experience ${index + 1} organization`}
-                  value={item.organization ?? ''}
-                  onChange={(e) => update({ organization: e.target.value || null })}
-                  style={inputStyle()}
-                />
-              </div>
+            <div className="pv-form-row">
+              <SelectField label="Type" options={categories} value={item.category} onChange={(category) => update({ category })} />
+              <InputField label="Organization" optional value={item.organization ?? ''} onChange={(event) => update({ organization: event.target.value || null })} />
             </div>
-            <div>
-              <label style={miniLabel}>Title / Label</label>
-              <input aria-label={`Experience ${index + 1} title`} value={item.label} onChange={(e) => update({ label: e.target.value })} style={inputStyle()} />
+            <ImageField label="Organization logo" optional kind="logo" value={item.organizationLogoUrl} onChange={(organizationLogoUrl) => update({ organizationLogoUrl })} />
+            <InputField label="Title" value={item.label} onChange={(event) => update({ label: event.target.value })} />
+            <div className="pv-form-row">
+              <InputField label="Start" type="month" value={item.date} onChange={(event) => update({ date: event.target.value })} />
+              <InputField label="End" type="month" optional hint="Leave blank if current" value={item.endDate ?? ''} onChange={(event) => update({ endDate: event.target.value || null })} />
             </div>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <div style={{ flex: 1 }}>
-                <label style={miniLabel}>Start</label>
-                <input aria-label={`Experience ${index + 1} start date`} type="month" value={item.date} onChange={(e) => update({ date: e.target.value })} style={inputStyle()} />
-              </div>
-              <div style={{ flex: 1 }}>
-                <label style={miniLabel}>End (blank = present)</label>
-                <input
-                  aria-label={`Experience ${index + 1} end date`}
-                  type="month"
-                  value={item.endDate ?? ''}
-                  onChange={(e) => update({ endDate: e.target.value || null })}
-                  style={inputStyle()}
-                />
-              </div>
-            </div>
-            <div>
-              <label style={miniLabel}>Description</label>
-              <textarea
-                aria-label={`Experience ${index + 1} description`}
-                value={item.description ?? ''}
-                onChange={(e) => update({ description: e.target.value || null })}
-                style={textareaStyle()}
-                rows={2}
-              />
-            </div>
-            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end' }}>
-              <div style={{ flex: 1 }}>
-                <label style={miniLabel}>Link</label>
-                <input
-                  aria-label={`Experience ${index + 1} link`}
-                  value={item.url ?? ''}
-                  onChange={(e) => update({ url: e.target.value || null })}
-                  style={inputStyle()}
-                  placeholder="https://…"
-                />
-              </div>
-              <label style={{ ...miniLabel, display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.875rem', whiteSpace: 'nowrap' }}>
-                <input
-                  aria-label={`Experience ${index + 1} highlight`}
-                  type="checkbox"
-                  checked={item.highlight}
-                  onChange={(e) => update({ highlight: e.target.checked })}
-                />
-                Highlight
-              </label>
+            <TextareaField label="Description" optional rows={2} value={item.description ?? ''} onChange={(event) => update({ description: event.target.value || null })} />
+            <div className="pv-form-row">
+              <InputField label="Link" optional type="url" placeholder="https://…" value={item.url ?? ''} onChange={(event) => update({ url: event.target.value || null })} />
+              <CheckboxField label="Highlight this entry" checked={item.highlight} onChange={(event) => update({ highlight: event.target.checked })} />
             </div>
           </>
         )}
       />
-      <EditActions onCancel={done} saving={saving} />
+      <EditActions onCancel={done} saving={form.saving} />
     </form>
   );
 }

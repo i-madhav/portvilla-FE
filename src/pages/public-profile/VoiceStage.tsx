@@ -1,131 +1,92 @@
 import { useEffect, useRef } from 'react';
-import { COLORS, RADIUS, SHADOW } from '@shared-components/theme';
-import { Button } from '@shared-components/ui';
+import { Button, Panel } from '@shared-components/ui';
 import { SlideStage } from './slides/SlideStage';
-import type { AgentActivity, PortfolioVoice } from './usePortfolioVoice';
+import type { AgentActivity, PortfolioVoice } from './hooks/usePortfolioVoice';
+
+interface VoiceStageProps {
+  voice: PortfolioVoice;
+  agentName: string;
+  ownerName: string;
+  /** Things a visitor could ask, from `askPrompts`. */
+  prompts: string[];
+}
 
 /**
  * The conversation surface: a presence indicator and whatever the agent has put
  * on screen.
  *
  * Deliberately **not** the landing page's `OrbCore` — that is a three.js mesh
- * wired into the scroll-driven camera rig (entrance easing, world-space Y,
- * layer break-through). Lifting it here would mean carrying a `<Canvas>`, a
- * camera, and an entrance animation this page has no scroll journey for. A
- * portfolio is a document, so its agent gets a document-sized presence.
+ * wired into the scroll-driven camera rig. A portfolio is a document, so its
+ * agent gets a document-sized presence. `ORB_TO_PIP` / `ORB_FULLSCREEN` map
+ * onto the two layouts below, which is the entire layout state machine.
  *
- * `ORB_TO_PIP` / `ORB_FULLSCREEN` map onto the two positions below, which is
- * the entire layout state machine.
+ * At ≥1024px this fills the public page's stage column, so the idle state is
+ * an invitation with room to explain itself; below that it is a compact dock
+ * and the explanation and prompts step aside for the button (CSS).
  */
-/**
- * The dock reads as a surface of its own because it floats over the page.
- * Without an opaque backing, the controls sit directly on top of whatever the
- * visitor happens to be scrolled to and both become unreadable.
- */
-const dockStyle: React.CSSProperties = {
-  background: COLORS.surfaceRaised,
-  border: `1px solid ${COLORS.borderSubtle}`,
-  borderRadius: RADIUS.xl,
-  boxShadow: SHADOW.lg,
-  padding: '0.9rem 1.1rem',
-};
+export function VoiceStage({ voice, agentName, ownerName, prompts }: VoiceStageProps) {
+  const { status, micBlocked, activity, layout, slide, focusKey, start, stop } = voice;
 
-export function VoiceStage({ voice, agentName }: { voice: PortfolioVoice; agentName: string }) {
-  const { status, micBlocked, activity, layout, slide, start, stop } = voice;
+  if (status === 'resting') {
+    return (
+      <Panel className="pv-voice-idle" padded={false}>
+        <p className="pv-h3">{agentName} is resting this month</p>
+        <p className="pv-small">
+          This agent has used its conversation time for now. Everything {ownerName} has saved is on this page.
+        </p>
+      </Panel>
+    );
+  }
 
   if (status === 'idle' || status === 'error') {
     return (
-      <div
-        style={{
-          ...dockStyle,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '0.6rem',
-        }}
-      >
-        <Button onClick={start}>Talk to {agentName}</Button>
-        <p style={{ color: COLORS.textMuted, fontSize: '0.75rem', margin: 0, textAlign: 'center' }}>
+      <Panel className="pv-voice-idle" padded={false}>
+        <div className="pv-voice-intro">
+          <span className="pv-presence" data-size="lg" data-activity="waiting" aria-hidden="true" />
+          <h2 className="pv-h2">Ask {agentName} about {ownerName}</h2>
+          <p className="pv-body">
+            {agentName} answers out loud from what {ownerName} has saved, and puts the matching slide here while it speaks.
+          </p>
+        </div>
+        <Button variant="primary" size="lg" icon="mic" onClick={start}>Talk to {agentName}</Button>
+        <p className="pv-small" role={status === 'error' ? 'alert' : undefined}>
           {status === 'error'
-            ? "Couldn't start the conversation. Try again in a moment."
+            ? 'Couldn’t start the conversation. Try again in a moment.'
             : 'Uses your microphone · ask anything about this work'}
         </p>
-      </div>
+        {prompts.length > 0 ? (
+          <div className="pv-voice-prompts">
+            <p className="pv-eyebrow">Try asking</p>
+            <ul>
+              {prompts.map((prompt) => <li key={prompt} className="pv-body">“{prompt}”</li>)}
+            </ul>
+          </div>
+        ) : null}
+      </Panel>
     );
   }
 
   const pip = layout === 'pip';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      {slide && (
-        <div
-          style={{
-            background: COLORS.surfaceRaised,
-            border: `1px solid ${COLORS.borderSubtle}`,
-            borderRadius: RADIUS.xl,
-            boxShadow: SHADOW.lg,
-            padding: '1.5rem',
-          }}
-        >
-          {/*
-            Keyed by slide id so React remounts on every change instead of
-            diffing one template's DOM into another's — the payloads share no
-            shape, and a stale node from the previous slide would be worse than
-            a repaint.
-          */}
-          <SlideStage key={slide.slideId} slide={slide} />
-        </div>
-      )}
+    <div className="pv-voice-live" data-layout={pip ? 'pip' : 'centre'}>
+      {/* Not keyed by slide id: the stage's transition host owns that key, so
+          the outgoing slide can animate out instead of vanishing on remount. */}
+      {slide ? <SlideStage slide={slide} focusKey={focusKey} /> : null}
 
-      <div
-        style={{
-          ...dockStyle,
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.85rem',
-          justifyContent: pip ? 'space-between' : 'center',
-          flexDirection: pip ? 'row' : 'column',
-          transition: 'justify-content 250ms',
-        }}
-      >
-        <PresenceIndicator
-          activity={activity}
-          amplitudeRef={voice.amplitudeRef}
-          size={pip ? '2.5rem' : '5rem'}
-        />
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <span
-            style={{
-              color: micBlocked ? COLORS.textPrimary : COLORS.textMuted,
-              fontSize: '0.8rem',
-              fontWeight: micBlocked ? 600 : 400,
-            }}
-          >
+      <Panel className="pv-voice-bar" padded={false} data-layout={pip ? 'pip' : 'centre'}>
+        <PresenceIndicator activity={activity} amplitudeRef={voice.amplitudeRef} size={pip ? 'sm' : 'lg'} />
+        <div className="pv-voice-bar-copy">
+          <span className={micBlocked ? 'pv-h3' : 'pv-small'} aria-live="polite">
             {micBlocked
-              ? "Microphone blocked — they can't hear you"
+              ? 'Microphone blocked — they can’t hear you'
               : status === 'connecting'
                 ? 'Connecting…'
                 : ACTIVITY_LABEL[activity](agentName)}
           </span>
-          <button
-            type="button"
-            onClick={stop}
-            className="pv-focusable"
-            style={{
-              background: 'transparent',
-              border: `1px solid ${COLORS.border}`,
-              borderRadius: RADIUS.pill,
-              color: COLORS.textSecondary,
-              fontSize: '0.75rem',
-              padding: '0.3rem 0.75rem',
-              cursor: 'pointer',
-            }}
-          >
-            End
-          </button>
+          <Button icon="close" onClick={stop}>End</Button>
         </div>
-      </div>
+      </Panel>
     </div>
   );
 }
@@ -136,21 +97,11 @@ const ACTIVITY_LABEL: Record<AgentActivity, (name: string) => string> = {
   speaking: (name) => `${name} is speaking`,
 };
 
-/**
- * A disc that breathes with the agent's voice.
- *
- * Amplitude is written straight to a CSS custom property from an animation
- * frame — routing 60 updates a second through React state would re-render the
- * whole page, slide and all, for a scale change.
- */
-function PresenceIndicator({
-  activity,
-  amplitudeRef,
-  size,
-}: {
+/** A disc that breathes with the agent's voice; amplitude goes straight to a CSS variable. */
+function PresenceIndicator({ activity, amplitudeRef, size }: {
   activity: AgentActivity;
   amplitudeRef: React.MutableRefObject<number>;
-  size: string;
+  size: 'sm' | 'lg';
 }) {
   const discRef = useRef<HTMLDivElement>(null);
 
@@ -168,19 +119,11 @@ function PresenceIndicator({
   return (
     <div
       ref={discRef}
+      className="pv-presence"
+      data-size={size}
+      data-activity={activity}
       role="img"
       aria-label={activity === 'speaking' ? 'Agent speaking' : 'Agent listening'}
-      style={{
-        width: size,
-        height: size,
-        flexShrink: 0,
-        borderRadius: '50%',
-        background: `radial-gradient(circle at 35% 30%, ${COLORS.accent}, ${COLORS.accentHover})`,
-        boxShadow: activity === 'speaking' ? `0 0 2rem ${COLORS.accentSubtle}` : 'none',
-        transform: 'scale(var(--pv-amp, 1))',
-        transition: 'width 250ms, height 250ms, box-shadow 250ms',
-        opacity: activity === 'waiting' ? 0.45 : 1,
-      }}
     />
   );
 }

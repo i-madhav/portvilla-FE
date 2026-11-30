@@ -3,7 +3,7 @@
  * the individual files, so the internals stay free to move.
  */
 
-export { API_BASE, API_PREFIX, API_URL, UPLOAD_TIMEOUT_MS, STORAGE_KEYS } from './config';
+export { API_BASE, API_PREFIX, API_URL, UPLOAD_TIMEOUT_MS, GENERATION_TIMEOUT_MS, STORAGE_KEYS } from './config';
 
 export { ApiError, isApiError, isCanceled, type ApiErrorKind } from './errors';
 

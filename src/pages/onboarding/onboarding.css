@@ -1,0 +1,107 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Onboarding — the step card inside `SplitShell`. Every value is a token;
+   the fields, buttons, notices and lists are the shared primitives.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* The page itself is `SplitShell` (ui.css); this is what sits inside it. */
+.pv-onboarding-card { width: 100%; padding: var(--pv-s-24); }
+
+.pv-step-indicator { display: grid; gap: var(--pv-s-12); margin-bottom: var(--pv-s-32); }
+.pv-step-indicator-row { display: flex; align-items: center; justify-content: space-between; gap: var(--pv-s-16); min-height: var(--pv-control-md); }
+
+/* The route, on the ink panel: done, current, next. */
+.pv-steps { display: grid; gap: var(--pv-s-4); }
+.pv-steps-item { display: flex; align-items: center; gap: var(--pv-s-12); min-height: var(--pv-control-md); color: var(--pv-fg-on-ink-3); }
+.pv-steps-item[data-state='current'] { color: var(--pv-fg-on-ink); font-weight: var(--pv-weight-semibold); }
+.pv-steps-item[data-state='done'] { color: var(--pv-fg-on-ink-2); }
+
+.pv-steps-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--pv-chip);
+  height: var(--pv-chip);
+  border: var(--pv-hairline) solid var(--pv-border-on-ink);
+  border-radius: var(--pv-r-pill);
+  font-size: var(--pv-text-2xs);
+}
+
+.pv-steps-item[data-state='current'] .pv-steps-mark { border-color: var(--pv-accent-on-ink); background: var(--pv-accent-on-ink); color: var(--pv-ground); }
+.pv-steps-item[data-state='done'] .pv-steps-mark { border-color: transparent; background: var(--pv-fill-on-ink-strong); color: var(--pv-fg-on-ink); }
+
+.pv-step-head { display: grid; gap: var(--pv-s-8); margin-bottom: var(--pv-s-24); }
+.pv-step-form { display: grid; gap: var(--pv-s-20); }
+.pv-step-note { text-align: center; }
+/* The quiet link between the two paths: Describe ↔ the manual steps. */
+.pv-step-switch { justify-self: center; }
+
+.pv-step-actions { display: grid; gap: var(--pv-s-16); margin-top: var(--pv-s-32); }
+.pv-step-actions-row { display: flex; flex-wrap: wrap; gap: var(--pv-s-8); }
+.pv-step-actions-row > .pv-btn:first-child { flex: 1 1 var(--pv-wrap); }
+.pv-step-actions .pv-btn[data-variant='ghost'] { justify-self: center; }
+
+/* The resume drop zone. */
+.pv-dropzone {
+  display: grid;
+  justify-items: center;
+  gap: var(--pv-s-8);
+  padding: var(--pv-s-32) var(--pv-s-20);
+  border: var(--pv-hairline) dashed var(--pv-border-strong);
+  border-radius: var(--pv-r-card);
+  background: var(--pv-surface-raised);
+  text-align: center;
+  transition:
+    border-color var(--pv-t-micro) var(--pv-ease-hover),
+    background var(--pv-t-micro) var(--pv-ease-hover);
+}
+
+.pv-dropzone[data-active='true'] { border-color: var(--pv-accent); background: var(--pv-accent-tint); }
+.pv-dropzone .pv-btn { margin-top: var(--pv-s-8); }
+.pv-dropzone-busy { display: grid; justify-items: center; gap: var(--pv-s-8); }
+
+/* What a description should cover, beside the box it is typed in. */
+.pv-describe-guide {
+  display: grid;
+  gap: var(--pv-s-8);
+  padding: var(--pv-s-16);
+  border: var(--pv-hairline) solid var(--pv-border);
+  border-radius: var(--pv-r-field);
+  background: var(--pv-surface-sunken);
+}
+
+.pv-describe-guide ul { display: grid; gap: var(--pv-s-4); }
+.pv-describe-guide li { position: relative; padding-left: var(--pv-s-16); }
+.pv-describe-guide li::before { content: '·'; position: absolute; left: 0; color: var(--pv-accent); }
+
+/* Drafting: one honest waiting state — what is happening, not how far along. */
+.pv-generate {
+  display: grid;
+  justify-items: center;
+  gap: var(--pv-s-12);
+  padding: var(--pv-s-32) var(--pv-s-20);
+  border: var(--pv-hairline) solid var(--pv-border);
+  border-radius: var(--pv-r-card);
+  background: var(--pv-surface-raised);
+  text-align: center;
+}
+
+.pv-generate > svg { color: var(--pv-accent); }
+.pv-generate-steps { display: grid; gap: var(--pv-s-8); max-width: var(--pv-measure-prose); text-align: left; }
+
+@media (min-width: 640px) {
+  .pv-onboarding-card { padding: var(--pv-s-32); }
+}
+
+/* The ink panel lists the route, so the in-card counter and bar would say it
+   twice; Back stays. */
+@media (min-width: 1024px) {
+  .pv-onboarding-card { padding: var(--pv-s-40); }
+  .pv-step-indicator-count,
+  .pv-step-indicator > .pv-bar { display: none; }
+  .pv-step-indicator { margin-bottom: var(--pv-s-16); }
+  .pv-step-indicator[data-back='false'] { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-dropzone { transition-duration: 1ms; }
+}
