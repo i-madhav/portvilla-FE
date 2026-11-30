@@ -1,0 +1,768 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Slides — the stage every slide renders on, its choreography, the generated
+   art that stands in for media, and the designed compositions (plan
+   Appendix C). Imported by
+   `SlideStage`, so every host (public page, Displays tab, specimen) gets it.
+   Ordered layout → components → states → responsive → motion (design guide
+   §14). Every value is a token. The motion rules are plan §7.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* ── the stage: ground, composition and transition share one grid cell ──── */
+
+.pv-slide-stage {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  isolation: isolate;
+  border: var(--pv-hairline) solid var(--pv-border);
+  border-radius: var(--pv-r-card);
+  background: var(--pv-surface-raised);
+  box-shadow: var(--pv-shadow-card);
+}
+
+/* Both the incoming and the outgoing slide sit in the same cell, so the
+   stage takes the taller of the two for 200ms instead of jumping. */
+.pv-slide-layer { position: relative; z-index: 1; display: grid; grid-area: 1 / 1; align-content: center; min-width: 0; padding: var(--pv-s-24); }
+
+/* ── the ground: three violet-ramp fields on paper ─────────────────────── */
+
+.pv-ground { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+
+/* Each field overhangs the stage by 30% on every side — more than the
+   largest translation in its orbit, so an edge never swings into view.
+   Positions are percentages of that larger box, biased to the right half:
+   the type sits left, and the light goes where there is no type (§8.3). */
+.pv-ground-field { position: absolute; inset: -30%; will-change: transform; }
+
+.pv-ground-field[data-field='a'] {
+  background: radial-gradient(30% 34% at calc(53% + var(--pv-seed-0) * 25%) calc(25% + var(--pv-seed-1) * 50%), var(--pv-slide-field), transparent 70%);
+  animation: pv-orbit-a var(--pv-t-orbit-a) linear infinite;
+  animation-delay: calc(var(--pv-seed-2) * var(--pv-t-orbit-a) * -1);
+}
+
+.pv-ground-field[data-field='b'] {
+  background: radial-gradient(26% 30% at calc(53% + var(--pv-seed-3) * 25%) calc(25% + var(--pv-seed-4) * 50%), var(--pv-slide-field-soft), transparent 70%);
+  animation: pv-orbit-b var(--pv-t-orbit-b) linear infinite;
+  animation-delay: calc(var(--pv-seed-5) * var(--pv-t-orbit-b) * -1);
+}
+
+.pv-ground-field[data-field='c'] {
+  background: radial-gradient(34% 30% at calc(25% + var(--pv-seed-6) * 50%) calc(25% + var(--pv-seed-7) * 50%), var(--pv-slide-field-faint), transparent 70%);
+  animation: pv-orbit-c var(--pv-t-orbit-c) linear infinite;
+  animation-delay: calc(var(--pv-seed-8) * var(--pv-t-orbit-c) * -1);
+}
+
+/* ── generated art: covers, monogram ───────────────────────────────────── */
+
+.pv-cover-art {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 80% at calc(var(--pv-seed-0) * 100%) calc(var(--pv-seed-1) * 100%), var(--pv-cover-field), transparent 70%),
+    radial-gradient(50% 70% at calc(var(--pv-seed-2) * 100%) calc(var(--pv-seed-3) * 100%), var(--pv-slide-field-soft), transparent 70%),
+    radial-gradient(40% 60% at calc(var(--pv-seed-4) * 100%) calc(var(--pv-seed-5) * 100%), var(--pv-slide-field), transparent 70%),
+    var(--pv-surface-sunken);
+}
+
+/* Marks are centred on their seeded point with the individual `translate`
+   property, which leaves `transform` free for the entrance. */
+.pv-cover-mark { position: absolute; top: calc(12% + var(--pv-my) * 70%); left: calc(8% + var(--pv-mx) * 80%); translate: -50% -50%; }
+.pv-cover-mark[data-shape='ring'] { width: var(--pv-s-40); height: var(--pv-s-40); border: var(--pv-rule) solid var(--pv-accent-border); border-radius: var(--pv-r-pill); }
+.pv-cover-mark[data-shape='dot'] { width: var(--pv-s-12); height: var(--pv-s-12); border-radius: var(--pv-r-pill); background: var(--pv-border-accent); }
+.pv-cover-mark[data-shape='bar'] { width: var(--pv-s-64); height: var(--pv-s-4); border-radius: var(--pv-r-pill); background: var(--pv-accent-border); }
+.pv-cover-mark[data-shape='square'] { width: var(--pv-s-24); height: var(--pv-s-24); border: var(--pv-hairline) solid var(--pv-border-accent); border-radius: var(--pv-r-xs); rotate: 45deg; }
+
+.pv-monogram { position: relative; display: grid; flex: none; place-items: center; width: var(--pv-monogram); aspect-ratio: 1; }
+
+.pv-monogram-glyph {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--pv-accent-tint);
+  color: var(--pv-accent);
+  font-size: var(--pv-text-display);
+  font-weight: var(--pv-weight-bold);
+  line-height: var(--pv-lh-none);
+  letter-spacing: var(--pv-track-display);
+}
+
+/* Two ellipses turning at the ground's own periods read as orbits. A closed
+   linear rotation never stalls; one ring runs backwards so they cross. */
+.pv-monogram-ring { position: absolute; border: var(--pv-hairline) solid var(--pv-accent-border); border-radius: 50%; will-change: transform; }
+.pv-monogram-ring::after { content: ''; position: absolute; top: calc(var(--pv-s-4) * -1); left: calc(50% - var(--pv-s-4)); width: var(--pv-s-8); height: var(--pv-s-8); border-radius: var(--pv-r-pill); background: var(--pv-border-accent); }
+.pv-monogram-ring[data-ring='a'] { inset: 8% 0; animation: pv-spin var(--pv-t-orbit-a) linear infinite; }
+.pv-monogram-ring[data-ring='b'] { inset: 0 12%; animation: pv-spin var(--pv-t-orbit-b) linear infinite reverse; }
+
+/* ── the plain compositions — one grid and one type scale, so the agent can
+      move between templates without the page appearing to jump ─────────── */
+
+.pv-slide { display: grid; gap: var(--pv-s-16); }
+.pv-slide-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pv-s-16); }
+.pv-slide-copy { display: grid; gap: var(--pv-s-4); min-width: 0; }
+.pv-slide-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pv-s-8); }
+
+/* An image slot. It frames whatever `SlideImage` puts in it — the owner's
+   photograph or the generated stand-in — at one size, so a slide keeps its
+   composition whether or not the media exists. */
+.pv-slide-image { position: relative; flex: none; overflow: hidden; border-radius: var(--pv-r-tile); background: var(--pv-accent-tint); }
+.pv-slide-image[data-size='sm'] { width: var(--pv-avatar-lg); height: var(--pv-avatar-lg); }
+.pv-slide-image[data-size='lg'] { width: 100%; height: var(--pv-slide-image); }
+.pv-slide-image[data-size='tile'] { width: 100%; aspect-ratio: 4 / 3; }
+/* The monogram's centre: the owner's picture, or the initials standing in. */
+.pv-slide-image[data-size='glyph'] { width: 64%; aspect-ratio: 1; border-radius: var(--pv-r-pill); }
+.pv-slide-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.pv-highlights { display: grid; gap: var(--pv-s-4); }
+.pv-highlights li { position: relative; padding-left: var(--pv-s-16); color: var(--pv-fg-2); font-size: var(--pv-text-xs); line-height: var(--pv-lh-normal); }
+.pv-highlights li::before { content: '·'; position: absolute; left: 0; color: var(--pv-accent); }
+.pv-highlights .pv-highlights-more::before { content: none; }
+
+/* A work's story as segments. Each segment carries its fill as `::after`,
+   scaled rather than sized, so the current part can travel on a transform. */
+.pv-arc { display: flex; gap: var(--pv-s-4); }
+.pv-arc span { position: relative; flex: 1; height: var(--pv-s-4); overflow: hidden; border-radius: var(--pv-r-pill); background: var(--pv-border-strong); }
+.pv-arc span::after { content: ''; position: absolute; inset: 0; background: var(--pv-accent); transform: scaleX(0); transform-origin: left center; }
+.pv-arc span[data-state='done']::after,
+.pv-arc span[data-state='current']::after { transform: none; }
+
+.pv-slide-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pv-s-12); }
+.pv-slide-figure { display: grid; gap: var(--pv-s-4); min-width: 0; }
+
+/* ── the designed compositions (Phase 5) — each states its own entrance
+      as `Rise` beats ────────────────────────────────────────────────────── */
+
+/* identity: type, then the monogram; the monogram leads under 640px */
+.pv-identity { align-items: center; gap: var(--pv-s-24); }
+.pv-identity-copy { display: grid; justify-items: start; gap: var(--pv-s-12); min-width: 0; }
+.pv-identity-motif { order: -1; }
+.pv-identity-bio { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+/* A word has to be a box to rise; the spaces between the spans still wrap. */
+.pv-word { display: inline-block; }
+
+/* work */
+.pv-work-arc { display: grid; gap: var(--pv-s-8); }
+
+/* work_stage: the position numeral sits behind the type, inside the layer's
+   stacking context (z −1), so it never paints over a line that is rising. */
+.pv-work-stage { position: relative; }
+
+.pv-work-stage-numeral {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: -1;
+  color: var(--pv-slide-numeral);
+  font-size: var(--pv-text-hero);
+  font-weight: var(--pv-weight-semibold);
+  letter-spacing: var(--pv-track-display);
+  line-height: var(--pv-lh-none);
+  pointer-events: none;
+}
+
+/* capabilities: category columns over a faint dotted field, faded at the
+   edges so the dots read as texture and never as a table */
+.pv-capabilities { position: relative; }
+
+.pv-capabilities::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--pv-s-12) * -1);
+  z-index: -1;
+  background-image: radial-gradient(circle, var(--pv-border) var(--pv-hairline), transparent var(--pv-rule));
+  background-size: var(--pv-s-16) var(--pv-s-16);
+  mask-image: radial-gradient(closest-side, var(--pv-c-black), transparent);
+  pointer-events: none;
+}
+
+.pv-capability-columns { display: grid; gap: var(--pv-s-24); }
+.pv-capability-column { display: grid; align-content: start; gap: var(--pv-s-12); min-width: 0; }
+.pv-capability-list { display: grid; gap: var(--pv-s-12) var(--pv-s-24); }
+.pv-capability { display: grid; gap: var(--pv-s-4); min-width: 0; }
+/* The name wraps and the meta never does, so every row has one shape and
+   every meter track in a column is the same length — comparable at a glance. */
+.pv-capability-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--pv-s-8); }
+.pv-capability-head > .pv-h3 { flex: 1; min-width: 0; }
+.pv-capability-meta { display: flex; flex: none; gap: var(--pv-s-8); }
+
+/* timeline: [node | date / copy] under 640px, [date | node | copy] above.
+   The rail runs through the centre of the node column. */
+.pv-timeline-body { position: relative; }
+.pv-timeline-list { display: grid; gap: var(--pv-s-16); }
+
+.pv-timeline-entry {
+  display: grid;
+  grid-template-areas: 'node date' 'node copy';
+  grid-template-columns: var(--pv-s-16) minmax(0, 1fr);
+  gap: var(--pv-s-2) var(--pv-s-12);
+}
+
+.pv-timeline-date { grid-area: date; }
+.pv-timeline-copy { display: grid; grid-area: copy; gap: var(--pv-s-4); min-width: 0; }
+
+.pv-timeline-node {
+  grid-area: node;
+  justify-self: center;
+  width: var(--pv-s-12);
+  height: var(--pv-s-12);
+  margin-top: var(--pv-s-4);
+  border: var(--pv-rule) solid var(--pv-border-strong);
+  border-radius: var(--pv-r-pill);
+  background: var(--pv-surface-raised);
+}
+
+.pv-timeline-entry[data-highlight='true'] .pv-timeline-node { border-color: var(--pv-accent); background: var(--pv-accent); }
+.pv-timeline-entry[data-highlight='true'] .pv-timeline-date .pv-small { color: var(--pv-accent); }
+
+/* An absolutely placed SVG does not stretch between top and bottom, so its
+   height is explicit. The viewBox is as wide as the element, so the stroke
+   keeps its width however tall the list grows. */
+.pv-timeline-rail { position: absolute; top: var(--pv-s-8); left: calc(var(--pv-s-8) - var(--pv-hairline)); width: var(--pv-rule); height: calc(100% - var(--pv-s-16)); overflow: visible; }
+.pv-timeline-rail path { fill: none; stroke: var(--pv-border-strong); stroke-width: var(--pv-rule); stroke-dasharray: 1; }
+
+/* A tile that is one link out — a contact, a piece of content. Sunken against
+   the stage, so it reads as part of the slide rather than a card on it. */
+.pv-link-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--pv-s-12);
+  padding: var(--pv-s-12);
+  border: var(--pv-hairline) solid var(--pv-border);
+  border-radius: var(--pv-r-tile);
+  background: var(--pv-surface-sunken);
+  color: var(--pv-fg);
+  text-align: left;
+  text-decoration: none;
+  transition: border-color var(--pv-t-micro) var(--pv-ease-hover), background-color var(--pv-t-micro) var(--pv-ease-hover);
+}
+
+.pv-link-tile > svg { flex: none; color: var(--pv-fg-4); }
+.pv-link-tile:hover { border-color: var(--pv-border-accent); background-color: var(--pv-surface-raised); }
+.pv-link-tile:active { background-color: var(--pv-fill-active); }
+
+/* contact: a centred stack — headings and tiles, never a block of prose */
+.pv-contact { justify-items: center; text-align: center; }
+.pv-contact-head { justify-items: center; }
+.pv-contact-primary { position: relative; display: grid; place-items: center; isolation: isolate; }
+.pv-contact-pulse { position: absolute; inset: 0; z-index: -1; border: var(--pv-rule) solid var(--pv-accent-border); border-radius: var(--pv-r-pill); opacity: 0; }
+
+.pv-contact-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--pv-s-12); width: 100%; }
+.pv-contact-tiles > li { flex: 0 1 var(--pv-slide-tile); min-width: 0; }
+
+.pv-contact-label { display: grid; flex: 1; gap: var(--pv-s-2); min-width: 0; }
+
+/* Neutral, not violet: eight accent glyphs would outspend the one primary. */
+.pv-contact-glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--pv-chip);
+  height: var(--pv-chip);
+  border-radius: var(--pv-r-xs);
+  background: var(--pv-fill-hover);
+  color: var(--pv-fg-2);
+  font-size: var(--pv-text-xs);
+  font-weight: var(--pv-weight-semibold);
+}
+
+/* ── the designed compositions (Phase 6) ───────────────────────────────── */
+
+/* offerings: plan cards. The highlighted plan is raised and lifted with the
+   individual `translate`, which leaves `transform` free for its entrance. */
+.pv-offerings { display: grid; gap: var(--pv-s-12); }
+
+.pv-offering {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-s-12);
+  min-width: 0;
+  padding: var(--pv-s-16);
+  isolation: isolate;
+  border: var(--pv-hairline) solid var(--pv-border);
+  border-radius: var(--pv-r-tile);
+  background: var(--pv-surface-sunken);
+}
+
+.pv-offering[data-highlight='true'] { border-color: var(--pv-border-accent); background: var(--pv-surface-raised); translate: 0 calc(var(--pv-s-8) * -1); }
+/* The lift's shadow lives on its own layer so it can fade in; a shadow itself
+   is never animated. */
+.pv-offering[data-highlight='true']::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; box-shadow: var(--pv-shadow-lift); pointer-events: none; }
+
+.pv-offering-glyph {
+  position: absolute;
+  top: var(--pv-s-8);
+  right: var(--pv-s-12);
+  z-index: -1;
+  color: var(--pv-slide-numeral);
+  font-size: var(--pv-text-hero);
+  font-weight: var(--pv-weight-semibold);
+  letter-spacing: var(--pv-track-display);
+  line-height: var(--pv-lh-none);
+  pointer-events: none;
+}
+
+.pv-offering-price { color: var(--pv-fg); font-size: var(--pv-text-metric); font-weight: var(--pv-weight-semibold); letter-spacing: var(--pv-track-snug); line-height: var(--pv-lh-snug); }
+.pv-offering-features { display: grid; gap: var(--pv-s-8); }
+.pv-offering-feature { display: flex; align-items: flex-start; gap: var(--pv-s-8); color: var(--pv-fg-2); font-size: var(--pv-text-xs); line-height: var(--pv-lh-normal); }
+.pv-offering-feature > svg { flex: none; margin-top: var(--pv-s-2); color: var(--pv-fg-4); }
+.pv-offering[data-highlight='true'] .pv-offering-feature > svg { color: var(--pv-accent); }
+/* The action sits on the card's floor, so the actions of a row line up. */
+.pv-offering-cta { margin-top: auto; }
+
+/* metrics: stat tiles. Teal and moss appear here and nowhere else — as the
+   tile's wash and its key mark. Values and labels stay in ink. */
+.pv-stat-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pv-s-12); }
+.pv-stat-tiles[data-count='1'] { grid-template-columns: minmax(0, 1fr); }
+
+.pv-stat-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-s-4);
+  min-width: 0;
+  padding: var(--pv-s-16);
+  overflow: hidden;
+  isolation: isolate;
+  border: var(--pv-hairline) solid var(--pv-border);
+  border-radius: var(--pv-r-tile);
+  background: var(--pv-surface-sunken);
+}
+
+.pv-stat-tile::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.pv-stat-tile[data-wash='teal']::before { background: linear-gradient(160deg, var(--pv-stat-wash-teal), transparent 72%); }
+.pv-stat-tile[data-wash='moss']::before { background: linear-gradient(160deg, var(--pv-stat-wash-moss), transparent 72%); }
+
+/* The value comes first on screen; in the DOM the label (<dt>) leads, so it
+   is read as "label: value". */
+.pv-stat-value { order: -1; color: var(--pv-fg); font-size: var(--pv-text-metric); font-weight: var(--pv-weight-semibold); letter-spacing: var(--pv-track-snug); line-height: var(--pv-lh-snug); }
+.pv-stat-label { color: var(--pv-fg); font-size: var(--pv-text-md); font-weight: var(--pv-weight-medium); line-height: var(--pv-lh-snug); }
+
+.pv-stat-key { display: inline-flex; align-items: center; gap: var(--pv-s-8); margin-top: auto; padding-top: var(--pv-s-8); }
+.pv-stat-key::before { content: ''; flex: none; width: var(--pv-s-12); height: var(--pv-s-4); border-radius: var(--pv-r-pill); background: var(--pv-border-strong); }
+.pv-stat-tile[data-wash='teal'] .pv-stat-key::before { background: var(--pv-stat-teal); }
+.pv-stat-tile[data-wash='moss'] .pv-stat-key::before { background: var(--pv-stat-moss); }
+
+/* testimonials: every quote shares one grid cell, so the slide is as tall as
+   the longest from the first frame; only the current one is visible. */
+.pv-testimonial-glyph { display: block; width: var(--pv-testimonial-glyph); height: var(--pv-testimonial-glyph); margin-left: calc(var(--pv-testimonial-glyph) / -8); fill: var(--pv-accent-border); pointer-events: none; }
+
+.pv-testimonial-deck { display: grid; }
+
+.pv-testimonial {
+  display: grid;
+  grid-area: 1 / 1;
+  align-content: start;
+  gap: var(--pv-s-16);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--pv-t-quick) var(--pv-ease-exit), visibility 0s linear var(--pv-t-quick);
+}
+
+.pv-testimonial[data-current='true'] { opacity: 1; visibility: visible; transition: opacity var(--pv-t-enter) var(--pv-ease-enter), visibility 0s; }
+.pv-testimonial-by { display: flex; align-items: center; gap: var(--pv-s-12); }
+
+.pv-testimonial-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pv-s-12); }
+/* Each dot is a 32px target around an 8px mark; the row is pulled back by the
+   difference so the first mark lines up with the text. */
+.pv-testimonial-dots { display: flex; margin-left: calc(var(--pv-s-12) * -1); }
+.pv-testimonial-dot { display: grid; place-items: center; width: var(--pv-control-sm); height: var(--pv-control-sm); padding: 0; border: 0; border-radius: var(--pv-r-pill); background: transparent; cursor: pointer; }
+.pv-testimonial-dot::before { content: ''; width: var(--pv-s-8); height: var(--pv-s-8); border-radius: var(--pv-r-pill); background: var(--pv-border-strong); transition: background-color var(--pv-t-micro) var(--pv-ease-hover), transform var(--pv-t-micro) var(--pv-ease-hover); }
+.pv-testimonial-dot:hover::before { background: var(--pv-fg-4); }
+.pv-testimonial-dot[aria-current='true']::before { background: var(--pv-accent); transform: scale(1.25); }
+
+/* team: equal columns, four to a row in the reading column */
+.pv-team { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--pv-team-member), 1fr)); gap: var(--pv-s-24) var(--pv-s-16); }
+.pv-team-member { display: grid; align-content: start; justify-items: center; gap: var(--pv-s-8); min-width: 0; text-align: center; }
+.pv-team-links { justify-content: center; }
+
+/* content: link tiles by type */
+.pv-content-list { display: grid; gap: var(--pv-s-12); }
+.pv-content-list > li { display: grid; min-width: 0; }
+.pv-content-card > svg { align-self: flex-start; }
+.pv-content-copy { display: grid; flex: 1; gap: var(--pv-s-4); min-width: 0; }
+.pv-content-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--pv-s-8); }
+/* Opaque, so the image frame's own tint does not muddy the neutral tile. */
+.pv-content-icon { display: grid; place-items: center; width: 100%; height: 100%; background: var(--pv-surface-raised); color: var(--pv-fg-2); }
+.pv-content-icon[data-featured='true'] { background: linear-gradient(var(--pv-accent-tint), var(--pv-accent-tint)), var(--pv-surface-raised); color: var(--pv-accent); }
+
+/* ── pointing (plan §15): screenshots, the focused element, the hotspot ─── */
+
+/* The work slide's screenshots: up to four tiles in a row. */
+.pv-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pv-s-12); }
+.pv-shot { display: grid; align-content: start; gap: var(--pv-s-4); min-width: 0; border-radius: var(--pv-r-tile); }
+.pv-shot-more { align-content: center; justify-items: start; }
+
+/* Whatever the agent points at gets a ring on its own layer; everything else
+   that could have been pointed at steps back. Only opacity and transform
+   move, so the ring arrives without re-laying out the slide. */
+.pv-focus { position: relative; }
+
+.pv-focus::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--pv-s-4) * -1);
+  border: var(--pv-rule) solid var(--pv-accent);
+  border-radius: var(--pv-r-sm);
+  pointer-events: none;
+  animation: pv-mark-in var(--pv-t-enter) var(--pv-ease-enter) backwards;
+}
+
+.pv-slide-layer[data-focusing='true'] [data-focus-key]:not(.pv-focus) { opacity: var(--pv-opacity-dim); }
+.pv-slide-layer [data-focus-key] { transition: opacity var(--pv-t-quick) var(--pv-ease-hover); }
+
+/* A hotspot's screenshot in the cover band: whole, zoomed toward the region.
+   The band has one height; the canvas inside shrinks to the image's rendered
+   box, so the ring's percentages are percentages of the pixels on screen. */
+.pv-shot-focus { display: grid; gap: var(--pv-s-8); }
+/* The hotspot ring is the pointer here; a second ring round the band would
+   point at the whole screenshot. */
+.pv-shot-focus.pv-focus::after { content: none; }
+
+.pv-shot-frame {
+  display: grid;
+  place-items: center;
+  height: var(--pv-shot-focus);
+  overflow: hidden;
+  border-radius: var(--pv-r-tile);
+  background: var(--pv-surface-sunken);
+}
+
+.pv-shot-canvas {
+  position: relative;
+  max-width: 100%;
+  transform: scale(var(--pv-hs-scale));
+  transform-origin: calc((var(--pv-hs-x) + var(--pv-hs-w) / 2) * 1%) calc((var(--pv-hs-y) + var(--pv-hs-h) / 2) * 1%);
+  animation: pv-hs-zoom var(--pv-t-settle) var(--pv-ease-settle) backwards;
+}
+
+.pv-shot-canvas img { display: block; max-width: 100%; max-height: var(--pv-shot-focus); object-fit: contain; }
+
+.pv-hotspot-ring {
+  position: absolute;
+  top: calc(var(--pv-hs-y) * 1%);
+  left: calc(var(--pv-hs-x) * 1%);
+  width: calc(var(--pv-hs-w) * 1%);
+  height: calc(var(--pv-hs-h) * 1%);
+  border: calc(var(--pv-rule) / var(--pv-hs-scale)) solid var(--pv-accent);
+  border-radius: var(--pv-r-xs);
+  pointer-events: none;
+  animation: pv-mark-in var(--pv-t-enter) var(--pv-ease-enter) backwards;
+}
+
+/* One soft pulse once the ring has landed — not a loop. */
+.pv-hotspot-ring::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: inherit;
+  border-color: var(--pv-accent-border);
+  border-radius: inherit;
+  opacity: 0;
+  animation: pv-ring-pulse var(--pv-t-pulse) var(--pv-ease-enter) var(--pv-t-enter);
+}
+
+/* ── the owner's deck (Phase 7): the stage, what the agent will say, the
+      transport and the filmstrip; Present mode; a draft under review. None
+      of this reaches a visitor's screen. It lives here because every host of
+      the deck — the Displays tab and both draft reviews — already loads the
+      stage's stylesheet. ───────────────────────────────────────────────── */
+
+/* The deck lays itself out by its own width, not the viewport's: the same
+   player sits in the dashboard's wide panel and in the onboarding column. */
+.pv-deck { container: pv-deck / inline-size; display: grid; gap: var(--pv-s-20); min-width: 0; }
+.pv-deck-main { display: grid; gap: var(--pv-s-20); align-items: start; }
+.pv-deck-screen { min-width: 0; max-width: var(--pv-profile); border-radius: var(--pv-r-card); }
+.pv-deck-side { display: grid; gap: var(--pv-s-16); align-content: start; min-width: 0; }
+.pv-deck-caption { display: grid; gap: var(--pv-s-8); padding: var(--pv-s-16); border: var(--pv-hairline) solid var(--pv-border); border-radius: var(--pv-r-tile); background: var(--pv-surface-sunken); }
+.pv-deck-caption .pv-body { max-width: var(--pv-measure-prose); text-wrap: pretty; }
+.pv-deck-controls,
+.pv-deck-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pv-s-8); }
+
+/* Positioned, so each item's offsetLeft is measured from the strip it scrolls. */
+.pv-filmstrip { position: relative; display: flex; gap: var(--pv-s-8); overflow-x: auto; padding: var(--pv-s-4); scrollbar-width: thin; }
+.pv-filmstrip > li { display: flex; flex: none; }
+
+.pv-filmstrip-item {
+  display: grid;
+  align-content: start;
+  gap: var(--pv-s-8);
+  width: var(--pv-filmstrip-item);
+  padding: var(--pv-s-12);
+  border: var(--pv-hairline) solid var(--pv-border);
+  border-radius: var(--pv-r-tile);
+  background: var(--pv-surface-raised);
+  text-align: left;
+  transition:
+    border-color var(--pv-t-micro) var(--pv-ease-hover),
+    background var(--pv-t-micro) var(--pv-ease-hover);
+}
+
+.pv-filmstrip-item:hover { border-color: var(--pv-border-accent); }
+.pv-filmstrip-item[aria-current='true'] { border-color: var(--pv-accent); background: var(--pv-accent-tint); }
+.pv-filmstrip-head { display: flex; align-items: center; justify-content: space-between; gap: var(--pv-s-8); }
+
+.pv-filmstrip-title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--pv-fg);
+  font-size: var(--pv-text-xs);
+  font-weight: var(--pv-weight-semibold);
+  line-height: var(--pv-lh-snug);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Present: the whole viewport, the stage centred on the ink ground. */
+.pv-present {
+  position: fixed;
+  inset: 0;
+  z-index: var(--pv-z-dialog);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: var(--pv-s-16);
+  overflow-y: auto;
+  padding: var(--pv-s-32) var(--pv-s-16) var(--pv-s-20);
+  background: var(--pv-surface-ink);
+  animation: pv-fade var(--pv-t-enter) var(--pv-ease-enter);
+}
+
+/* The dialog itself only receives focus so the trap has somewhere to start;
+   it is not a control, and its controls draw their own ring. */
+.pv-present:focus { outline: none; }
+
+.pv-present-screen { align-self: center; width: min(100%, var(--pv-profile)); }
+.pv-present-bar { display: flex; justify-content: center; }
+
+/* A draft under review. */
+.pv-review { display: grid; gap: var(--pv-s-24); }
+.pv-review-sections { display: grid; gap: var(--pv-s-12); min-width: 0; margin: 0; padding: 0; border: 0; }
+.pv-review-sections legend { margin-bottom: var(--pv-s-4); padding: 0; }
+.pv-review-list { overflow: hidden; border: var(--pv-hairline) solid var(--pv-border); border-radius: var(--pv-r-field); background: var(--pv-surface-raised); }
+.pv-review-list > li + li { border-top: var(--pv-hairline) solid var(--pv-border); }
+
+.pv-review-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pv-s-12);
+  min-height: var(--pv-control-lg);
+  padding: var(--pv-s-8) var(--pv-s-16);
+  cursor: pointer;
+  transition: background var(--pv-t-micro) var(--pv-ease-hover);
+}
+
+.pv-review-row:hover { background: var(--pv-fill-hover); }
+.pv-review-row input { width: var(--pv-box); height: var(--pv-box); margin: 0; accent-color: var(--pv-accent); cursor: pointer; }
+.pv-review-warnings { display: grid; gap: var(--pv-s-8); }
+.pv-review-warnings ul { display: grid; gap: var(--pv-s-4); }
+.pv-review-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pv-s-8); }
+
+/* ── responsive ────────────────────────────────────────────────────────── */
+
+@media (min-width: 640px) {
+  .pv-slide-stage { min-height: var(--pv-slide-stage); }
+  .pv-slide-layer { padding: var(--pv-s-32); }
+  .pv-slide-gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  .pv-identity { grid-template-columns: minmax(0, 1fr) auto; }
+  .pv-identity-motif { order: 0; }
+
+  .pv-capability-columns[data-columns='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pv-capability-columns[data-columns='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* One unheaded list flows into two columns instead. */
+  .pv-capability-columns[data-columns='1'] .pv-capability-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .pv-timeline-entry { grid-template-areas: 'date node copy'; grid-template-columns: var(--pv-kv-label) var(--pv-s-16) minmax(0, 1fr); }
+  .pv-timeline-date { text-align: right; }
+  .pv-timeline-rail { left: calc(var(--pv-kv-label) + var(--pv-s-12) + var(--pv-s-8) - var(--pv-hairline)); }
+
+  /* Plans in one row up to three; four go two by two rather than 3 + 1. */
+  .pv-offerings[data-count='2'],
+  .pv-offerings[data-count='4'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pv-offerings[data-count='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* Tiles 2×2 or 3×2: three, five and six take three columns. */
+  .pv-stat-tiles[data-count='3'],
+  .pv-stat-tiles[data-count='5'],
+  .pv-stat-tiles[data-count='6'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  .pv-content-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pv-shots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Side by side once the stage keeps the ≥640 composition beside a card-grid
+   track for the caption (640 + 20 + 280): the Displays tab on a laptop and
+   up, never the onboarding column. The stage grows to the public column. */
+@container pv-deck (min-width: 940px) {
+  .pv-deck-main { grid-template-columns: minmax(0, var(--pv-profile)) minmax(var(--pv-source-min), 1fr); }
+}
+
+/* Present enlarges the composition rather than stretching it: every size on
+   a slide is a token, so a wider stage would only add air. `zoom` scales the
+   layout box too, so a tall slide still scrolls instead of being clipped. */
+@media (min-width: 1280px) and (min-height: 800px) {
+  .pv-present-screen { zoom: var(--pv-present-zoom-md); }
+}
+
+@media (min-width: 1680px) and (min-height: 1000px) {
+  .pv-present-screen { zoom: var(--pv-present-zoom-lg); }
+}
+
+/* ── motion: slide change, entrances, generated art ────────────────────── */
+
+.pv-ground[data-phase='enter'] { animation: pv-fade var(--pv-t-settle) var(--pv-ease-enter) backwards; }
+.pv-ground[data-phase='leave'] { animation: pv-ground-leave var(--pv-t-settle) var(--pv-ease-exit) forwards; }
+
+/* The incoming layer only fades; its lines do the rising, one per 40ms, so
+   the 12px travel is not applied twice. The outgoing layer lifts 8px. */
+.pv-slide-layer[data-phase='enter'] { animation: pv-fade var(--pv-t-enter) var(--pv-ease-enter) backwards; }
+.pv-slide-layer[data-phase='leave'] { pointer-events: none; animation: pv-slide-leave var(--pv-t-quick) var(--pv-ease-exit) forwards; }
+
+/* The type layer: every composition states its beats (`--pv-i`) through
+   `rise()` / `Rise`, so the order on screen is the order it asks for. */
+.pv-rise {
+  animation: pv-rise var(--pv-t-enter) var(--pv-ease-enter) backwards;
+  animation-delay: calc(var(--pv-i, 0) * var(--pv-t-stagger));
+}
+
+.pv-cover-mark {
+  animation: pv-mark-in var(--pv-t-settle) var(--pv-ease-settle) backwards;
+  animation-delay: calc(var(--pv-i, 0) * var(--pv-t-stagger));
+}
+
+/* The figures. Each starts on the beat of the line it sits in (`--pv-i` is
+   inherited from its `Rise`), so figure and type arrive together. */
+
+/* The arc ticks in one segment per stagger; the current part's fill then
+   travels across it with the settle overshoot. */
+.pv-arc span {
+  animation: pv-mark-in var(--pv-t-enter) var(--pv-ease-enter) backwards;
+  animation-delay: calc((var(--pv-i, 0) + var(--pv-k, 0)) * var(--pv-t-stagger));
+}
+
+.pv-arc span[data-state='current']::after {
+  animation: pv-fill var(--pv-t-settle) var(--pv-ease-settle) backwards;
+  animation-delay: calc((var(--pv-i, 0) + var(--pv-k, 0)) * var(--pv-t-stagger));
+}
+
+.pv-work-stage-numeral { animation: pv-fade var(--pv-t-settle) var(--pv-ease-enter) backwards; }
+
+/* `Meter` sets its fill as an inline scale; an animation with only a `from`
+   keyframe runs from empty to exactly that value. */
+.pv-capability .pv-bar > span {
+  animation: pv-fill var(--pv-t-settle) var(--pv-ease-enter) backwards;
+  animation-delay: calc(var(--pv-i, 0) * var(--pv-t-stagger));
+}
+
+/* Only `stroke-dashoffset` moves: the path is `pathLength="1"`, dashed at 1. */
+.pv-timeline-rail path {
+  animation: pv-draw var(--pv-t-settle) var(--pv-ease-enter) backwards;
+  animation-delay: calc(var(--pv-i, 0) * var(--pv-t-stagger));
+}
+
+.pv-timeline-node {
+  animation: pv-mark-in var(--pv-t-enter) var(--pv-ease-settle) backwards;
+  animation-delay: calc(var(--pv-i, 0) * var(--pv-t-stagger));
+}
+
+/* One ripple once the primary action has arrived — not a loop (plan §7). No
+   fill mode: before and after, the ring is simply invisible. */
+.pv-contact-pulse {
+  animation: pv-ripple var(--pv-t-pulse) var(--pv-ease-enter);
+  animation-delay: calc(var(--pv-i, 0) * var(--pv-t-stagger) + var(--pv-t-enter));
+}
+
+/* The highlighted plan lifts once it has arrived, and its shadow fades in
+   with it — after the card's own rise, on the settle overshoot. */
+.pv-offering[data-highlight='true'] {
+  animation: pv-rise var(--pv-t-enter) var(--pv-ease-enter) backwards, pv-lift var(--pv-t-settle) var(--pv-ease-settle) backwards;
+  animation-delay: calc(var(--pv-i, 0) * var(--pv-t-stagger)), calc(var(--pv-i, 0) * var(--pv-t-stagger) + var(--pv-t-enter));
+}
+
+.pv-offering[data-highlight='true']::after {
+  animation: pv-fade var(--pv-t-settle) var(--pv-ease-enter) backwards;
+  animation-delay: calc(var(--pv-i, 0) * var(--pv-t-stagger) + var(--pv-t-enter));
+}
+
+/* A feature row's check ticks in with its row. */
+.pv-offering-feature > svg {
+  animation: pv-mark-in var(--pv-t-enter) var(--pv-ease-settle) backwards;
+  animation-delay: calc(var(--pv-i, 0) * var(--pv-t-stagger));
+}
+
+/* A quote's lines rise each time it becomes current, not only on mount. */
+.pv-testimonial[data-current='true'] .pv-testimonial-line {
+  animation: pv-rise var(--pv-t-enter) var(--pv-ease-enter) backwards;
+  animation-delay: calc(var(--pv-i, 0) * var(--pv-t-stagger));
+}
+
+@keyframes pv-hs-zoom { from { transform: none; } }
+
+@keyframes pv-ring-pulse {
+  0%   { opacity: 0; transform: scale(1); }
+  20%  { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.18); }
+}
+
+@keyframes pv-slide-leave {
+  to { opacity: 0; transform: translate3d(0, calc(var(--pv-s-8) * -1), 0); }
+}
+
+@keyframes pv-ground-leave { to { opacity: 0; } }
+
+@keyframes pv-mark-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes pv-fill { from { transform: scaleX(0); } }
+@keyframes pv-lift { from { translate: 0 0; } }
+@keyframes pv-draw { from { stroke-dashoffset: 1; } }
+
+@keyframes pv-ripple {
+  0%   { opacity: 0; transform: scale(1); }
+  12%  { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.3, 1.9); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Decorative motion stops, by name — at the specificity that started it.
+     The pulse is decoration too; its resting state is invisible. */
+  .pv-ground-field[data-field],
+  .pv-monogram-ring[data-ring],
+  .pv-contact-pulse,
+  .pv-hotspot-ring::after,
+  .pv-present { animation: none; }
+
+  /* Entrances, figures and the slide change collapse to 1ms, so every end
+     state — a full meter, a drawn rail, the arc at its part — applies at once.
+     The selectors repeat the originals' specificity. */
+  .pv-ground[data-phase],
+  .pv-slide-layer[data-phase],
+  .pv-rise,
+  .pv-cover-mark,
+  .pv-arc span,
+  .pv-arc span[data-state='current']::after,
+  .pv-work-stage-numeral,
+  .pv-capability .pv-bar > span,
+  .pv-timeline-rail path,
+  .pv-timeline-node,
+  .pv-offering[data-highlight='true'],
+  .pv-offering[data-highlight='true']::after,
+  .pv-offering-feature > svg,
+  .pv-testimonial[data-current='true'] .pv-testimonial-line,
+  .pv-focus::after,
+  .pv-shot-canvas,
+  .pv-hotspot-ring { animation-duration: 1ms; animation-delay: 0ms; }
+
+  /* The quote change collapses too; the autoplay itself is off (useAutoAdvance). */
+  .pv-testimonial,
+  .pv-testimonial[data-current='true'],
+  .pv-filmstrip-item,
+  .pv-review-row,
+  .pv-slide-layer [data-focus-key] { transition-duration: 1ms; transition-delay: 0ms; }
+}

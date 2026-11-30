@@ -2,12 +2,26 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Room, RoomEvent, Track } from 'livekit-client';
 import type { Participant, RemoteParticipant, RemoteTrackPublication } from 'livekit-client';
 import { createUserSession } from '@app/lib/api';
+import { isApiError } from '@app/lib/api/errors';
 import { UI_COMMAND_TOPIC, parseUiCommand } from '@app/lib/livekit/uiCommands';
-import type { IncomingSlide } from '@typings/slides';
+import type { FocusKey, IncomingSlide } from '@typings/slides';
 
 const LIVEKIT_URL = import.meta.env.VITE_LIVEKIT_URL ?? 'wss://portvilla-crjwmpba.livekit.cloud';
 
-export type VoiceStatus = 'idle' | 'connecting' | 'live' | 'error';
+/**
+ * `resting` is the backend's monthly minute budget saying no (429 with
+ * `code: "MINUTE_BUDGET_EXHAUSTED"`). It is not an error the visitor can retry
+ * out of, so the surface says so instead of offering the button again.
+ */
+export type VoiceStatus = 'idle' | 'connecting' | 'live' | 'error' | 'resting';
+
+const MINUTE_BUDGET_EXHAUSTED = 'MINUTE_BUDGET_EXHAUSTED';
+
+function isBudgetExhausted(err: unknown): boolean {
+  if (!isApiError(err) || err.status !== 429) return false;
+  const body = err.body as { code?: unknown } | null | undefined;
+  return body?.code === MINUTE_BUDGET_EXHAUSTED;
+}
 
 /** What the visitor should understand the agent to be doing right now. */
 export type AgentActivity = 'waiting' | 'listening' | 'speaking';
@@ -27,6 +41,8 @@ export interface PortfolioVoice {
   layout: StageLayout;
   /** The slide currently on screen, or null when the agent has cleared it. */
   slide: IncomingSlide | null;
+  /** What the agent is pointing at on that slide, or null. Plan §15. */
+  focusKey: FocusKey | null;
   /** 0–1, updated per animation frame. A ref so the indicator never re-renders the page. */
   amplitudeRef: React.MutableRefObject<number>;
   start: () => void;
@@ -46,6 +62,7 @@ export function usePortfolioVoice(username: string | undefined): PortfolioVoice 
   const [activity, setActivity] = useState<AgentActivity>('waiting');
   const [layout, setLayout] = useState<StageLayout>('centre');
   const [slide, setSlide] = useState<IncomingSlide | null>(null);
+  const [focusKey, setFocusKey] = useState<FocusKey | null>(null);
   const [micBlocked, setMicBlocked] = useState(false);
 
   const amplitudeRef = useRef(0);
@@ -73,6 +90,7 @@ export function usePortfolioVoice(username: string | undefined): PortfolioVoice 
     setActivity('waiting');
     setLayout('centre');
     setSlide(null);
+    setFocusKey(null);
     setMicBlocked(false);
   }, [stopAmplitude]);
 
@@ -146,11 +164,15 @@ export function usePortfolioVoice(username: string | undefined): PortfolioVoice 
           // Showing implies the stage is in use, whether or not ORB_TO_PIP
           // arrived first — the two commands are separate packets and only
           // their order is guaranteed, not their delivery.
+          // Every SHOW_SLIDE states its focus, so a new slide (or the same
+          // slide with no key) clears whatever was lit before.
           setSlide(cmd.payload);
+          setFocusKey(cmd.focusKey);
           setLayout('pip');
           break;
         case 'CLEAR_CONTENT':
           setSlide(null);
+          setFocusKey(null);
           break;
         case 'ORB_TO_PIP':
           setLayout('pip');
@@ -188,12 +210,16 @@ export function usePortfolioVoice(username: string | undefined): PortfolioVoice 
         });
       })
       .catch((err) => {
-        console.error('[portfolio-voice] could not start session', err);
         roomRef.current = null;
         void room.disconnect();
+        if (isBudgetExhausted(err)) {
+          setStatus('resting');
+          return;
+        }
+        console.error('[portfolio-voice] could not start session', err);
         setStatus('error');
       });
   }, [username, stopAmplitude]);
 
-  return { status, micBlocked, activity, layout, slide, amplitudeRef, start, stop };
+  return { status, micBlocked, activity, layout, slide, focusKey, amplitudeRef, start, stop };
 }

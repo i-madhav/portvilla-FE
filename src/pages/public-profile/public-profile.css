@@ -1,0 +1,130 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Public profile — the visitor's page. Paper ground; at ≥1024px two panes that
+   fill the screen (what the owner saved | the agent's stage, held in view);
+   below that one reading column with the agent docked at the bottom. Every
+   value is a token.
+   ───────────────────────────────────────────────────────────────────────── */
+
+.pv-profile { display: grid; align-content: start; gap: var(--pv-s-20); min-height: 100vh; padding: var(--pv-s-16) var(--pv-s-16) 0; background: var(--pv-canvas); }
+.pv-profile-top { display: flex; align-items: center; justify-content: space-between; gap: var(--pv-s-16); }
+.pv-profile-layout { display: grid; gap: var(--pv-s-16); width: 100%; max-width: var(--pv-profile); margin: 0 auto; }
+.pv-profile-info { display: grid; align-content: start; gap: var(--pv-s-16); min-width: 0; }
+
+/* The cover sits behind the header card; the negative margin tucks the card up over it. */
+.pv-profile-cover { height: var(--pv-cover); margin-bottom: calc(var(--pv-s-48) * -1); border-radius: var(--pv-r-stage); background-position: center; background-size: cover; }
+.pv-profile-head { position: relative; display: grid; gap: var(--pv-s-20); }
+.pv-profile-id { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pv-s-16); }
+
+.pv-profile-name { display: grid; flex: 1; min-width: 0; gap: var(--pv-s-4); }
+.pv-profile-card { display: grid; gap: var(--pv-s-16); }
+
+.pv-work-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pv-s-12); }
+
+/* The timeline card: date column, then the entry. */
+.pv-tl-row { display: grid; grid-template-columns: var(--pv-kv-label) minmax(0, 1fr); gap: var(--pv-s-12); }
+.pv-tl-row[data-highlight='true'] > .pv-small:first-child { color: var(--pv-accent); }
+.pv-tl-copy { display: grid; gap: var(--pv-s-4); min-width: 0; }
+
+/* The agent's stage. Held in view rather than in flow: the agent decides what
+   is on screen, and a slide that appears while the visitor is reading
+   elsewhere would be shown to nobody. On a phone it docks at the bottom,
+   opaque — a translucent dock let the text beneath read through it. */
+.pv-profile-stage {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--pv-z-shell);
+  display: grid;
+  max-height: 72vh;
+  margin: 0 calc(var(--pv-s-16) * -1);
+  padding: var(--pv-s-12) var(--pv-s-16) var(--pv-s-16);
+  overflow-y: auto;
+  border-top: var(--pv-hairline) solid var(--pv-border);
+  background: var(--pv-canvas);
+}
+
+.pv-voice-live { display: grid; gap: var(--pv-s-12); min-height: 0; }
+.pv-voice-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--pv-s-16); padding: var(--pv-s-12) var(--pv-s-16); background: var(--pv-surface-raised); }
+.pv-voice-bar[data-layout='centre'] { flex-direction: column; justify-content: center; padding: var(--pv-s-24); text-align: center; }
+.pv-voice-bar-copy { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--pv-s-12); }
+
+/* Idle: on a phone just the button and what it does; the introduction and
+   the prompts need the stage column's room. */
+.pv-voice-idle { display: grid; justify-items: center; align-content: center; gap: var(--pv-s-12); padding: var(--pv-s-16); background: var(--pv-surface-raised); text-align: center; }
+.pv-voice-intro,
+.pv-voice-prompts { display: none; }
+.pv-voice-intro { justify-items: center; gap: var(--pv-s-12); max-width: var(--pv-measure-prose); }
+.pv-voice-prompts { justify-items: center; gap: var(--pv-s-8); margin-top: var(--pv-s-16); }
+.pv-voice-prompts ul { display: grid; gap: var(--pv-s-4); }
+
+/* The disc breathes with the agent's voice through `--pv-amp`, written from an
+   animation frame — routing 60 updates a second through React state would
+   re-render the whole page for a scale change. */
+.pv-presence {
+  flex: none;
+  width: var(--pv-presence);
+  height: var(--pv-presence);
+  border-radius: var(--pv-r-pill);
+  background: radial-gradient(circle at 35% 30%, var(--pv-accent), var(--pv-c-violet-deep));
+  transform: scale(var(--pv-amp, 1));
+  transition: box-shadow var(--pv-t-quick) var(--pv-ease-hover), opacity var(--pv-t-quick) var(--pv-ease-hover);
+}
+
+.pv-presence[data-size='lg'] { width: var(--pv-presence-lg); height: var(--pv-presence-lg); }
+.pv-presence[data-activity='speaking'] { box-shadow: 0 0 var(--pv-s-32) var(--pv-accent-border); }
+.pv-presence[data-activity='waiting'] { opacity: var(--pv-opacity-hint); }
+
+/* A state with nothing to show — not found, failed, locked — keeps the brand
+   where every other page has it and offers one way on. */
+.pv-centered { position: relative; display: grid; place-items: center; min-height: 100vh; padding: var(--pv-s-80) var(--pv-s-20); background: var(--pv-canvas); }
+.pv-centered-brand { position: absolute; top: var(--pv-s-16); left: var(--pv-s-16); }
+.pv-centered-copy { display: grid; justify-items: center; gap: var(--pv-s-8); max-width: var(--pv-measure-prose); text-align: center; }
+.pv-centered-actions { margin-top: var(--pv-s-16); }
+.pv-gate { display: grid; gap: var(--pv-s-16); width: 100%; max-width: var(--pv-auth); }
+
+@media (min-width: 640px) {
+  .pv-profile { padding: var(--pv-s-24) var(--pv-s-24) 0; }
+  .pv-profile-stage { margin: 0 calc(var(--pv-s-24) * -1); padding: var(--pv-s-12) var(--pv-s-24) var(--pv-s-20); }
+  .pv-centered-brand { top: var(--pv-s-24); left: var(--pv-s-24); }
+}
+
+/* Two panes. The reading column keeps a reading width; the stage takes the
+   rest of the screen and stays put while the column scrolls past it. */
+@media (min-width: 1024px) {
+  .pv-profile { padding: var(--pv-s-20) var(--pv-s-32) var(--pv-s-32); }
+  .pv-profile-layout { grid-template-columns: minmax(var(--pv-profile-info-min), var(--pv-profile-info)) minmax(0, 1fr); align-items: start; gap: var(--pv-s-32); max-width: none; }
+
+  .pv-profile-stage {
+    top: var(--pv-s-20);
+    bottom: auto;
+    height: calc(100vh - var(--pv-s-40));
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border-top: 0;
+    background: transparent;
+  }
+
+  .pv-voice-idle { gap: var(--pv-s-16); padding: var(--pv-s-40); }
+  .pv-voice-intro,
+  .pv-voice-prompts { display: grid; }
+
+  /* Live: the slide takes the height and scrolls inside itself; the bar sits
+     under it. With nothing on screen yet the centred bar is the stage. */
+  .pv-voice-live { grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
+  .pv-voice-live[data-layout='centre'] { grid-template-rows: minmax(0, 1fr); }
+  .pv-voice-live > .pv-slide-stage { min-height: 0; overflow-y: auto; }
+}
+
+@media (min-width: 1440px) {
+  .pv-profile { padding: var(--pv-s-24) var(--pv-s-48) var(--pv-s-40); }
+  .pv-profile-layout { gap: var(--pv-s-48); }
+  .pv-profile-stage { top: var(--pv-s-24); height: calc(100vh - var(--pv-s-48)); }
+}
+
+@media (max-width: 639px) {
+  .pv-tl-row { grid-template-columns: minmax(0, 1fr); gap: var(--pv-s-2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-presence { transition-duration: 1ms; }
+}
