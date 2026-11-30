@@ -36,6 +36,16 @@ export interface ResendOtpPayload {
 
 export type ResendOtpResponse = MessageResponse;
 
+export interface ForgotPasswordPayload {
+  email: string;
+}
+
+export interface ResetPasswordPayload {
+  /** The `token` query parameter from the emailed reset link. */
+  token: string;
+  password: string;
+}
+
 export interface LoginWithOtpPayload {
   email: string;
   otp: string;
