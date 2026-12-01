@@ -6,11 +6,17 @@
  * profile multipart helper). Four copies meant four chances to drift.
  */
 
-/** Trailing slashes are stripped so `${API_URL}${path}` never produces `//`. */
 const RAW_BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000';
 
-export const API_BASE = RAW_BASE.replace(/\/+$/, '');
 export const API_PREFIX = '/api/v1';
+
+/**
+ * The API origin, with trailing slashes and a trailing `/api/v1` stripped.
+ * `VITE_API_BASE_URL` is meant to be the bare origin, but the production value
+ * on Vercel ended in `/api/v1`, so every request went to `/api/v1/api/v1/…`.
+ * Accepting both forms means the setting cannot double the prefix again.
+ */
+export const API_BASE = RAW_BASE.replace(/\/+$/, '').replace(/\/api\/v1$/, '');
 
 /** Every request in the app is built from this. */
 export const API_URL = `${API_BASE}${API_PREFIX}`;
