@@ -1036,3 +1036,15 @@ a.pv-chip:hover { border-color: var(--pv-border-accent); color: var(--pv-fg); }
 .pv-svg-sm { width: var(--pv-icon-sm); height: var(--pv-icon-sm); }
 .pv-svg-md { width: var(--pv-icon-md); height: var(--pv-icon-md); }
 .pv-svg-lg { width: var(--pv-icon-lg); height: var(--pv-icon-lg); }
+
+/* ── status page ─────────────────────────────────────────────────────────── */
+/* A full-screen dead end with one way out (StatusPage): not found, private,
+   failed to load. */
+.pv-centered { position: relative; display: grid; place-items: center; min-height: 100vh; padding: var(--pv-s-80) var(--pv-s-20); background: var(--pv-canvas); }
+.pv-centered-brand { position: absolute; top: var(--pv-s-16); left: var(--pv-s-16); }
+.pv-centered-copy { display: grid; justify-items: center; gap: var(--pv-s-8); max-width: var(--pv-measure-prose); text-align: center; }
+.pv-centered-actions { margin-top: var(--pv-s-16); }
+
+@media (min-width: 640px) {
+  .pv-centered-brand { top: var(--pv-s-24); left: var(--pv-s-24); }
+}
