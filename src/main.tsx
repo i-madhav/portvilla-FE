@@ -1,4 +1,5 @@
 import { StrictMode } from 'react';
+import { initErrorTracking } from '@app/lib/monitoring/sentry';
 import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
@@ -15,8 +16,12 @@ import {
   onSessionEndedElsewhere,
 } from '@app/lib/api';
 import { routes } from '@routes/index';
+import { RouteError } from '@routes/RouteError';
 import { ToastProvider } from '@app/providers/ToastContext';
 import { ToastContainer } from '@app/providers/ToastContainer';
+
+// First, so errors thrown while the app starts are reported too.
+initErrorTracking();
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -25,7 +30,8 @@ const queryClient = new QueryClient({
   },
 });
 
-const router = createBrowserRouter(routes);
+// One pathless root route carries the error boundary for every page.
+const router = createBrowserRouter([{ errorElement: <RouteError />, children: routes }]);
 
 // ─── API layer wiring ────────────────────────────────────────────────────────
 // The client cannot import the store (the store imports the client), so the
