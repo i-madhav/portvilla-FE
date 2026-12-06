@@ -16,7 +16,7 @@
   box-shadow: var(--pv-shadow-card);
 }
 
-.pv-panel-pad { padding: var(--pv-s-20); }
+.pv-panel-pad { padding: var(--pv-pad-card); }
 
 .pv-panel-interactive {
   transition:
@@ -127,6 +127,9 @@
 [data-ground='ink'] .pv-wordmark { color: var(--pv-fg-on-ink); }
 
 /* ── buttons ─────────────────────────────────────────────────────────────── */
+/* Four tiers (design.md §Buttons). Height, padding and corner come from role
+   tokens, so the same button is a 36px pill in the expressive density and a
+   32px, 6px-cornered control in the app. */
 
 .pv-btn {
   display: inline-flex;
@@ -134,9 +137,9 @@
   justify-content: center;
   gap: var(--pv-s-8);
   min-height: var(--pv-control-md);
-  padding: var(--pv-s-8) var(--pv-s-16);
+  padding: 0 var(--pv-pad-control);
   border: var(--pv-hairline) solid var(--pv-border-strong);
-  border-radius: var(--pv-r-pill);
+  border-radius: var(--pv-r-control);
   background: var(--pv-surface-raised);
   color: var(--pv-fg);
   font-size: var(--pv-text-xs);
@@ -147,36 +150,50 @@
   transition:
     background var(--pv-t-micro) var(--pv-ease-hover),
     border-color var(--pv-t-micro) var(--pv-ease-hover),
+    color var(--pv-t-micro) var(--pv-ease-hover),
     transform var(--pv-t-micro) var(--pv-ease-hover),
     opacity var(--pv-t-micro) var(--pv-ease-hover);
 }
 
-.pv-btn[data-size='lg'] { min-height: var(--pv-control-lg); padding: var(--pv-s-12) var(--pv-s-24); font-size: var(--pv-text-md); }
+.pv-btn[data-size='sm'] { min-height: var(--pv-control-sm); padding: 0 var(--pv-s-12); }
+.pv-btn[data-size='lg'] { min-height: var(--pv-control-lg); padding: 0 var(--pv-pad-control-lg); font-size: var(--pv-text-ui); }
 .pv-btn-full { width: 100%; }
 
 .pv-btn:hover { border-color: var(--pv-border-accent); }
 .pv-btn:active { transform: translate3d(0, var(--pv-hairline), 0); }
 .pv-btn:disabled { cursor: not-allowed; opacity: var(--pv-opacity-disabled); pointer-events: none; }
 
+/* primary — ink; the one commit of a view */
 .pv-btn[data-variant='primary'] { border-color: transparent; background: var(--pv-surface-ink); color: var(--pv-fg-inverse); }
 .pv-btn[data-variant='primary']:hover { background: var(--pv-ink-90); }
 
-.pv-btn[data-variant='ghost'] { border-color: transparent; background: transparent; color: var(--pv-fg-3); }
-.pv-btn[data-variant='ghost']:hover { background: var(--pv-fill-hover); color: var(--pv-fg); }
+/* action — violet; starts AI or voice work, always with its icon */
+.pv-btn[data-variant='action'] { border-color: transparent; background: var(--pv-accent); color: var(--pv-fg-on-accent); }
+.pv-btn[data-variant='action']:hover { background: var(--pv-accent-hover); }
 
-.pv-btn[data-variant='danger'] { border-color: var(--pv-fg); color: var(--pv-fg); }
-.pv-btn[data-variant='danger']:hover { background: var(--pv-surface-ink); color: var(--pv-fg-inverse); }
+/* tertiary — text; dismiss, cancel, inline */
+.pv-btn[data-variant='tertiary'] { border-color: transparent; background: transparent; color: var(--pv-fg-3); }
+.pv-btn[data-variant='tertiary']:hover { background: var(--pv-fill-hover); color: var(--pv-fg); }
 
-/* On the ink ground the default button becomes a translucent paper fill. */
-[data-ground='ink'] .pv-btn[data-variant='default'] {
+/* danger — a modifier on secondary or tertiary: ink outline, inverts on hover */
+.pv-btn[data-danger='true'] { color: var(--pv-fg); }
+.pv-btn[data-variant='secondary'][data-danger='true'] { border-color: var(--pv-fg); }
+.pv-btn[data-danger='true']:hover { border-color: var(--pv-fg); background: var(--pv-surface-ink); color: var(--pv-fg-inverse); }
+
+/* On the ink ground: primary turns paper, secondary a translucent paper fill,
+   action keeps its violet (white on violet holds 7:1 on either ground). */
+[data-ground='ink'] .pv-btn[data-variant='primary'] { background: var(--pv-fg-on-ink); color: var(--pv-surface-ink); }
+[data-ground='ink'] .pv-btn[data-variant='primary']:hover { background: var(--pv-fg-on-ink-2); }
+[data-ground='ink'] .pv-btn[data-variant='secondary'] {
   border-color: var(--pv-border-on-ink);
   background: var(--pv-fill-on-ink);
   color: var(--pv-fg-on-ink);
 }
 
-[data-ground='ink'] .pv-btn[data-variant='default']:hover { border-color: var(--pv-fg-on-ink-2); background: var(--pv-fill-on-ink-strong); }
-[data-ground='ink'] .pv-btn[data-variant='ghost'] { color: var(--pv-fg-on-ink-3); }
-[data-ground='ink'] .pv-btn[data-variant='ghost']:hover { background: var(--pv-fill-on-ink); color: var(--pv-fg-on-ink); }
+[data-ground='ink'] .pv-btn[data-variant='secondary']:hover { border-color: var(--pv-fg-on-ink-2); background: var(--pv-fill-on-ink-strong); }
+[data-ground='ink'] .pv-btn[data-variant='tertiary'] { color: var(--pv-fg-on-ink-3); }
+[data-ground='ink'] .pv-btn[data-variant='tertiary']:hover { background: var(--pv-fill-on-ink); color: var(--pv-fg-on-ink); }
+[data-ground='ink'] .pv-btn[data-danger='true']:hover { border-color: var(--pv-fg-on-ink); background: var(--pv-fg-on-ink); color: var(--pv-surface-ink); }
 
 .pv-btn-spin { animation: pv-spin var(--pv-t-spin) linear infinite; }
 
@@ -579,7 +596,7 @@ textarea.pv-field { resize: vertical; min-height: calc(var(--pv-control-lg) * 2)
   min-height: var(--pv-chip);
   padding: var(--pv-s-4) var(--pv-s-12) var(--pv-s-4) var(--pv-s-8);
   border: var(--pv-hairline) solid var(--pv-border);
-  border-radius: var(--pv-r-pill);
+  border-radius: var(--pv-r-tag);
   background: var(--pv-surface-sunken);
   color: var(--pv-fg-2);
   font-family: var(--pv-font-mono);
@@ -601,6 +618,39 @@ textarea.pv-field { resize: vertical; min-height: calc(var(--pv-control-lg) * 2)
 /* `ChipAnchor`: the same chip, navigable. */
 a.pv-chip { text-decoration: none; transition: border-color var(--pv-t-micro) var(--pv-ease-hover), color var(--pv-t-micro) var(--pv-ease-hover); }
 a.pv-chip:hover { border-color: var(--pv-border-accent); color: var(--pv-fg); }
+
+/* Tag: a status on a row or a header — never a value, never removable (that
+   is `Chip`). 20px, the tag corner (pill expressive, 4px in the app). Teal and
+   moss fail as 12px text, so information and success show as a dot. */
+.pv-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--pv-s-4);
+  height: var(--pv-tag);
+  padding: 0 var(--pv-s-8);
+  border-radius: var(--pv-r-tag);
+  background: var(--pv-neutral-tint);
+  color: var(--pv-fg-2);
+  font-family: var(--pv-font-ui);
+  font-size: var(--pv-text-2xs);
+  font-weight: var(--pv-weight-medium);
+  line-height: var(--pv-lh-none);
+  white-space: nowrap;
+}
+
+.pv-tag[data-tone='accent'] { background: var(--pv-accent-tint); color: var(--pv-link); }
+.pv-tag[data-tone='info'] { background: var(--pv-info-tint); color: var(--pv-fg); }
+.pv-tag[data-tone='success'] { background: var(--pv-success-tint); color: var(--pv-fg); }
+.pv-tag[data-tone='live'] { background: var(--pv-live); color: var(--pv-fg); }
+
+.pv-tag-dot { flex: none; width: var(--pv-s-8); height: var(--pv-s-8); border-radius: var(--pv-r-pill); background: currentColor; }
+.pv-tag[data-tone='info'] .pv-tag-dot { background: var(--pv-info); }
+.pv-tag[data-tone='success'] .pv-tag-dot { background: var(--pv-success); }
+.pv-tag[data-tone='live'] .pv-tag-dot { background: var(--pv-fg); }
+
+[data-ground='ink'] .pv-tag[data-tone='neutral'] { background: var(--pv-fill-on-ink); color: var(--pv-fg-on-ink-2); }
+[data-ground='ink'] .pv-tag[data-tone='accent'] { background: var(--pv-violet-soft-16); color: var(--pv-accent-on-ink); }
 
 /* A remove control inside a chip keeps the 32px target without growing the chip. */
 .pv-chip .pv-icon-btn { margin: calc(var(--pv-s-8) * -1) calc(var(--pv-s-8) * -1) calc(var(--pv-s-8) * -1) 0; }
@@ -664,17 +714,25 @@ a.pv-chip:hover { border-color: var(--pv-border-accent); color: var(--pv-fg); }
 .pv-ring { flex: none; width: var(--pv-ring); height: var(--pv-ring); }
 
 /* ── table ───────────────────────────────────────────────────────────────── */
+/* One stylesheet on a plain <table>; no table component (ui-v2 plan, cuts).
+   36px header, 40px rows, numbers right-aligned in tabular mono, a hover
+   tint, and a selected row marked by a 2px violet edge on its first cell. */
 
 .pv-table-scroll { overflow-x: auto; }
 .pv-table { width: 100%; min-width: var(--pv-table-min); border-collapse: collapse; text-align: left; }
 
 .pv-table th,
-.pv-table td { padding: var(--pv-s-12) var(--pv-s-16); border-bottom: var(--pv-hairline) solid var(--pv-border); vertical-align: middle; }
-.pv-table th[scope='row'] { font-weight: var(--pv-weight-regular); }
+.pv-table td { height: var(--pv-table-row); padding: 0 var(--pv-s-12); border-bottom: var(--pv-hairline) solid var(--pv-border); vertical-align: middle; }
+.pv-table th:first-child,
+.pv-table td:first-child { padding-left: var(--pv-s-16); }
+.pv-table th:last-child,
+.pv-table td:last-child { padding-right: var(--pv-s-16); }
+.pv-table th[scope='row'] { color: var(--pv-fg); font-weight: var(--pv-weight-medium); }
 .pv-table td { color: var(--pv-fg-2); font-size: var(--pv-text-xs); }
 
 .pv-table thead th {
-  padding-top: var(--pv-s-16);
+  height: var(--pv-table-head);
+  background: var(--pv-surface-sunken);
   color: var(--pv-fg-3);
   font-family: var(--pv-font-mono);
   font-size: var(--pv-text-2xs);
@@ -684,9 +742,14 @@ a.pv-chip:hover { border-color: var(--pv-border-accent); color: var(--pv-fg); }
   white-space: nowrap;
 }
 
+/* A numeric column: put `pv-num` on its <th> and every <td>. */
+.pv-table .pv-num { font-family: var(--pv-font-mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.pv-table thead .pv-num { font-family: var(--pv-font-mono); }
+
 .pv-table tbody tr { transition: background var(--pv-t-micro) var(--pv-ease-hover); }
 .pv-table tbody tr:hover { background: var(--pv-surface-sunken); }
 .pv-table tbody tr[data-selected='true'] { background: var(--pv-accent-tint); }
+.pv-table tbody tr[data-selected='true'] > :first-child { box-shadow: inset var(--pv-rule) 0 0 var(--pv-accent); }
 .pv-table tbody tr:last-child td,
 .pv-table tbody tr:last-child th { border-bottom: 0; }
 .pv-table-select-col { width: var(--pv-s-48); }

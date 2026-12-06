@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import {
-  Icon, Button, InputField, Chip, EmptyState, IconButton, MetricRow, Modal, Panel, SectionHead,
+  Icon, Button, InputField, Tag, EmptyState, IconButton, MetricRow, Modal, Panel, SectionHead,
   Segmented, Skeleton, type MetricSpec, type SegmentOption,
 } from '@shared-components/ui';
 import { useToast } from '@app/providers/toast';
@@ -195,8 +195,8 @@ export function AccessView() {
 
                   <div className="dx-key-meta">
                     {key.lastUsedAt === null
-                      ? <Chip icon="minus" tone="muted">Never used</Chip>
-                      : <Chip icon="check">Used {formatDate(key.lastUsedAt)}</Chip>}
+                      ? <Tag>Never used</Tag>
+                      : <Tag tone="success">Used {formatDate(key.lastUsedAt)}</Tag>}
                     <span className="pv-small pv-tabular">{formatCompact(key.requests30d)} req / 30d</span>
                   </div>
 
@@ -225,7 +225,7 @@ export function AccessView() {
         title="New API key"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setCreating(false)}>Cancel</Button>
+            <Button variant="tertiary" onClick={() => setCreating(false)}>Cancel</Button>
             <Button variant="primary" icon="key" disabled={draftLabel.trim() === ''} onClick={createKey}>
               Create key
             </Button>
@@ -263,8 +263,8 @@ export function AccessView() {
         title={`Revoke “${revoking?.label ?? ''}”?`}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setRevoking(null)}>Keep it</Button>
-            <Button variant="danger" icon="trash" onClick={revoke}>Revoke key</Button>
+            <Button variant="tertiary" onClick={() => setRevoking(null)}>Keep it</Button>
+            <Button danger icon="trash" onClick={revoke}>Revoke key</Button>
           </>
         }
       >

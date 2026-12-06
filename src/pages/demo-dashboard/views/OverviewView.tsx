@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { Starburst } from '@pages/dashboard/components/Starburst';
 import {
-  Icon, Button, Chip, DetailItem, EmptyState, MetricRow, Panel, ProgressRing,
+  Icon, Button, Chip, DetailItem, Tag, EmptyState, MetricRow, Panel, ProgressRing,
   SectionHead, Skeleton, SpectrumFrame, type MetricSpec,
 } from '@shared-components/ui';
 import { useMockResource } from '../hooks/useMockResource';
@@ -193,9 +193,9 @@ function AgentCard({ agent, expanded, onToggle }: {
       <div className="pv-agent-head">
         <span className="pv-agent-mark" aria-hidden="true">{agent.glyph}</span>
         <h3 className="pv-agent-name pv-truncate" title={agent.name}>{agent.name}</h3>
-        <Chip icon={agent.status === 'live' ? 'mic' : 'file'} tone={agent.status === 'live' ? 'live' : 'muted'}>
+        <Tag tone={agent.status === 'live' ? 'live' : 'neutral'}>
           {agent.status === 'live' ? 'Live' : agent.status === 'draft' ? 'Draft' : 'Paused'}
-        </Chip>
+        </Tag>
       </div>
 
       <Panel padded={false} interactive>

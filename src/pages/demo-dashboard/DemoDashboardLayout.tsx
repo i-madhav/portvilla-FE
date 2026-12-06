@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useSearchParams } from 'react-router-dom';
 
 import '@pages/dashboard/dashboard.css';
 import './demo.css';
@@ -34,10 +34,16 @@ export function DemoDashboardLayout() {
     { to: 'conversations', label: 'Conversations', description: 'Sessions & gaps', icon: 'messages', count: summary.data?.openGaps },
     { to: 'knowledge', label: 'Knowledge', description: 'What the agent knows', icon: 'library', count: summary.data?.unindexed },
     { to: 'access', label: 'Access', description: 'Keys & visibility', icon: 'key' },
+    { to: 'specimen', label: 'System', description: 'Buttons, tags, table', icon: 'layers' },
   ], [summary.data]);
 
+  // UI v2: the demo previews the app density; `?density=expressive` shows the
+  // old scale for comparison (the specimen view has the switch).
+  const [params] = useSearchParams();
+  const density = params.get('density') === 'expressive' ? undefined : 'app';
+
   return (
-    <div className="pv-root">
+    <div className="pv-root" data-density={density}>
       <SandField />
       <div className="pv-shell">
         <div className="pv-frame" data-expanded={expanded ? 'true' : 'false'}>

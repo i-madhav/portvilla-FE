@@ -51,7 +51,7 @@ export function ImageField({ label, kind, value, onChange, optional, shape = 'sq
               <Button icon="upload" loading={uploading} onClick={() => inputRef.current?.click()}>
                 {uploading ? 'Uploading…' : value ? 'Replace' : 'Upload'}
               </Button>
-              {value && !uploading ? <Button variant="ghost" icon="trash" onClick={() => onChange(null)}>Remove</Button> : null}
+              {value && !uploading ? <Button variant="tertiary" icon="trash" onClick={() => onChange(null)}>Remove</Button> : null}
             </div>
             {uploading ? <Meter value={state.progress} label={`Uploading ${label.toLowerCase()}`} /> : null}
           </div>

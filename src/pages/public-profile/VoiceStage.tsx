@@ -48,7 +48,7 @@ export function VoiceStage({ voice, agentName, ownerName, prompts }: VoiceStageP
             {agentName} answers out loud from what {ownerName} has saved, and puts the matching slide here while it speaks.
           </p>
         </div>
-        <Button variant="primary" size="lg" icon="mic" onClick={start}>Talk to {agentName}</Button>
+        <Button variant="action" size="lg" icon="mic" onClick={start}>Talk to {agentName}</Button>
         <p className="pv-small" role={status === 'error' ? 'alert' : undefined}>
           {status === 'error'
             ? 'Couldn’t start the conversation. Try again in a moment.'

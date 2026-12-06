@@ -132,11 +132,11 @@ export function ResumeStep({ onSuggestions, onSkip, onFinishNow }: ResumeStepPro
 
       <div className="pv-step-actions">
         <div className="pv-step-actions-row">
-          <Button size="lg" variant={outcome === 'stored-only' ? 'primary' : 'default'} onClick={onSkip} disabled={busy}>
+          <Button size="lg" variant={outcome === 'stored-only' ? 'primary' : 'secondary'} onClick={onSkip} disabled={busy}>
             {outcome === 'stored-only' ? 'Continue' : 'I’ll type it myself'}
           </Button>
         </div>
-        <Button variant="ghost" onClick={onFinishNow} disabled={busy}>Finish setup — I’ll add the rest later</Button>
+        <Button variant="tertiary" onClick={onFinishNow} disabled={busy}>Finish setup — I’ll add the rest later</Button>
       </div>
     </div>
   );

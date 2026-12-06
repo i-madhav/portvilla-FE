@@ -149,6 +149,8 @@
   --pv-accent-border: var(--pv-violet-28);
   --pv-accent-glow: var(--pv-violet-85);
   --pv-link: var(--pv-c-violet-deep);       /* links and schema keys on white */
+  --pv-accent-hover: var(--pv-c-violet-deep);
+  --pv-fg-on-accent: var(--pv-c-white);     /* the action button's label */
 
   /* status — citron is the only "live"/"needs you" colour, and the only place
      a second hue is spent */
@@ -156,6 +158,15 @@
   --pv-live-tint: var(--pv-citron-14);
   --pv-live-halo: var(--pv-citron-10);
   --pv-live-halo-wide: var(--pv-citron-05);
+
+  /* two more status hues for tags (UI v2): teal for information, moss for
+     success. Both fail as 12px text on white, so a tag carries them as a dot
+     on a tint and keeps its words in ink. */
+  --pv-info: var(--pv-c-teal);
+  --pv-info-tint: var(--pv-teal-12);
+  --pv-success: var(--pv-c-moss);
+  --pv-success-tint: var(--pv-moss-12);
+  --pv-neutral-tint: var(--pv-ink-05);
 
   /* the animated ground's four fields */
   --pv-field-violet: var(--pv-violet-50);
@@ -195,9 +206,14 @@
   --pv-marker-tail: var(--pv-paper-06);
 
   /* ══ 4 · TYPOGRAPHY ════════════════════════════════════════════════════ */
-  /* Two families, both already loaded by the app's own `@import`. */
+  /* Three families, all loaded by the app's own `@import` (src/index.css). */
   --pv-font-sans: 'Bricolage Grotesque', system-ui, sans-serif;
   --pv-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --pv-font-inter: 'Inter', system-ui, sans-serif;
+  /* Roles. Headings always speak in the brand face; running UI text follows
+     the density (Bricolage expressive, Inter in the app — see below). */
+  --pv-font-heading: var(--pv-font-sans);
+  --pv-font-ui: var(--pv-font-sans);
 
   /* Seven steps, ~1.2 ratio. Every piece of text on the screen maps to one of
      these; there are no ad-hoc sizes. 12px is the floor and is reserved for
@@ -215,6 +231,16 @@
 
   /* The public/marketing register. Not used inside the application shell. */
   --pv-text-hero: clamp(34px, 4.4vw, 58px);
+
+  /* Type ROLES. Components read these, not the steps above, wherever the
+     size should follow the density. Expressive values here; the app values
+     are in the `[data-density='app']` block at the end of this file. */
+  --pv-text-ui: var(--pv-text-md);          /* running text, table cells   */
+  --pv-text-meta: var(--pv-text-xs);        /* secondary lines, help text  */
+  --pv-text-lede: var(--pv-text-lg);        /* the line under a page title */
+  --pv-title-page: var(--pv-text-display);  /* one per view                */
+  --pv-title-section: var(--pv-text-xl);    /* a card or section heading   */
+  --pv-track-title: var(--pv-track-display);
 
   /* Four weights. Hierarchy is carried by weight before size. */
   --pv-weight-regular: 400;
@@ -268,6 +294,10 @@
   --pv-r-pill: 999px;
   --pv-r-mark-ring: 10px;   /* --pv-r-sm + the ring's 2px offset */
   --pv-r-spectrum: 21px;    /* --pv-r-card + the spectrum's 1px hairline */
+  /* Roles for what used to hard-wire the pill: a button-like control and a
+     tag. Pill in the expressive density, small in the app. */
+  --pv-r-control: var(--pv-r-pill);
+  --pv-r-tag: var(--pv-r-pill);
 
   /* ══ 7 · ELEVATION ═════════════════════════════════════════════════════ */
   /* On paper, depth is the app's hue-tinted shadows. On black they are
@@ -308,6 +338,12 @@
   --pv-control-sm: 32px;
   --pv-control-md: 36px;
   --pv-control-lg: 44px;
+  --pv-pad-control: var(--pv-s-16);    /* a button's inline padding, md */
+  --pv-pad-control-lg: var(--pv-s-24); /* …and lg */
+  --pv-pad-card: var(--pv-s-20);       /* a panel's padding */
+  --pv-tag: 20px;           /* a tag's height */
+  --pv-table-head: 36px;    /* `.pv-table` header row */
+  --pv-table-row: 40px;     /* `.pv-table` body row */
   --pv-chip: 28px;          /* nav icon tiles, the brand mark */
   --pv-chip-lg: 36px;       /* source and gap icons */
   --pv-avatar: 48px;        /* empty/error state icons */
@@ -390,4 +426,48 @@
 
 @media (max-width: 639px) {
   :root { --pv-inset: var(--pv-s-8); --pv-gap: var(--pv-s-8); }
+}
+
+/* ══ APP DENSITY ═══════════════════════════════════════════════════════════ */
+/* UI v2 (docs/plan/ui-v2, decision 1). The owner's screens are a tool used
+   every day, so under `data-density="app"` the roles take a denser scale:
+   13px Inter text, 20px page titles, 28/32/36px controls with 6px corners,
+   8px flat cards on hairlines. Nothing else changes — components read the
+   same role names in both densities. The visitor page, auth and onboarding
+   never carry the attribute and keep the expressive values above. */
+[data-density='app'] {
+  --pv-font-ui: var(--pv-font-inter);
+
+  --pv-text-ui: 13px;
+  --pv-text-meta: 12px;
+  --pv-text-lede: 13px;
+  --pv-title-page: 20px;
+  --pv-title-section: 16px;
+  --pv-track-title: var(--pv-track-snug);
+
+  --pv-control-sm: 28px;
+  --pv-control-md: 32px;
+  --pv-control-lg: 36px;
+  --pv-pad-control: var(--pv-s-12);
+  --pv-pad-control-lg: var(--pv-s-16);
+  --pv-pad-card: var(--pv-s-16);
+
+  --pv-r-control: 6px;
+  --pv-r-tag: var(--pv-r-xs);
+  --pv-r-tile: 6px;
+  --pv-r-field: 6px;
+  --pv-r-card: var(--pv-r-sm);
+  --pv-r-stage: var(--pv-r-sm);
+  --pv-r-spectrum: 9px;     /* --pv-r-card + 1px */
+
+  /* flat white on paper: hairlines carry the structure, not shadows */
+  --pv-surface: var(--pv-c-white);
+  --pv-field: var(--pv-c-white);
+  --pv-shadow-card: none;
+}
+
+/* Fields drop to the UI size only with a fine pointer: on touch screens
+   anything under 16px makes iOS zoom on focus. */
+@media (pointer: fine) {
+  [data-density='app'] { --pv-text-field: 13px; }
 }
