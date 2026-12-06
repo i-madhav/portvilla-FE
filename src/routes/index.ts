@@ -43,6 +43,8 @@ export const ROUTES = {
   DASHBOARD: '/dashboard',
   OVERVIEW: '/dashboard/overview',
   KNOWLEDGE: '/dashboard/knowledge',
+  AGENT: '/dashboard/agent',
+  /** Old address of the agent page; redirects to `AGENT` so bookmarks keep working. */
   CONFIGURATION: '/dashboard/configuration',
 } as const;
 

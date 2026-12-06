@@ -68,20 +68,14 @@
   --pv-paper-62: rgb(var(--pv-c-paper-rgb) / 0.62);
   --pv-paper-18: rgb(var(--pv-c-paper-rgb) / 0.18);
   --pv-paper-16: rgb(var(--pv-c-paper-rgb) / 0.16);
-  --pv-paper-14: rgb(var(--pv-c-paper-rgb) / 0.14);
   --pv-paper-10: rgb(var(--pv-c-paper-rgb) / 0.1);
-  --pv-paper-06: rgb(var(--pv-c-paper-rgb) / 0.06);
-  --pv-paper-04: rgb(var(--pv-c-paper-rgb) / 0.04);
 
   --pv-white-84: rgb(var(--pv-c-white-rgb) / 0.84);
   --pv-white-76: rgb(var(--pv-c-white-rgb) / 0.76);
 
-  --pv-violet-85: rgb(var(--pv-c-violet-rgb) / 0.85);
-  --pv-violet-62: rgb(var(--pv-c-violet-rgb) / 0.62);
   --pv-violet-50: rgb(var(--pv-c-violet-rgb) / 0.5);
   --pv-violet-45: rgb(var(--pv-c-violet-rgb) / 0.45);
   --pv-violet-28: rgb(var(--pv-c-violet-rgb) / 0.28);
-  --pv-violet-22: rgb(var(--pv-c-violet-rgb) / 0.22);
   --pv-violet-18: rgb(var(--pv-c-violet-rgb) / 0.18);
   --pv-violet-16: rgb(var(--pv-c-violet-rgb) / 0.16);
   --pv-violet-10: rgb(var(--pv-c-violet-rgb) / 0.1);
@@ -91,17 +85,11 @@
 
   --pv-citron-14: rgb(var(--pv-c-citron-rgb) / 0.14);
   --pv-citron-10: rgb(var(--pv-c-citron-rgb) / 0.1);
-  --pv-citron-05: rgb(var(--pv-c-citron-rgb) / 0.05);
 
-  --pv-teal-22: rgb(var(--pv-c-teal-rgb) / 0.22);
   --pv-teal-12: rgb(var(--pv-c-teal-rgb) / 0.12);
   --pv-moss-12: rgb(var(--pv-c-moss-rgb) / 0.12);
 
-  --pv-black-94: rgb(var(--pv-c-black-rgb) / 0.94);
-  --pv-black-82: rgb(var(--pv-c-black-rgb) / 0.82);
-  --pv-black-72: rgb(var(--pv-c-black-rgb) / 0.72);
   --pv-black-50: rgb(var(--pv-c-black-rgb) / 0.5);
-  --pv-black-28: rgb(var(--pv-c-black-rgb) / 0.28);
 
   /* ══ 3 · SEMANTIC ROLES ════════════════════════════════════════════════ */
   /* The demo has two grounds. Anything on the card uses the `on-paper` set;
@@ -136,18 +124,14 @@
   --pv-fg-on-ink-2: var(--pv-paper-82);
   --pv-fg-on-ink-3: var(--pv-paper-62);
   --pv-border-on-ink: var(--pv-paper-18);
-  --pv-border-on-ink-soft: var(--pv-paper-16);
   --pv-fill-on-ink: var(--pv-paper-10);
   --pv-fill-on-ink-strong: var(--pv-paper-16);
-  --pv-fill-on-ink-subtle: var(--pv-paper-04);
-  --pv-highlight-on-ink: var(--pv-paper-10);   /* 1px top edge on raised chips */
 
   /* accent — violet is the action colour on paper, its soft step on ink */
   --pv-accent: var(--pv-c-violet);
   --pv-accent-on-ink: var(--pv-c-violet-soft);
   --pv-accent-tint: var(--pv-violet-10);
   --pv-accent-border: var(--pv-violet-28);
-  --pv-accent-glow: var(--pv-violet-85);
   --pv-link: var(--pv-c-violet-deep);       /* links and schema keys on white */
   --pv-accent-hover: var(--pv-c-violet-deep);
   --pv-fg-on-accent: var(--pv-c-white);     /* the action button's label */
@@ -157,7 +141,6 @@
   --pv-live: var(--pv-c-citron);
   --pv-live-tint: var(--pv-citron-14);
   --pv-live-halo: var(--pv-citron-10);
-  --pv-live-halo-wide: var(--pv-citron-05);
 
   /* two more status hues for tags (UI v2): teal for information, moss for
      success. Both fail as 12px text on white, so a tag carries them as a dot
@@ -168,15 +151,10 @@
   --pv-success-tint: var(--pv-moss-12);
   --pv-neutral-tint: var(--pv-ink-05);
 
-  /* the animated ground's four fields */
+  /* the split shell's drifting fields (auth, onboarding) */
   --pv-field-violet: var(--pv-violet-50);
   --pv-field-violet-deep: var(--pv-violet-deep-44);
-  --pv-field-teal: var(--pv-teal-22);
-  --pv-field-citron: var(--pv-citron-10);
-  --pv-scrim-near: var(--pv-black-94);
-  --pv-scrim-mid: var(--pv-black-82);
-  --pv-scrim-far: var(--pv-black-72);
-  --pv-scrim-edge: var(--pv-black-28);
+
   --pv-scrim-dialog: var(--pv-black-50);
 
   /* the slide stage — generated art on paper, never above 16% alpha, so the
@@ -199,11 +177,6 @@
   --pv-avatar-tint-a: var(--pv-violet-10);
   --pv-avatar-tint-b: var(--pv-violet-soft-16);
   --pv-avatar-tint-c: var(--pv-violet-16);
-
-  /* the active nav marker's gradient */
-  --pv-marker-from: var(--pv-violet-62);
-  --pv-marker-to: var(--pv-violet-22);
-  --pv-marker-tail: var(--pv-paper-06);
 
   /* ══ 4 · TYPOGRAPHY ════════════════════════════════════════════════════ */
   /* Three families, all loaded by the app's own `@import` (src/index.css). */
@@ -306,8 +279,6 @@
   --pv-shadow-card: 0 10px 28px var(--pv-ink-045);
   --pv-shadow-lift: 0 14px 40px var(--pv-ink-05);
   --pv-shadow-stage: 0 26px 70px var(--pv-ink-08);
-  --pv-halo: 0 0 0 1px var(--pv-paper-06), 0 40px 120px -20px var(--pv-violet-45);
-  --pv-marker-glow: 0 10px 26px -10px var(--pv-accent-glow);
 
   /* ══ 8 · MOTION ════════════════════════════════════════════════════════ */
   --pv-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
@@ -325,13 +296,11 @@
   --pv-t-shimmer: 1400ms;
   --pv-t-pulse: 2400ms;
 
-  /* the ground's periods — near-coprime so the composite does not visibly
+  /* the drifting fields' periods (split shell, slide ground) — near-coprime so the composite does not visibly
      repeat, and long enough that nothing reads as looping */
   --pv-t-orbit-a: 68s;
   --pv-t-orbit-b: 53s;
   --pv-t-orbit-c: 89s;
-  --pv-t-crawl-a: 66s;
-  --pv-t-crawl-b: 104s;
 
   /* ══ 9 · SIZE & LAYOUT ═════════════════════════════════════════════════ */
   /* Control heights. 44px is the touch minimum, 32px the pointer minimum. */
@@ -360,18 +329,16 @@
   --pv-opacity-disabled: 0.45;
   --pv-opacity-hint: 0.5;
   --pv-opacity-ring: 0.85;
-  --pv-opacity-grain: 0.34;
-  --pv-opacity-grain-slow: 0.22;
   --pv-opacity-art: 0.4;
   --pv-opacity-dim: 0.42;   /* what the agent is not pointing at, while it points (plan §15) */
 
   --pv-hairline: 1px;
   --pv-rule: 2px;           /* the active tab underline, focus ring width */
 
-  --pv-rail: 252px;
-  --pv-rail-collapsed: 68px;
+  --pv-sidebar: 220px;       /* the owner's ink sidebar (UI v2) */
+  --pv-sidebar-drawer: 280px;/* the same sidebar as a drawer under 1024px */
+  --pv-topbar: 56px;
   --pv-inset: 20px;         /* shell padding and overlay insets, one measure */
-  --pv-gap: 20px;           /* rail to card */
   --pv-view: 1180px;
   --pv-view-wide: 1600px;   /* ≥1440px: the dashboard view grows with the screen instead of floating in it */
   --pv-art: 420px;          /* the starburst's drawing surface */
@@ -417,15 +384,11 @@
 /* The shell's insets and reading width change with the viewport; nothing
    else does. Set here so overlays portalled to <body> see the same values. */
 @media (min-width: 1440px) {
-  :root { --pv-inset: var(--pv-s-24); --pv-gap: var(--pv-s-24); --pv-view: var(--pv-view-wide); }
-}
-
-@media (max-width: 1023px) {
-  :root { --pv-gap: var(--pv-s-12); }
+  :root { --pv-inset: var(--pv-s-24); --pv-view: var(--pv-view-wide); }
 }
 
 @media (max-width: 639px) {
-  :root { --pv-inset: var(--pv-s-8); --pv-gap: var(--pv-s-8); }
+  :root { --pv-inset: var(--pv-s-8); }
 }
 
 /* ══ APP DENSITY ═══════════════════════════════════════════════════════════ */
@@ -470,4 +433,10 @@
    anything under 16px makes iOS zoom on focus. */
 @media (pointer: fine) {
   [data-density='app'] { --pv-text-field: 13px; }
+}
+
+/* Touch keeps its targets (design.md §10.4): the dense heights are for a
+   mouse. The type and corners stay dense. */
+@media (pointer: coarse) {
+  [data-density='app'] { --pv-control-sm: 44px; --pv-control-md: 44px; --pv-control-lg: 44px; }
 }

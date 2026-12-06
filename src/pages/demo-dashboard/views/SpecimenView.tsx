@@ -1,15 +1,7 @@
-import { useSearchParams } from 'react-router-dom';
-
 import {
-  Button, Panel, SectionHead, Segmented, Tag, type ButtonSize, type SegmentOption, type TagTone,
+  Button, Panel, SectionHead, Tag, type ButtonSize, type TagTone,
 } from '@shared-components/ui';
 
-type Density = 'app' | 'expressive';
-
-const DENSITIES: readonly SegmentOption<Density>[] = [
-  { value: 'app', label: 'App' },
-  { value: 'expressive', label: 'Expressive' },
-];
 const SIZES: readonly ButtonSize[] = ['sm', 'md', 'lg'];
 const TONES: readonly TagTone[] = ['neutral', 'accent', 'info', 'success', 'live'];
 
@@ -20,27 +12,17 @@ const ROWS = [
 ] as const;
 
 /**
- * UI v2 Phase 0 specimen: the four button tiers, tags and the table, in the
- * density the layout is set to (`?density=expressive` shows the old scale).
- * Goes with the rest of the demo when it is deleted.
+ * UI v2 Phase 0 specimen: the four button tiers, tags and the table at the
+ * app density. Goes with the rest of the demo when it is deleted.
  */
 export function SpecimenView() {
-  const [params, setParams] = useSearchParams();
-  const density: Density = params.get('density') === 'expressive' ? 'expressive' : 'app';
-
   return (
     <div className="pv-view pv-stack">
       <header className="dx-spec-head">
         <div className="pv-stack-tight">
           <h1 className="pv-display">Buttons, tags and tables</h1>
-          <p className="pv-lede">Every control reads role tokens; switching density changes the scale and nothing else.</p>
+          <p className="pv-lede">Every control reads role tokens, so the visitor page gets the same parts at its own scale.</p>
         </div>
-        <Segmented
-          label="Density"
-          options={DENSITIES}
-          value={density}
-          onChange={(next) => setParams(next === 'app' ? {} : { density: next }, { replace: true })}
-        />
       </header>
 
       <Panel as="section" aria-labelledby="spec-buttons">

@@ -156,7 +156,7 @@ The product has exactly two grounds, and a component picks one and does not mix.
 
 |  | **Paper ground** | **Ink ground** |
 | --- | --- | --- |
-| Where | Every product route: the dashboard's stage card, onboarding, auth, the public profile | The dashboard shell around the stage (ground and rail), the setup card, the display-preview stage, toasts |
+| Where | Every product route: the dashboard's content, onboarding, auth, the public profile | The dashboard's sidebar, the setup card, the display-preview stage, toasts |
 | Base | `paper` `#F6F5F1` | `ink` `#14131A`, or pure black where a design calls for it |
 | Text | `ink` → `ink/70` → `ink/60` | `paper` → `paper/82` → `paper/62` |
 | Accent | `violet` | `violet-soft` |
@@ -429,7 +429,7 @@ in the interface exceeds 420ms.
 ### 8.2 Rules
 
 - **Animate `transform` and `opacity`.** Where a real layout change is
-  unavoidable — a collapsing rail genuinely reclaims space — transition the one
+  unavoidable — a panel that genuinely reclaims space — transition the one
   layout property (`grid-template-columns`) and say why in a comment. Faking it
   with a transform leaves content measured for the wrong width.
 - **Transition named properties, never `all`.**
@@ -580,14 +580,17 @@ box** — a 20px checkbox sits inside a 32px button; a text-only "Open" link get
 Content must **genuinely reflow** — reorder, change density, collapse
 navigation. Stacking everything into one column is not responsive design.
 
-Worked example, the dashboard shell:
+Worked example, the owner's app frame (`AppShell`, UI v2 Phase 1):
 
 | Width | Behaviour |
 | --- | --- |
-| ≥1440 | Rail expanded, 1600px content, 24px insets, 4-up metrics |
-| 1024–1440 | Rail expanded, 1180px content, 20px insets, 4-up metrics |
-| 640–1024 | Rail forced icon-only regardless of the toggle; 2-up metrics; tighter padding |
-| <640 | Rail leaves the side and becomes a horizontal bar above the content; tables become card lists; tab strips scroll horizontally |
+| ≥1440 | 220px ink sidebar, 56px top bar, 1600px content, 4-up metrics |
+| 1024–1440 | Same frame, 1180px content |
+| <1024 | The sidebar leaves the grid and becomes a drawer behind the top bar's menu button: a modal dialog, focus held inside, Escape and any route change close it; 2-up metrics fold; tables scroll inside their card |
+| Touch, any width | Every control is 44px under the app density (§10.4); type and corners stay dense |
+
+The frame sets `data-density="app"` on itself and on `<body>` while mounted, so
+drawers, modals and toasts portalled to `<body>` are dense too.
 
 The other full-screen shells (2026-09-27 — no screen is a lone column floating
 in the middle of a wide viewport any more):
@@ -625,8 +628,9 @@ Non-negotiable, and cheap if done from the start.
   a word, not just a tint.
 - **Decorative layers are `aria-hidden`.** Ambient gradients, grain, starbursts,
   the landing canvas.
-- When a label is visually hidden — an icon-only collapsed rail — the control
-  carries the **whole** accessible name, including any badge count. A number
+- When a label is visually hidden, or a count sits beside it — a sidebar item
+  with a badge — the control carries the **whole** accessible name, including
+  the count. A number
   visible only to sighted users is a bug.
 - Tab strips implement roving arrow-key movement, or they should not claim
   `role="tablist"`.
@@ -850,8 +854,8 @@ reason. This is additive — it does not change any existing screen.
 ## Reference implementation
 
 `src/pages/dashboard/` is the worked example of everything above, on real data:
-the shell on the ink ground, the seven-step scale, both grounds, all six states,
-all three unhappy paths, genuine reflow at three breakpoints, and the motion
+the app frame (ink sidebar, top bar) at the app density, the seven-step scale, both grounds, all six states,
+all three unhappy paths, a sidebar that becomes a drawer under 1024px, and the motion
 rules. `src/shared-components/ui/` is the primitive set it composes. The demo at
 `src/pages/demo-dashboard/` now uses the same primitives and stylesheet; read it
 for the Conversations and Access views only.
@@ -864,3 +868,4 @@ for the Conversations and Access views only.
 | 2026-09-05 | Design promoted into the product (decision 2026-09-05): one token source at `src/styles/tokens.css` with the `pv-` prefix, primitives in `shared-components/ui`, amendments A1–A4 accepted, debt list rewritten, verification greps repointed at the product. |
 | 2026-09-27 | Full-screen layouts (decision `2026-09-27-full-screen-layouts.md`): `SplitShell` for auth and onboarding, the public page's two panes, status pages with a way out, 1600px content above 1440px; §11 table added. Plan §15 pointing: `.pv-focus`, the hotspot ring and `--pv-hs-*` runtime variables. |
 | 2026-12-06 | UI v2 Phase 0 (`docs/plan/ui-v2`): two densities through role tokens (§4.4), Inter for app UI text (§4.1), four button tiers and the `danger` modifier, `Tag`, the table spec (§10.1), §6 pill narrowed to round things, new §16 greps. |
+| 2026-12-06 | UI v2 Phase 1: the animated ground, the rail and the stage card are gone; the owner's screens use `AppShell` (ink sidebar, top bar, drawer under 1024px). §3.2, §8.2, §11 and §12 updated; the app density keeps touch-sized controls under `(pointer: coarse)`. |

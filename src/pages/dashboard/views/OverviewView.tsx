@@ -46,7 +46,7 @@ export function OverviewView() {
     ? `“${completeness.next.label}” is the most useful next step. ${completeness.next.rationale}`
     : 'Your agent has everything it needs to answer well. Keep the knowledge current and share the link.';
 
-  const goToConfiguration = () => navigate(ROUTES.CONFIGURATION);
+  const goToAgent = () => navigate(ROUTES.AGENT);
 
   return (
     <div className="pv-view">
@@ -69,7 +69,7 @@ export function OverviewView() {
           profile={profile}
           activity={activity.data}
           activityLoading={activity.isLoading}
-          onConfigure={goToConfiguration}
+          onConfigure={goToAgent}
         />
       </section>
 
@@ -77,7 +77,7 @@ export function OverviewView() {
         activity={activity}
         emptyAction={
           isPrivate
-            ? <Button variant="primary" icon="eye" onClick={goToConfiguration}>Make the agent shareable</Button>
+            ? <Button variant="primary" icon="eye" onClick={goToAgent}>Make the agent shareable</Button>
             : <Button variant="primary" icon={copied ? 'check' : 'link'} onClick={() => void copy(url, 'Copy your agent link:')}>
                 {copied ? 'Link copied' : 'Copy visitor link'}
               </Button>
