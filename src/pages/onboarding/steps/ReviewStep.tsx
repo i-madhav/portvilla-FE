@@ -36,7 +36,7 @@ export function ReviewStep({ result, profile, accepting, onAccept, onRegenerate,
           secondaryActions={
             <>
               <Button size="lg" icon="refresh" onClick={onRegenerate} disabled={accepting}>Regenerate</Button>
-              <Button variant="ghost" onClick={onFixByHand} disabled={accepting}>Fix by hand</Button>
+              <Button variant="tertiary" onClick={onFixByHand} disabled={accepting}>Fix by hand</Button>
             </>
           }
         />

@@ -63,7 +63,7 @@ export function VisibilityPanel({ visibility, save }: VisibilityPanelProps) {
           {dirty ? (
             <div className="pv-form-actions" data-align="start">
               <Button type="submit" variant="primary" icon="check" loading={form.saving} disabled={!valid}>Save access</Button>
-              <Button variant="ghost" onClick={reset} disabled={form.saving}>Cancel</Button>
+              <Button variant="tertiary" onClick={reset} disabled={form.saving}>Cancel</Button>
             </div>
           ) : null}
         </div>

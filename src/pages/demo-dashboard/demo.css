@@ -61,3 +61,10 @@
   .dx-key-actions { flex-wrap: wrap; width: 100%; }
   .dx-key-value { flex: 1 1 auto; }
 }
+
+/* ── UI v2 Phase 0 specimen ─────────────────────────────────────────────── */
+.dx-spec-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--pv-s-16); }
+.dx-spec-tiers { display: grid; gap: var(--pv-s-12); }
+.dx-spec-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pv-s-8); }
+.dx-spec-label { width: var(--pv-s-64); }
+.dx-spec-ink { margin-top: var(--pv-s-16); padding: var(--pv-pad-card); border-radius: var(--pv-r-card); background: var(--pv-surface-ink); }

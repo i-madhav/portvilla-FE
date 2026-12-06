@@ -3,21 +3,45 @@ import { Link, type LinkProps } from 'react-router-dom';
 import { cx } from '@app/lib/ui/cx';
 import { Icon, type IconName } from './Icon';
 
-export type ButtonVariant = 'default' | 'primary' | 'ghost' | 'danger';
-/** `md` is the 36px pointer control; `lg` the 44px touch control for form submits. */
-export type ButtonSize = 'md' | 'lg';
+/**
+ * Four tiers (docs/design.md §Buttons):
+ * - `primary`   ink — the one commit of a view.
+ * - `secondary` bordered — alternatives; the default, so nothing is primary by accident.
+ * - `action`    violet with an icon — starts AI or voice work.
+ * - `tertiary`  text — dismiss, cancel, inline links.
+ */
+export type ButtonVariant = 'primary' | 'secondary' | 'action' | 'tertiary';
+/** Heights follow the density: 32/36/44px expressive, 28/32/36px in the app. */
+export type ButtonSize = 'sm' | 'md' | 'lg';
 
-interface ButtonStyleProps {
-  variant?: ButtonVariant;
+interface ButtonBaseProps {
   size?: ButtonSize;
   fullWidth?: boolean;
-  icon?: IconName;
   iconEnd?: IconName;
   className?: string;
 }
 
-function buttonClass({ fullWidth, className }: ButtonStyleProps) {
-  return cx('pv-btn pv-focusable', fullWidth && 'pv-btn-full', className);
+/**
+ * `action` always shows what it starts, so its icon is required. Destructive
+ * is a modifier, not a colour: `danger` exists only on secondary and tertiary.
+ */
+type ButtonTierProps =
+  | { variant: 'primary'; icon?: IconName; danger?: never }
+  | { variant?: 'secondary' | 'tertiary'; icon?: IconName; danger?: boolean }
+  | { variant: 'action'; icon: IconName; danger?: never };
+
+type ButtonStyleProps = ButtonBaseProps & ButtonTierProps;
+
+function styleAttrs({ variant = 'secondary', size = 'md', fullWidth, danger, className }: ButtonBaseProps & {
+  variant?: ButtonVariant;
+  danger?: boolean;
+}) {
+  return {
+    className: cx('pv-btn pv-focusable', fullWidth && 'pv-btn-full', className),
+    'data-variant': variant,
+    'data-size': size,
+    'data-danger': danger ? 'true' : undefined,
+  };
 }
 
 /** Icon, label, trailing icon — with the leading icon swapped for a spinner while loading. */
@@ -36,21 +60,19 @@ function Content({ icon, iconEnd, loading = false, children }: {
   );
 }
 
-export interface ButtonProps extends ButtonStyleProps, Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
+export type ButtonProps = ButtonStyleProps & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> & {
   /** Keeps the label and disables the control; the leading icon becomes a spinner. */
   loading?: boolean;
-}
+};
 
 export function Button({
-  variant = 'default', size = 'md', fullWidth, icon, iconEnd, className,
+  variant, size, fullWidth, icon, iconEnd, danger, className,
   loading = false, disabled, type = 'button', children, ...rest
 }: ButtonProps) {
   return (
     <button
       type={type}
-      className={buttonClass({ fullWidth, className })}
-      data-variant={variant}
-      data-size={size}
+      {...styleAttrs({ variant, size, fullWidth, danger, className })}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...rest}
@@ -60,27 +82,27 @@ export function Button({
   );
 }
 
-export interface ButtonLinkProps extends ButtonStyleProps, Omit<LinkProps, 'className'> {}
+export type ButtonLinkProps = ButtonStyleProps & Omit<LinkProps, 'className'>;
 
 /** Internal navigation with button treatment. */
 export function ButtonLink({
-  variant = 'default', size = 'md', fullWidth, icon, iconEnd, className, children, ...rest
+  variant, size, fullWidth, icon, iconEnd, danger, className, children, ...rest
 }: ButtonLinkProps) {
   return (
-    <Link className={buttonClass({ fullWidth, className })} data-variant={variant} data-size={size} {...rest}>
+    <Link {...styleAttrs({ variant, size, fullWidth, danger, className })} {...rest}>
       <Content icon={icon} iconEnd={iconEnd}>{children}</Content>
     </Link>
   );
 }
 
-export interface ButtonAnchorProps extends ButtonStyleProps, Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className'> {}
+export type ButtonAnchorProps = ButtonStyleProps & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className'>;
 
 /** External navigation with button treatment. */
 export function ButtonAnchor({
-  variant = 'default', size = 'md', fullWidth, icon, iconEnd, className, children, ...rest
+  variant, size, fullWidth, icon, iconEnd, danger, className, children, ...rest
 }: ButtonAnchorProps) {
   return (
-    <a className={buttonClass({ fullWidth, className })} data-variant={variant} data-size={size} {...rest}>
+    <a {...styleAttrs({ variant, size, fullWidth, danger, className })} {...rest}>
       <Content icon={icon} iconEnd={iconEnd}>{children}</Content>
     </a>
   );

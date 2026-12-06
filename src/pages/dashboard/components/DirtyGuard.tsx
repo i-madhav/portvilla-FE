@@ -60,7 +60,7 @@ export function DirtyGuard({ children }: { children: ReactNode }) {
         footer={
           <>
             <Button onClick={keep}>Keep editing</Button>
-            <Button variant="danger" icon="trash" onClick={discard}>Discard changes</Button>
+            <Button danger icon="trash" onClick={discard}>Discard changes</Button>
           </>
         }
       >

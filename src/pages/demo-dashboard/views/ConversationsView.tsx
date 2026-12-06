@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
-  Icon, Button, Checkbox, Chip, DetailItem, Drawer, EmptyState, MetricRow, Panel,
+  Icon, Button, Checkbox, Chip, DetailItem, Tag, Drawer, EmptyState, MetricRow, Panel,
   SearchInput, SectionHead, Segmented, Skeleton, Tabs,
   type MetricSpec, type SegmentOption, type TabOption,
 } from '@shared-components/ui';
@@ -171,7 +171,7 @@ export function ConversationsView() {
           </div>
           <Button
             icon="close"
-            variant="ghost"
+            variant="tertiary"
             disabled={!filtersActive}
             onClick={clearFilters}
           >
@@ -188,7 +188,7 @@ export function ConversationsView() {
               <Button icon="transcript" onClick={() => notify(`${selected.length} transcripts queued for export`)}>
                 Export
               </Button>
-              <Button variant="ghost" onClick={() => setSelected([])}>Deselect</Button>
+              <Button variant="tertiary" onClick={() => setSelected([])}>Deselect</Button>
             </div>
           ) : null}
 
@@ -260,11 +260,11 @@ export function ConversationsView() {
                           <td className="pv-small pv-tabular">{formatDateTime(row.startedAt)}</td>
                           <td className="pv-tabular">
                             {row.durationSec === null
-                              ? <Chip icon="mic" tone="live">Live</Chip>
+                              ? <Tag tone="live">Live</Tag>
                               : formatDuration(row.durationSec)}
                           </td>
                           <td className="pv-tabular">{row.turns}</td>
-                          <td><OutcomeChip outcome={row.outcome} /></td>
+                          <td><OutcomeTag outcome={row.outcome} /></td>
                           <td>
                             <button
                               type="button"
@@ -294,7 +294,7 @@ export function ConversationsView() {
                           onChange={() => toggleRow(row.id)}
                         />
                         <span className="pv-h3 pv-truncate">{row.visitor}</span>
-                        <OutcomeChip outcome={row.outcome} />
+                        <OutcomeTag outcome={row.outcome} />
                       </div>
                       <p className="pv-small pv-clamp-2">{row.opener}</p>
                       <div className="dx-conv-card-foot">
@@ -351,12 +351,10 @@ export function ConversationsView() {
 
 // ─── Pieces ──────────────────────────────────────────────────────────────────
 
-function OutcomeChip({ outcome }: { outcome: ConversationOutcome }) {
-  // Meaning is never carried by colour alone here: each outcome has its own
-  // icon and its own word, and only "handed off" is tinted.
-  const icon = outcome === 'answered' ? 'check' : outcome === 'handed-off' ? 'alert' : 'minus';
-  const tone = outcome === 'handed-off' ? 'accent' : outcome === 'abandoned' ? 'muted' : 'default';
-  return <Chip icon={icon} tone={tone}>{OUTCOME_LABEL[outcome]}</Chip>;
+function OutcomeTag({ outcome }: { outcome: ConversationOutcome }) {
+  // Meaning is never carried by colour alone: each outcome has its own word.
+  const tone = outcome === 'answered' ? 'success' : outcome === 'handed-off' ? 'accent' : 'neutral';
+  return <Tag tone={tone}>{OUTCOME_LABEL[outcome]}</Tag>;
 }
 
 function SortHeader({ label, sortKey, sort, onSort }: {

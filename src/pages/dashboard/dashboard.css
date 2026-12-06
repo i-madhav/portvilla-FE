@@ -346,7 +346,7 @@
   min-height: var(--pv-control-md);
   margin-top: var(--pv-s-12);
   padding: 0 var(--pv-s-12);
-  border-radius: var(--pv-r-pill);
+  border-radius: var(--pv-r-control);
   color: var(--pv-fg-on-ink-2);
   font-size: var(--pv-text-xs);
   font-weight: var(--pv-weight-semibold);
@@ -392,7 +392,7 @@
   width: var(--pv-control-md);
   height: var(--pv-control-md);
   border: var(--pv-hairline) solid var(--pv-border-strong);
-  border-radius: var(--pv-r-pill);
+  border-radius: var(--pv-r-control);
   color: var(--pv-fg-3);
   transition:
     background var(--pv-t-micro) var(--pv-ease-hover),
