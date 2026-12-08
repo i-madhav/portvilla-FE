@@ -5,7 +5,14 @@ import { useLiveKitSession } from '@app/hooks/useLiveKitSession';
 import { useMediaQuery } from '@app/hooks/useMediaQuery';
 import { useReducedMotion } from '@app/hooks/useReducedMotion';
 import { IntroStage } from './components/IntroStage';
-import { NAV, VOICE } from './lib/copy';
+import { NAV, SECTIONS, VOICE } from './lib/copy';
+import { DawnBand } from './sections/DawnBand';
+import { Facts } from './sections/Facts';
+import { FeatureTabs } from './sections/FeatureTabs';
+import { Footer } from './sections/Footer';
+import { HowItWorks } from './sections/HowItWorks';
+import { SourcesStrip } from './sections/SourcesStrip';
+import { Statement } from './sections/Statement';
 import './landing.css';
 
 /* Newsreader sets the landing's display headlines only (launch 1.6, L1), so it loads here, not globally. */
@@ -21,8 +28,8 @@ const CONNECT_WAIT_MS = 8000;
 /**
  * The landing page (launch item 1.6): a scroll intro through the valley that
  * ends as the hero, where the visitor can talk to Portvilla's own agent or
- * create theirs. Under reduced motion, and on phones, the page starts at the
- * hero. Design: docs/plan/launch/phase-1/landing/build-plan.md.
+ * create theirs, then the sections. Under reduced motion, and on phones, the
+ * page starts at the hero. Design: docs/plan/launch/phase-1/landing/build-plan.md.
  */
 export default function LandingPage() {
   const orb = useOrbState();
@@ -92,6 +99,9 @@ export default function LandingPage() {
         compact={compact}
         nav={
           <>
+            <nav className="pv-landing-links" aria-label="Sections">
+              {SECTIONS.map((s) => <a key={s.id} href={`#${s.id}`} className="pv-focusable">{s.label}</a>)}
+            </nav>
             <ButtonLink to="/login" variant="ghost">{NAV.signIn}</ButtonLink>
             <ButtonLink to="/signup" variant="primary" className="pv-landing-header-create">{NAV.create}</ButtonLink>
           </>
@@ -108,6 +118,15 @@ export default function LandingPage() {
           </>
         }
       />
+      <main className="pv-landing-main">
+        <SourcesStrip />
+        <FeatureTabs />
+        <DawnBand />
+        <HowItWorks />
+        <Statement />
+        <Facts />
+      </main>
+      <Footer />
     </div>
   );
 }

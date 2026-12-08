@@ -37,6 +37,7 @@
   --pv-c-teal-rgb: 8 145 178;         /* theme `teal.DEFAULT`     #0891B2     */
   --pv-c-moss-rgb: 77 124 15;         /* theme `moss.DEFAULT`     #4D7C0F     */
   --pv-c-lavender-rgb: 221 214 254;   /* landing dawn light only  #DDD6FE     */
+  --pv-c-violet-night-rgb: 59 26 120; /* landing ground only      #3B1A78     */
 
   --pv-c-black: rgb(var(--pv-c-black-rgb));
   --pv-c-ink: rgb(var(--pv-c-ink-rgb));
@@ -48,6 +49,7 @@
   --pv-c-citron: rgb(var(--pv-c-citron-rgb));
   --pv-c-teal: rgb(var(--pv-c-teal-rgb));
   --pv-c-moss: rgb(var(--pv-c-moss-rgb));
+  --pv-c-violet-night: rgb(var(--pv-c-violet-night-rgb));
 
   /* ══ 2 · ALPHA RAMPS ═══════════════════════════════════════════════════ */
 
@@ -217,6 +219,9 @@
 
   /* The public/marketing register. Not used inside the application shell. */
   --pv-text-hero: clamp(34px, 4.4vw, 58px);
+  /* Landing only (launch 1.6): the facts' numerals and the footer's outline wordmark. */
+  --pv-text-numeral: clamp(72px, 8.9vw, 128px);
+  --pv-text-wordmark: clamp(96px, 20.8vw, 300px);
 
   /* Four weights. Hierarchy is carried by weight before size. */
   --pv-weight-regular: 400;
@@ -258,6 +263,8 @@
   --pv-s-48: 48px;
   --pv-s-64: 64px;
   --pv-s-80: 80px;
+  --pv-s-96: 96px;
+  --pv-s-128: 128px;
 
   /* ══ 6 · RADIUS ════════════════════════════════════════════════════════ */
   /* The app's own family. Nested radius = outer − padding, never equal. */

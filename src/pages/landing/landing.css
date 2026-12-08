@@ -61,18 +61,41 @@
   background: var(--pv-c-ink);
 }
 
-.pv-intro-frame {
+/* ── The valley: the intro's scene, and its stills in the sections ──────────
+   A 1040×585 frame cover-fitted to its box (lib/valley.ts paints it). */
+
+/* Its own stacking context, so the layers' z-indexes never reach past it. */
+.pv-valley {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  background: var(--pv-c-ink);
+}
+
+.pv-valley-frame {
   position: absolute;
 }
 
-.pv-intro-frame > * {
+.pv-valley-frame > * {
   position: absolute;
   pointer-events: none;
-  will-change: transform, opacity;
   backface-visibility: hidden;
 }
 
-.pv-intro-layer {
+/* Only the intro moves its layers every frame; the stills are painted once. */
+.pv-intro .pv-valley-frame > * {
+  will-change: transform, opacity;
+}
+
+/* A still's orb, on the light. */
+.pv-valley-light {
+  z-index: 95;
+  width: 0;
+  height: 0;
+}
+
+.pv-valley-layer {
   inset: 0;
   width: 100%;
   height: 100%;
@@ -82,33 +105,33 @@
 }
 
 /* Paint order, back to front, with room between for the light layers. */
-.pv-intro-layer:nth-of-type(1) { z-index: 10; }
-.pv-intro-layer:nth-of-type(2) { z-index: 20; }
-.pv-intro-layer:nth-of-type(3) { z-index: 30; }
-.pv-intro-layer:nth-of-type(4) { z-index: 40; }
-.pv-intro-layer:nth-of-type(5) { z-index: 50; }
-.pv-intro-layer:nth-of-type(6) { z-index: 60; }
-.pv-intro-layer:nth-of-type(7) { z-index: 70; }
+.pv-valley-layer:nth-of-type(1) { z-index: 10; }
+.pv-valley-layer:nth-of-type(2) { z-index: 20; }
+.pv-valley-layer:nth-of-type(3) { z-index: 30; }
+.pv-valley-layer:nth-of-type(4) { z-index: 40; }
+.pv-valley-layer:nth-of-type(5) { z-index: 50; }
+.pv-valley-layer:nth-of-type(6) { z-index: 60; }
+.pv-valley-layer:nth-of-type(7) { z-index: 70; }
 
 /* Each layer fades in as it decodes; the keyframe runs to the frame's own opacity. */
-.pv-intro-layer[data-loaded] {
+.pv-valley-layer[data-loaded] {
   visibility: visible;
-  animation: pv-intro-fade var(--pv-t-enter) var(--pv-ease-enter);
+  animation: pv-valley-fade var(--pv-t-enter) var(--pv-ease-enter);
 }
 
-@keyframes pv-intro-fade {
+@keyframes pv-valley-fade {
   from { opacity: 0; }
 }
 
 /* The light. Each layer is drawn once at a fixed size round the frame's centre
    line and moved with transform and opacity; the stops are its full strength. */
 
-.pv-intro-sky,
-.pv-intro-spill {
+.pv-valley-sky,
+.pv-valley-spill {
   mix-blend-mode: screen;
 }
 
-.pv-intro-sky {
+.pv-valley-sky {
   z-index: 12;
   background: radial-gradient(circle closest-side,
     rgb(var(--pv-c-white-rgb) / 0.85) 0%,
@@ -118,7 +141,7 @@
     rgb(var(--pv-c-violet-soft-rgb) / 0) 100%);
 }
 
-.pv-intro-rays {
+.pv-valley-rays {
   z-index: 13;
   mix-blend-mode: screen;
   background: repeating-conic-gradient(rgb(var(--pv-c-white-rgb) / 0.22) 0deg 1.6deg, rgb(var(--pv-c-white-rgb) / 0) 4deg 11deg);
@@ -126,7 +149,7 @@
   mask-image: radial-gradient(circle closest-side, #000 0%, rgb(0 0 0 / 0.4) 45%, transparent 100%);
 }
 
-.pv-intro-mist {
+.pv-valley-mist {
   z-index: 25;
   background: linear-gradient(to bottom,
     rgb(var(--pv-c-paper-rgb) / 0) 38%,
@@ -135,7 +158,7 @@
     rgb(var(--pv-c-lavender-rgb) / 0) 92%);
 }
 
-.pv-intro-halo {
+.pv-valley-halo {
   background: radial-gradient(circle closest-side,
     rgb(var(--pv-c-white-rgb) / 0.7) 0%,
     rgb(var(--pv-c-paper-rgb) / 0.4) 30%,
@@ -143,12 +166,12 @@
     rgb(var(--pv-c-lavender-rgb) / 0) 72%);
 }
 
-.pv-intro-dim {
+.pv-valley-dim {
   z-index: 74;
   background: var(--pv-c-ink);
 }
 
-.pv-intro-spill {
+.pv-valley-spill {
   z-index: 75;
   background: radial-gradient(circle closest-side,
     rgb(var(--pv-c-white-rgb) / 0.16) 0%,
@@ -157,7 +180,7 @@
 }
 
 /* Twice the frame's height, so it still covers the frame as it follows the orb. */
-.pv-intro-vignette {
+.pv-valley-vignette {
   z-index: 76;
   left: 0;
   right: 0;
@@ -204,9 +227,36 @@
 
 .pv-landing-header-actions {
   display: flex;
+  flex: 1;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--pv-s-8);
-  margin-left: auto;
+  min-width: 0;
+}
+
+/* The section links sit after the logo; the buttons keep the right edge. */
+.pv-landing-links {
+  display: flex;
+  gap: var(--pv-s-24);
+  margin: 0 auto 0 var(--pv-s-24);
+}
+
+.pv-landing-links a {
+  border-radius: var(--pv-r-xs);
+  color: var(--pv-fg-2);
+  font-size: var(--pv-text-md);
+  text-decoration: none;
+  transition: color var(--pv-t-micro) var(--pv-ease-hover);
+}
+
+.pv-landing-links a:hover {
+  color: var(--pv-fg);
+}
+
+@media (max-width: 1023px) {
+  .pv-landing-links {
+    display: none;
+  }
 }
 
 .pv-intro-skip {
@@ -257,8 +307,8 @@
   pointer-events: none;
 }
 
-.pv-intro-mist,
-.pv-intro-dim {
+.pv-valley-mist,
+.pv-valley-dim {
   inset: 0;
 }
 
@@ -296,4 +346,1007 @@
 
 .pv-intro[data-compact] .pv-intro-actions-row {
   flex-direction: column;
+}
+
+/* ══ Sections (landing/mockup/Landing.dc.html) ══════════════════════════════
+   Each section is inset like the hero panel and capped at the wide view. */
+
+.pv-landing-main > section,
+.pv-footer {
+  margin-inline: max(var(--pv-s-16), calc((100% - var(--pv-view-wide)) / 2));
+}
+
+.pv-landing-title {
+  margin: 0;
+  font-family: var(--pv-font-serif);
+  font-size: var(--pv-text-hero);
+  font-weight: var(--pv-weight-regular);
+  line-height: var(--pv-lh-display);
+  letter-spacing: var(--pv-track-display);
+  text-wrap: balance;
+}
+
+.pv-landing-lede {
+  max-width: var(--pv-measure-lede);
+  margin: 0;
+  color: var(--pv-fg-2);
+  font-size: var(--pv-text-lg);
+  line-height: var(--pv-lh-normal);
+  text-wrap: pretty;
+}
+
+/* An orb on a still (ValleyScene's light) or in the footer, over its halo. */
+.pv-landing-orb {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.pv-landing-orb::before {
+  content: '';
+  position: absolute;
+  inset: -11%;
+  border-radius: var(--pv-r-pill);
+}
+
+.pv-valley-halo,
+.pv-landing-orb::before {
+  background: radial-gradient(circle closest-side,
+    rgb(var(--pv-c-white-rgb) / 0.7) 0%,
+    rgb(var(--pv-c-paper-rgb) / 0.4) 30%,
+    rgb(var(--pv-c-lavender-rgb) / 0.18) 55%,
+    rgb(var(--pv-c-lavender-rgb) / 0) 72%);
+}
+
+/* ── Sources ─────────────────────────────────────────────────────────────── */
+
+.pv-sources {
+  padding-top: var(--pv-s-48);
+}
+
+.pv-sources-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pv-s-16);
+  margin: 0;
+  color: var(--pv-fg-3);
+  font-size: var(--pv-text-md);
+  font-weight: var(--pv-weight-medium);
+  text-align: center;
+}
+
+.pv-sources-title::before,
+.pv-sources-title::after {
+  content: '';
+  flex: 0 1 var(--pv-s-80);
+  height: var(--pv-hairline);
+  background: var(--pv-border-strong);
+}
+
+/* The hairlines between cells are the list's own ground showing through the gap, so they survive wrapping. */
+.pv-sources-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--pv-hairline);
+  margin: var(--pv-s-24) 0 0;
+  padding: var(--pv-hairline) 0;
+  list-style: none;
+  background: var(--pv-border);
+}
+
+.pv-sources-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pv-s-12);
+  min-height: var(--pv-s-96);
+  padding: var(--pv-s-16);
+  background: var(--pv-c-paper);
+  color: var(--pv-fg-2);
+  font-size: var(--pv-text-lg);
+  font-weight: var(--pv-weight-semibold);
+  text-align: center;
+}
+
+.pv-sources-item > svg {
+  color: var(--pv-fg-4);
+}
+
+/* ── What it does: tabs, points and a sample card on the lit valley ──────── */
+
+.pv-features {
+  padding: var(--pv-s-128) var(--pv-s-32) 0;
+}
+
+.pv-features .pv-tabs {
+  display: inline-flex;
+  max-width: 100%;
+  gap: var(--pv-s-4);
+  padding: var(--pv-s-4);
+  overflow-x: auto;
+  border: 0;
+  border-radius: var(--pv-r-sm);
+  background: var(--pv-c-violet-night);
+}
+
+.pv-features .pv-tab {
+  padding: 0 var(--pv-s-16);
+  border-radius: var(--pv-r-xs);
+  color: var(--pv-fg-on-ink);
+  font-size: var(--pv-text-md);
+  font-weight: var(--pv-weight-medium);
+  transition:
+    background var(--pv-t-micro) var(--pv-ease-hover),
+    color var(--pv-t-micro) var(--pv-ease-hover);
+}
+
+.pv-features .pv-tab::after {
+  display: none;
+}
+
+.pv-features .pv-tab:hover {
+  background: var(--pv-fill-on-ink);
+  color: var(--pv-fg-on-ink);
+}
+
+.pv-features .pv-tab[aria-selected='true'] {
+  background: var(--pv-c-paper);
+  color: var(--pv-fg);
+}
+
+.pv-features .pv-tabpanel {
+  margin-top: var(--pv-s-32);
+  outline: none;
+}
+
+.pv-features-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pv-s-64);
+  align-items: start;
+}
+
+.pv-features-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pv-s-20);
+  padding-top: var(--pv-s-16);
+}
+
+.pv-features-points {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--pv-s-24) var(--pv-s-32);
+  max-width: 520px;
+  margin: var(--pv-s-40) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pv-features-points li {
+  display: grid;
+  grid-template-columns: var(--pv-s-20) minmax(0, 1fr);
+  gap: var(--pv-s-8);
+  font-size: var(--pv-text-md);
+  line-height: var(--pv-lh-normal);
+}
+
+.pv-features-points b {
+  display: block;
+  font-weight: var(--pv-weight-semibold);
+}
+
+.pv-features-points b + span {
+  display: block;
+  color: var(--pv-fg-3);
+}
+
+.pv-features-dot {
+  display: grid;
+  place-items: center;
+  width: var(--pv-icon-sm);
+  height: var(--pv-icon-sm);
+  margin-top: var(--pv-s-4);
+  border: var(--pv-rule) solid var(--pv-link);
+  border-radius: var(--pv-r-pill);
+}
+
+.pv-features-dot::after {
+  content: '';
+  width: var(--pv-s-4);
+  height: var(--pv-s-4);
+  border-radius: var(--pv-r-pill);
+  background: var(--pv-link);
+}
+
+.pv-features-art {
+  position: relative;
+  height: 600px;
+  overflow: hidden;
+  border-radius: var(--pv-r-sm);
+  isolation: isolate;
+}
+
+.pv-features-card {
+  position: absolute;
+  z-index: 100;
+  left: var(--pv-s-24);
+  right: var(--pv-s-24);
+  bottom: var(--pv-s-24);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-s-12);
+  padding: var(--pv-s-20);
+  border-radius: var(--pv-r-sm);
+  background: var(--pv-surface-raised);
+  box-shadow: var(--pv-shadow-lift);
+  font-size: var(--pv-text-md);
+  line-height: var(--pv-lh-normal);
+}
+
+.pv-features-card p {
+  margin: 0;
+}
+
+/* The sample cards' parts (the dashboard band's cards use them too). */
+.pv-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--pv-s-8);
+}
+
+.pv-card-sample {
+  margin-left: auto;
+  color: var(--pv-fg-3);
+  font-size: var(--pv-text-xs);
+  white-space: nowrap;
+}
+
+.pv-card-meta {
+  color: var(--pv-fg-3);
+  font-size: var(--pv-text-xs);
+}
+
+.pv-card-ask {
+  align-self: flex-end;
+  max-width: 80%;
+  padding: var(--pv-s-8) var(--pv-s-12);
+  border-radius: var(--pv-r-sm);
+  background: var(--pv-accent-tint);
+}
+
+.pv-card-answer {
+  max-width: 88%;
+  padding-left: var(--pv-s-12);
+  border-left: var(--pv-rule) solid var(--pv-accent);
+}
+
+.pv-card-title {
+  font-family: var(--pv-font-serif);
+  font-size: var(--pv-text-metric);
+  font-weight: var(--pv-weight-regular);
+  line-height: var(--pv-lh-tight);
+}
+
+.pv-card-thumbs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--pv-s-8);
+}
+
+.pv-card-thumbs > span {
+  height: var(--pv-s-48);
+  border-radius: var(--pv-r-xs);
+  background: var(--pv-accent-tint);
+}
+
+.pv-card-thumbs > span:nth-child(2) {
+  background: var(--pv-violet-16);
+}
+
+.pv-card-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pv-card-rows li {
+  display: flex;
+  align-items: center;
+  gap: var(--pv-s-12);
+  padding: var(--pv-s-8) 0;
+  border-top: var(--pv-hairline) solid var(--pv-border);
+}
+
+.pv-card-rows li > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.pv-card-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pv-s-4);
+  color: var(--pv-link);
+  font-weight: var(--pv-weight-semibold);
+  white-space: nowrap;
+}
+
+/* ── Your dashboard: the valley at dawn ──────────────────────────────────── */
+
+.pv-dawn {
+  position: relative;
+  margin-top: var(--pv-s-128);
+  overflow: hidden;
+  border-radius: var(--pv-r-sm);
+  isolation: isolate;
+  color: var(--pv-fg-on-ink);
+}
+
+.pv-dawn-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,
+    rgb(var(--pv-c-ink-rgb) / 0.82) 0%,
+    rgb(var(--pv-c-ink-rgb) / 0.55) 26%,
+    rgb(var(--pv-c-ink-rgb) / 0) 50%,
+    rgb(var(--pv-c-ink-rgb) / 0) 70%,
+    rgb(var(--pv-c-ink-rgb) / 0.45) 100%);
+}
+
+.pv-dawn-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px) minmax(0, 1fr);
+  gap: var(--pv-s-48);
+  min-height: 640px;
+  padding: var(--pv-s-64) var(--pv-s-48);
+}
+
+.pv-dawn-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pv-s-20);
+  max-width: 380px;
+}
+
+.pv-dawn-text .pv-landing-lede {
+  margin-top: auto;
+  color: var(--pv-fg-on-ink-2);
+  font-size: var(--pv-text-md);
+}
+
+.pv-dawn-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-s-8);
+  color: var(--pv-fg);
+  font-size: var(--pv-text-md);
+}
+
+.pv-dawn-card {
+  padding: var(--pv-s-16) var(--pv-s-20);
+  border-radius: var(--pv-r-xs);
+  background: var(--pv-surface-raised);
+}
+
+.pv-dawn-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pv-s-12);
+}
+
+.pv-dawn-week {
+  color: var(--pv-link);
+  font-family: var(--pv-font-mono);
+}
+
+.pv-dawn-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--pv-s-12);
+  margin: var(--pv-s-16) 0 0;
+}
+
+.pv-dawn-metrics dt {
+  color: var(--pv-fg-3);
+  font-size: var(--pv-text-xs);
+}
+
+.pv-dawn-metrics dd {
+  margin: 0;
+  font-family: var(--pv-font-serif);
+  font-size: var(--pv-text-metric);
+  line-height: var(--pv-lh-tight);
+}
+
+.pv-dawn-metrics div:last-child dd {
+  color: var(--pv-accent);
+}
+
+/* The loop, on a line down the right edge. */
+.pv-dawn-steps {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--pv-s-24);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--pv-text-md);
+}
+
+.pv-dawn-steps::before {
+  content: '';
+  position: absolute;
+  top: var(--pv-s-8);
+  bottom: var(--pv-s-8);
+  right: calc(var(--pv-s-8) - var(--pv-hairline));
+  width: var(--pv-rule);
+  background: var(--pv-fg-on-ink-3);
+}
+
+.pv-dawn-steps li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--pv-s-12);
+}
+
+.pv-dawn-steps li::after {
+  content: '';
+  flex: none;
+  width: var(--pv-s-16);
+  height: var(--pv-s-16);
+  border-radius: var(--pv-r-pill);
+  background: var(--pv-c-paper);
+}
+
+.pv-dawn-steps li:first-child {
+  font-weight: var(--pv-weight-semibold);
+}
+
+.pv-dawn-steps li:first-child::after {
+  box-shadow: 0 0 0 var(--pv-s-4) var(--pv-paper-18);
+}
+
+/* ── How it works ────────────────────────────────────────────────────────── */
+
+.pv-how {
+  margin-top: var(--pv-s-16);
+  padding: var(--pv-s-48) var(--pv-s-48) var(--pv-s-64);
+  border-radius: var(--pv-r-sm);
+  background: var(--pv-c-violet-night);
+  color: var(--pv-fg-on-ink);
+}
+
+.pv-how-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  gap: var(--pv-s-48);
+  align-items: end;
+}
+
+.pv-how-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pv-s-8);
+  margin: 0 0 var(--pv-s-12);
+  font-size: var(--pv-text-md);
+  font-weight: var(--pv-weight-semibold);
+}
+
+.pv-how-eyebrow-dot {
+  display: grid;
+  place-items: center;
+  width: var(--pv-icon-sm);
+  height: var(--pv-icon-sm);
+  border-radius: var(--pv-r-pill);
+  background: var(--pv-c-paper);
+}
+
+.pv-how-eyebrow-dot::after {
+  content: '';
+  width: var(--pv-s-8);
+  height: var(--pv-s-8);
+  border-radius: var(--pv-r-pill);
+  background: var(--pv-accent);
+}
+
+.pv-how-lede {
+  margin: 0;
+  color: var(--pv-fg-on-ink-2);
+  font-size: var(--pv-text-md);
+  line-height: var(--pv-lh-normal);
+}
+
+.pv-how-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--pv-s-48);
+  margin: var(--pv-s-96) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pv-how-steps li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pv-s-8);
+  font-size: var(--pv-text-md);
+  line-height: var(--pv-lh-normal);
+}
+
+.pv-how-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--pv-s-20);
+  border-radius: var(--pv-r-pill);
+  background: var(--pv-c-paper);
+  color: var(--pv-link);
+  box-shadow: 0 0 0 var(--pv-s-4) var(--pv-paper-18);
+}
+
+.pv-how-steps b {
+  font-size: var(--pv-text-xl);
+  font-weight: var(--pv-weight-semibold);
+}
+
+.pv-how-steps li > span:last-child {
+  color: var(--pv-fg-on-ink-2);
+}
+
+/* ── Statement ───────────────────────────────────────────────────────────── */
+
+.pv-statement {
+  padding: var(--pv-s-128) var(--pv-s-32) 0;
+}
+
+.pv-statement p {
+  max-width: 940px;
+  margin: 0;
+  font-family: var(--pv-font-serif);
+  font-size: var(--pv-text-hero);
+  line-height: var(--pv-lh-tight);
+  letter-spacing: var(--pv-track-display);
+  text-wrap: pretty;
+}
+
+/* The quieter tone; .62 keeps 3:1 against paper at this size. */
+.pv-statement span {
+  color: var(--pv-violet-62);
+}
+
+/* ── Facts ───────────────────────────────────────────────────────────────── */
+
+.pv-facts {
+  padding: var(--pv-s-128) var(--pv-s-32) 0;
+}
+
+.pv-facts-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The numeral is first in the DOM (it reads "1 description…") and drawn on the right. */
+.pv-fact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pv-s-32);
+  padding: var(--pv-s-24) 0;
+  border-top: var(--pv-hairline) solid var(--pv-border-strong);
+  color: var(--pv-c-violet-night);
+}
+
+.pv-fact-value {
+  order: 2;
+  font-family: var(--pv-font-serif);
+  font-size: var(--pv-text-numeral);
+  line-height: var(--pv-lh-none);
+  text-align: right;
+}
+
+.pv-fact-label {
+  order: 1;
+  font-size: var(--pv-text-xl);
+  font-weight: var(--pv-weight-semibold);
+}
+
+.pv-fact-unit {
+  display: block;
+  color: var(--pv-fg-3);
+  font-family: var(--pv-font-sans);
+  font-size: var(--pv-text-md);
+  line-height: var(--pv-lh-normal);
+}
+
+.pv-fact-quote {
+  order: 1;
+  max-width: 560px;
+  margin: 0;
+  padding-left: var(--pv-s-20);
+  border-left: var(--pv-rule) solid var(--pv-c-violet-night);
+}
+
+.pv-fact-quote blockquote {
+  margin: 0;
+  font-size: var(--pv-text-xl);
+  line-height: var(--pv-lh-snug);
+}
+
+.pv-fact-quote figcaption {
+  margin-top: var(--pv-s-8);
+  color: var(--pv-fg-3);
+  font-size: var(--pv-text-xs);
+}
+
+/* ── Footer: the wordmark behind the hills, the orb rising between them ──── */
+
+.pv-footer {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr auto;
+  min-height: 780px;
+  margin-top: var(--pv-s-128);
+  margin-bottom: var(--pv-s-16);
+  padding: var(--pv-s-48);
+  overflow: hidden;
+  border-radius: var(--pv-r-sm);
+  isolation: isolate;
+  background: radial-gradient(ellipse 70% 60% at 50% 46%,
+    var(--pv-c-white) 0%,
+    var(--pv-c-paper) 40%,
+    rgb(var(--pv-c-lavender-rgb) / 0.6) 75%,
+    rgb(var(--pv-c-lavender-rgb)) 100%);
+}
+
+.pv-footer-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.pv-footer-wordmark {
+  position: absolute;
+  top: 42%;
+  left: 0;
+  right: 0;
+  color: transparent;
+  font-family: var(--pv-font-sans);
+  font-size: var(--pv-text-wordmark);
+  font-weight: var(--pv-weight-semibold);
+  line-height: var(--pv-lh-none);
+  letter-spacing: var(--pv-track-display);
+  text-align: center;
+  white-space: nowrap;
+  -webkit-text-stroke: calc(var(--pv-hairline) * 1.5) rgb(var(--pv-c-violet-night-rgb) / 0.28);
+}
+
+.pv-footer-orb {
+  top: 54%;
+  left: 50%;
+}
+
+/* Each hill layer twice, the left one mirrored, meeting on the centre line
+   (left/right = 50% − width, less a hair of overlap so no seam shows), so the
+   orb rises in a symmetric V. */
+.pv-footer-hills img {
+  position: absolute;
+  bottom: 0;
+  width: 67.5%;
+  max-width: none; /* the base styles cap images at their box; these overhang it */
+  user-select: none;
+}
+
+.pv-footer-hills img:first-child {
+  left: -17.4%;
+  transform: scaleX(-1);
+}
+
+.pv-footer-hills img:last-child {
+  right: -17.4%;
+}
+
+.pv-footer-hills[data-depth='1'] img {
+  bottom: -16.7%;
+  width: 71%;
+}
+
+.pv-footer-hills[data-depth='1'] img:first-child {
+  left: -20.9%;
+}
+
+.pv-footer-hills[data-depth='1'] img:last-child {
+  right: -20.9%;
+}
+
+/* Mist between the far and near hills. */
+.pv-footer-hills[data-depth='1']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 46%;
+  background: linear-gradient(to bottom,
+    rgb(var(--pv-c-paper-rgb) / 0) 0%,
+    rgb(var(--pv-c-paper-rgb) / 0.55) 40%,
+    rgb(var(--pv-c-paper-rgb) / 0) 85%);
+}
+
+.pv-footer-cta {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pv-s-16);
+}
+
+.pv-footer-note {
+  margin: 0;
+  color: var(--pv-fg-2);
+  font-size: var(--pv-text-md);
+}
+
+.pv-footer-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pv-s-8);
+}
+
+.pv-footer-nav {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pv-s-12);
+  font-size: var(--pv-text-md);
+}
+
+.pv-footer-nav a {
+  border-radius: var(--pv-r-xs);
+  color: var(--pv-fg-2);
+  text-decoration: none;
+  transition: color var(--pv-t-micro) var(--pv-ease-hover);
+}
+
+.pv-footer-nav a:hover {
+  color: var(--pv-fg);
+}
+
+.pv-footer-speaking {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pv-s-8);
+  max-width: 340px;
+  margin: var(--pv-s-64) 0 0;
+  color: var(--pv-fg-2);
+  font-size: var(--pv-text-md);
+  text-align: center;
+}
+
+.pv-footer-legal {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  margin: 0;
+  color: var(--pv-fg-on-ink);
+  font-size: var(--pv-text-xs);
+}
+
+/* ── Narrower screens: one column, the art below the words ───────────────── */
+
+@media (max-width: 1023px) {
+  .pv-features-grid,
+  .pv-how-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pv-dawn-grid {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .pv-dawn-text {
+    max-width: none;
+  }
+
+  .pv-dawn-shade {
+    background: rgb(var(--pv-c-ink-rgb) / 0.6);
+  }
+
+  /* The loop reads down the left edge. */
+  .pv-dawn-steps {
+    align-items: flex-start;
+  }
+
+  .pv-dawn-steps::before {
+    left: calc(var(--pv-s-8) - var(--pv-hairline));
+    right: auto;
+  }
+
+  .pv-dawn-steps li {
+    flex-direction: row-reverse;
+  }
+
+  .pv-footer {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    gap: var(--pv-s-32);
+    min-height: 0;
+  }
+
+  /* A last row kept clear for the orb and the hills. */
+  .pv-footer::after {
+    content: '';
+    height: 400px;
+  }
+
+  .pv-footer-cta,
+  .pv-footer-nav,
+  .pv-footer-legal {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .pv-footer-speaking {
+    display: none;
+  }
+
+  .pv-footer-legal {
+    position: absolute;
+    left: var(--pv-s-24);
+    bottom: var(--pv-s-24);
+  }
+
+  .pv-footer-orb {
+    top: calc(100% - 230px);
+  }
+
+  /* Wider hills, so the V still reads on a narrow footer. */
+  .pv-footer-hills img {
+    width: 110%;
+  }
+
+  .pv-footer-hills img:first-child {
+    left: -59.9%;
+  }
+
+  .pv-footer-hills img:last-child {
+    right: -59.9%;
+  }
+
+  .pv-footer-hills[data-depth='1'] img {
+    bottom: -8%;
+    width: 120%;
+  }
+
+  .pv-footer-hills[data-depth='1'] img:first-child {
+    left: -69.9%;
+  }
+
+  .pv-footer-hills[data-depth='1'] img:last-child {
+    right: -69.9%;
+  }
+
+  .pv-footer-wordmark {
+    top: calc(100% - 300px);
+  }
+}
+
+@media (max-width: 767px) {
+  .pv-landing-main > section,
+  .pv-footer {
+    margin-inline: var(--pv-s-8);
+  }
+
+  .pv-features,
+  .pv-statement,
+  .pv-facts {
+    padding-inline: var(--pv-s-8);
+  }
+
+  .pv-features,
+  .pv-statement,
+  .pv-facts {
+    padding-top: var(--pv-s-96);
+  }
+
+  .pv-dawn,
+  .pv-footer {
+    margin-top: var(--pv-s-96);
+  }
+
+  .pv-landing-title br {
+    display: none;
+  }
+
+  .pv-features-art {
+    height: 520px;
+  }
+
+  .pv-features-orb {
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+
+  .pv-features-card {
+    left: var(--pv-s-12);
+    right: var(--pv-s-12);
+    bottom: var(--pv-s-12);
+  }
+
+  .pv-dawn-grid,
+  .pv-how,
+  .pv-footer {
+    padding-inline: var(--pv-s-24);
+  }
+
+  .pv-dawn-grid {
+    padding-block: var(--pv-s-48);
+  }
+
+  .pv-how-steps {
+    margin-top: var(--pv-s-64);
+  }
+
+  .pv-fact:last-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pv-fact:last-child .pv-fact-value {
+    order: 0;
+    text-align: left;
+  }
+
+  .pv-footer-orb {
+    top: calc(100% - 170px);
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+
+  .pv-footer-wordmark {
+    top: calc(100% - 240px);
+  }
+
+  .pv-footer-hills img {
+    width: 170%;
+  }
+
+  .pv-footer-hills img:first-child {
+    left: -119.9%;
+  }
+
+  .pv-footer-hills img:last-child {
+    right: -119.9%;
+  }
+
+  .pv-footer-hills[data-depth='1'] img {
+    width: 180%;
+  }
+
+  .pv-footer-hills[data-depth='1'] img:first-child {
+    left: -129.9%;
+  }
+
+  .pv-footer-hills[data-depth='1'] img:last-child {
+    right: -129.9%;
+  }
 }

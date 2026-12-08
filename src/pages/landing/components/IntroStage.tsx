@@ -2,16 +2,12 @@ import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from '
 import { Brand, Button } from '@app/shared-components/ui';
 import type { OrbHandle } from '@app/hooks/useOrbState';
 import { useIntroProgress } from '../hooks/useIntroProgress';
-import { ACTIONS_Y, FRAME, HEAD, LAYER_COUNT, ORB, introFrame } from '../lib/introFrame';
+import { ACTIONS_Y, FRAME, HEAD, ORB, introFrame } from '../lib/introFrame';
 import { DISC_RATIO } from '../lib/orbRenderer';
+import { emptyValley, move, paintValley, sizeValley } from '../lib/valley';
 import { HEADLINE, NAV } from '../lib/copy';
 import { AgentOrb } from './AgentOrb';
-
-/* Recoloured scene layers, back to front (launch 1.6, step 1); their paint order is in landing.css. */
-const LAYERS = Array.from({ length: LAYER_COUNT }, (_, i) => `/scene/l${i + 1}.webp`);
-
-/* Light layers are drawn at this half-size (frame units) and scaled to the glow they show. */
-const LIGHT_R = 300;
+import { ValleyLayers } from './ValleyLayers';
 
 /* The hero panel the valley shrinks into: below the header, inset by --pv-s-16 (--pv-s-8 on a phone), --pv-r-sm corners. */
 const PANEL = { side: 16, bottom: 16, radius: 8 };
@@ -40,16 +36,8 @@ interface IntroStageProps {
   compact: boolean;
 }
 
-type Styled = HTMLElement | null;
-
-function move(el: Styled, transform: string, opacity?: number) {
-  if (!el) return;
-  el.style.transform = transform;
-  if (opacity !== undefined) el.style.opacity = opacity.toFixed(3);
-}
-
 /* Faded-out controls stay in the accessibility tree; they just do not take the pointer. */
-function reveal(el: Styled, amount: number) {
+function reveal(el: HTMLElement | null, amount: number) {
   if (!el) return;
   el.style.opacity = amount.toFixed(3);
   el.style.pointerEvents = amount > 0.5 ? 'auto' : 'none';
@@ -70,14 +58,7 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact }: Intro
   const stageRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
-  const layerRefs = useRef<(HTMLImageElement | null)[]>([]);
-  const skyRef = useRef<HTMLDivElement>(null);
-  const raysRef = useRef<HTMLDivElement>(null);
-  const mistRef = useRef<HTMLDivElement>(null);
-  const haloRef = useRef<HTMLDivElement>(null);
-  const dimRef = useRef<HTMLDivElement>(null);
-  const spillRef = useRef<HTMLDivElement>(null);
-  const vignetteRef = useRef<HTMLDivElement>(null);
+  const valley = useRef(emptyValley());
   const headRef = useRef<HTMLHeadingElement>(null);
   const orbRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -120,22 +101,11 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact }: Intro
       f.head.y = phone.headY;
       f.head.scale = HEAD.end;
     }
-    const px = (v: number) => `${(v * s).toFixed(1)}px`;
-    const at = (y: number) => `translate3d(0,${px(y)},0)`;
-
-    f.layers.forEach((layer, i) => move(layerRefs.current[i], `${at(layer.y)} scale(${layer.scale.toFixed(4)})`, layer.opacity));
-
-    const orbAt = at(f.orb.y);
-    move(skyRef.current, `${orbAt} scale(${(f.glow / LIGHT_R).toFixed(4)})`, f.lit);
-    move(raysRef.current, `${orbAt} rotate(${f.rays.toFixed(2)}deg) scale(${((f.glow * 0.95) / LIGHT_R).toFixed(4)})`, 0.55 * f.rise);
-    move(spillRef.current, `${orbAt} scale(${((f.glow * 1.6) / LIGHT_R).toFixed(4)})`, f.rise);
-    move(haloRef.current, `${orbAt} scale(${((f.orb.d * 1.1) / LIGHT_R).toFixed(4)})`, f.lit);
-    move(mistRef.current, at(f.tilt), f.lit);
-    if (dimRef.current) dimRef.current.style.opacity = (0.5 * (1 - f.rise)).toFixed(3);
-    move(vignetteRef.current, at(f.orb.y - FRAME.h / 2), f.rise);
-    move(orbRef.current, `${orbAt} scale(${(f.orb.d / ORB.d2).toFixed(4)})`);
+    paintValley(valley.current, f, s);
+    move(orbRef.current, `translate3d(0,${(f.orb.y * s).toFixed(1)}px,0) scale(${(f.orb.d / ORB.d2).toFixed(4)})`);
     if (orbRef.current) orbRef.current.style.zIndex = f.orb.front ? '95' : '15';
-    if (haloRef.current) haloRef.current.style.zIndex = f.orb.front ? '94' : '14';
+    const { halo } = valley.current;
+    if (halo) halo.style.zIndex = f.orb.front ? '94' : '14';
 
     move(
       headRef.current,
@@ -190,8 +160,7 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact }: Intro
       const frame = frameRef.current;
       if (frame) Object.assign(frame.style, { left: `${ox}px`, top: `${oy}px`, width: `${FRAME.w * s}px`, height: `${FRAME.h * s}px` });
 
-      const light = { left: `${(FRAME.cx - LIGHT_R) * s}px`, top: `${-LIGHT_R * s}px`, width: `${2 * LIGHT_R * s}px`, height: `${2 * LIGHT_R * s}px` };
-      for (const el of [skyRef.current, raysRef.current, spillRef.current, haloRef.current]) if (el) Object.assign(el.style, light);
+      sizeValley(valley.current, s);
 
       const top = headerRef.current?.offsetHeight ?? 0;
       const panel = compact ? PANEL_COMPACT : PANEL;
@@ -253,29 +222,9 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact }: Intro
     <div className="pv-intro" ref={introRef} data-still={still || compact || undefined} data-compact={compact || undefined}>
       <div className="pv-intro-stage" ref={stageRef}>
         <div className="pv-intro-scene" ref={sceneRef}>
-          <div className="pv-intro-frame" ref={frameRef}>
-            {LAYERS.map((src, i) => (
-              <img
-                key={src}
-                ref={(el) => {
-                  layerRefs.current[i] = el;
-                  if (el?.complete && el.naturalWidth) el.dataset.loaded = '';
-                }}
-                className="pv-intro-layer"
-                src={src}
-                alt=""
-                decoding="async"
-                draggable={false}
-                onLoad={(e) => { e.currentTarget.dataset.loaded = ''; }}
-              />
-            ))}
-            <div className="pv-intro-sky" ref={skyRef} aria-hidden="true" />
-            <div className="pv-intro-rays" ref={raysRef} aria-hidden="true" />
-            <div className="pv-intro-mist" ref={mistRef} aria-hidden="true" />
-            <div className="pv-intro-halo" ref={haloRef} aria-hidden="true" />
-            <div className="pv-intro-dim" ref={dimRef} aria-hidden="true" />
-            <div className="pv-intro-spill" ref={spillRef} aria-hidden="true" />
-            <div className="pv-intro-vignette" ref={vignetteRef} aria-hidden="true" />
+          <div className="pv-valley-frame" ref={frameRef}>
+            <ValleyLayers els={valley} />
+            <div className="pv-valley-halo" ref={(el) => { valley.current.halo = el; }} aria-hidden="true" />
             <h1 className="pv-intro-head" ref={headRef}>
               {HEADLINE[0]}{' '}
               <br />
