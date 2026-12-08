@@ -4,7 +4,7 @@ import type { FocusKey, IncomingSlide } from '@typings/slides';
  * The agent → browser protocol, over LiveKit's data channel on the
  * `ui-command` topic.
  *
- * Mirrors `portvilla-agent/agent/ui_commands.py`. There is exactly **one**
+ * Mirrors `portvilla-agent/agent/core/screen.py`. There is exactly **one**
  * content command: `SHOW_SLIDE`, carrying its payload inline. It replaced four
  * hardcoded `SHOW_*` commands, each of which needed matching changes in three
  * repositories before a new section could appear on screen — now the backend
@@ -14,6 +14,10 @@ import type { FocusKey, IncomingSlide } from '@typings/slides';
  * `SHOW_SLIDE` also carries `focusKey` (plan §15): the one thing on the slide
  * the agent is pointing at, or null. The same `slideId` with a new key is a
  * focus change, not a slide change — the stage keys its transition by id.
+ *
+ * Every message carries `"v": 1` (decision 0007). Packets stay tolerant: the
+ * version and any unknown field are ignored. The agent's `portvilla.screen`
+ * attribute holds the state these commands add up to; see `screenState.ts`.
  */
 export const UI_COMMAND_TOPIC = 'ui-command';
 
@@ -62,7 +66,7 @@ export function parseUiCommand(text: string): UiCommand | null {
  * a title. The payload itself is only inspected by the renderer that claims the
  * template, so it stays `unknown` until then.
  */
-function isSlideLike(value: unknown): value is IncomingSlide {
+export function isSlideLike(value: unknown): value is IncomingSlide {
   if (typeof value !== 'object' || value === null) return false;
   const slide = value as Record<string, unknown>;
   return (
@@ -77,7 +81,7 @@ function isSlideLike(value: unknown): value is IncomingSlide {
  * before focus existed sends none, and anything that is not a non-empty
  * string means "unfocused" rather than a dropped command.
  */
-function focusKeyOf(slide: IncomingSlide): FocusKey | null {
+export function focusKeyOf(slide: IncomingSlide): FocusKey | null {
   const key = (slide as unknown as Record<string, unknown>).focusKey;
   return typeof key === 'string' && key.length > 0 ? key : null;
 }

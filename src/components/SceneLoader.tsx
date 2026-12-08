@@ -16,9 +16,9 @@ import { useImagePreloader }            from '../hooks/useImagePreloader';
 import { useMouseParallax }             from '../hooks/useMouseParallax';
 import { useOrbState }                  from '../hooks/useOrbState';
 import { useLiveKitSession }            from '../hooks/useLiveKitSession';
-import type { UiCommand }               from '../hooks/useLiveKitSession';
 import LoaderOverlay                    from './LoaderOverlay';
 import SceneryOverlay                   from './SceneryOverlay';
+import TalkPrompt                       from './TalkPrompt';
 import TunnelOverlay                    from './TunnelOverlay';
 import WaitlistPanel                    from './WaitlistPanel';
 
@@ -75,14 +75,12 @@ export default function SceneLoader() {
    */
   const orbHandle = useOrbState();
 
-  const handleUiCommand = useCallback((cmd: UiCommand) => {
-    if (cmd.type === 'SHOW_WAITLIST') {
-      setOrbVanishing(true);
-      setTimeout(() => setWaitlistVisible(true), 350);
-    }
+  const handleWaitlist = useCallback(() => {
+    setOrbVanishing(true);
+    setTimeout(() => setWaitlistVisible(true), 350);
   }, []);
 
-  useLiveKitSession(orbVisible, orbHandle, { onUiCommand: handleUiCommand });
+  const voice = useLiveKitSession(orbVisible, orbHandle, { onWaitlist: handleWaitlist });
 
   /* Phase 1 → 2: assets loaded, fade out loader, reveal scenery */
   useEffect(() => {
@@ -189,6 +187,12 @@ export default function SceneLoader() {
           orbEntranceRef={orbEntranceRef}
         />
       </div>
+
+      <TalkPrompt
+        visible={orbVisible && voice.canTalk && !waitlistVisible && !orbVanishing}
+        micBlocked={voice.micBlocked}
+        onTalk={voice.talk}
+      />
 
       <WaitlistPanel visible={waitlistVisible} onDismiss={() => { setWaitlistVisible(false); setOrbVanishing(false); }} />
 

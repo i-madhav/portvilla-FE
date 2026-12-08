@@ -38,21 +38,29 @@ export function VoiceStage({ voice, agentName, ownerName, prompts }: VoiceStageP
     );
   }
 
-  if (status === 'idle' || status === 'error') {
+  if (status === 'idle' || status === 'error' || status === 'busy') {
     return (
       <Panel className="pv-voice-idle" padded={false}>
         <div className="pv-voice-intro">
           <span className="pv-presence" data-size="lg" data-activity="waiting" aria-hidden="true" />
           <h2 className="pv-h2">Ask {agentName} about {ownerName}</h2>
           <p className="pv-body">
-            {agentName} answers out loud from what {ownerName} has saved, and puts the matching slide here while it speaks.
+            {agentName} is an AI assistant, not {ownerName}. It answers out loud from what {ownerName} has saved, and
+            puts the matching slide here while it speaks.
           </p>
         </div>
         <Button variant="primary" size="lg" icon="mic" onClick={start}>Talk to {agentName}</Button>
-        <p className="pv-small" role={status === 'error' ? 'alert' : undefined}>
+        <p className="pv-small" role={status === 'idle' ? undefined : 'alert'}>
           {status === 'error'
             ? 'Couldn’t start the conversation. Try again in a moment.'
-            : 'Uses your microphone · ask anything about this work'}
+            : status === 'busy'
+              ? `${agentName} is busy right now. Try again in a few minutes.`
+              : 'Your microphone turns on when you press Talk'}
+        </p>
+        {/* Decision 0009 (agent repo): say what happens to the visitor's voice before the mic is on. */}
+        <p className="pv-small">
+          What you say is turned into text by our speech providers so {agentName} can answer. We don’t keep a
+          recording or a transcript.
         </p>
         {prompts.length > 0 ? (
           <div className="pv-voice-prompts">

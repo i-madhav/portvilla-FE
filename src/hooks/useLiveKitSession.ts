@@ -1,221 +1,105 @@
-import { useEffect, useRef } from 'react';
-import {
-  Room,
-  RoomEvent,
-  Track,
-  type Participant,
-  type RemoteParticipant,
-  type RemoteTrackPublication,
-} from 'livekit-client';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createGuestSession } from '@app/lib/api';
-import { UI_COMMAND_TOPIC, parseUiCommand } from '@app/lib/livekit/uiCommands';
-import type { UiCommand, UiCommandType } from '@app/lib/livekit/uiCommands';
+import { useAgentRoom } from './useAgentRoom';
 import type { OrbHandle } from './useOrbState';
 
-const LIVEKIT_URL = import.meta.env.VITE_LIVEKIT_URL ?? 'wss://portvilla-crjwmpba.livekit.cloud';
+/** Fresh tokens to try after a failed join, per page load. */
+const MAX_REMINTS = 2;
 
-export type { UiCommand, UiCommandType };
+/** What the landing page needs to offer the visitor the microphone. */
+export interface LiveKitSession {
+  /** The agent is in the room and the visitor's microphone is still off. */
+  canTalk: boolean;
+  /** The browser refused the microphone. */
+  micBlocked: boolean;
+  /** Turn the microphone on. Call it from the visitor's tap. */
+  talk: () => void;
+}
 
 export interface LiveKitSessionOptions {
-  onUiCommand?: (cmd: UiCommand) => void;
+  /** The intro agent has shown the waitlist (once per conversation). */
+  onWaitlist?: () => void;
 }
 
 /**
- * Creates a guest session on mount, then connects to the LiveKit room the
- * first time the orb becomes visible. The connection is permanent for the
- * page lifetime — orbVisible toggling (GSAP scroll) never tears it down.
+ * The landing page's intro conversation.
+ *
+ * Mints a guest session on mount, so joining is instant, then joins the room
+ * the first time the orb becomes visible (a failed join mints a fresh token and
+ * tries again, up to MAX_REMINTS times), listen-only: the agent introduces itself as an AI, and the
+ * microphone turns on only when the visitor taps Talk (decision 0009 in the
+ * agent repo). Scrolling is not consent to be heard. The connection lasts for
+ * the page's lifetime: the orb scrolling in and out (GSAP) never tears it down.
+ * The room itself is `useAgentRoom`; this hook only decides when to join and
+ * drives the orb.
  */
 export function useLiveKitSession(
   orbVisible: boolean,
   orbHandle: OrbHandle,
   options: LiveKitSessionOptions = {},
-) {
-  /* Keep callback ref fresh so the room handler always calls latest version */
-  const onUiCommandRef = useRef(options.onUiCommand);
-  onUiCommandRef.current = options.onUiCommand;
+): LiveKitSession {
+  const room = useAgentRoom({ amplitudeRef: orbHandle.amplitudeRef });
+  const { connect, connection, activity, screen, micOn, micBlocked, enableMic } = room;
 
-  /* Stable refs — never trigger re-renders */
-  const tokenRef       = useRef<string | null>(null);
-  const roomNameRef    = useRef<string | null>(null);
-  const hasConnected   = useRef(false);   /* one-way latch: never reset */
-  const analyserRef    = useRef<AnalyserNode | null>(null);
-  const rafRef         = useRef<number>(0);
-  const dataArrayRef   = useRef<Uint8Array | null>(null);
-  const audioElRef     = useRef<HTMLAudioElement | null>(null);
-  const roomRef        = useRef<Room | null>(null);
+  const onWaitlistRef = useRef(options.onWaitlist);
+  onWaitlistRef.current = options.onWaitlist;
 
-  /* ── Step 1: fetch guest session immediately on mount ─────────────────── */
-  useEffect(() => {
-    let cancelled = false;
+  /* State, not a ref: a mint that lands after the orb appeared must trigger the join. */
+  const [token, setToken] = useState<string | null>(null);
+  const joinedRef = useRef(false); /* latch: join once; reset only by a failed join */
+  const mountedRef = useRef(true);
+  const remintsRef = useRef(0);
 
+  const mint = useCallback(() => {
     createGuestSession()
-      .then(session => {
-        if (cancelled) return;
-        tokenRef.current    = session.participantToken;
-        roomNameRef.current = session.roomName;
+      .then((session) => {
+        if (mountedRef.current) setToken(session.participantToken);
       })
-      .catch(err => {
-        if (!cancelled) console.error('[LiveKit] session creation failed', err);
+      .catch((err: unknown) => {
+        if (mountedRef.current) console.error('[intro-voice] session creation failed', err);
       });
-
-    /* Teardown: disconnect room if component unmounts entirely */
-    return () => {
-      cancelled = true;
-      roomRef.current?.disconnect();
-    };
   }, []);
 
-  /* ── Step 2: watch for orb becoming visible, connect exactly once ─────── */
   useEffect(() => {
-    if (!orbVisible)        return;   /* orb not visible yet          */
-    if (hasConnected.current) return; /* already connected — do nothing */
-    if (!tokenRef.current)  return;   /* token not ready yet          */
-
-    hasConnected.current = true;      /* latch: never attempt again   */
-
-    const room = new Room();
-    roomRef.current = room;
-
-    /* ── Amplitude tracking for orb visual ─────────────────────────────── */
-    const startAmplitudeTracking = (track: MediaStreamTrack) => {
-      const ctx      = new AudioContext();
-      const source   = ctx.createMediaStreamSource(new MediaStream([track]));
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;
-      source.connect(analyser);
-      analyserRef.current  = analyser;
-      dataArrayRef.current = new Uint8Array(analyser.frequencyBinCount);
-
-      const tick = () => {
-        if (!analyserRef.current || !dataArrayRef.current) return;
-        analyserRef.current.getByteFrequencyData(dataArrayRef.current);
-        const rms = dataArrayRef.current.reduce((s, v) => s + v * v, 0) / dataArrayRef.current.length;
-        orbHandle.amplitudeRef.current = Math.sqrt(rms) / 128;
-        rafRef.current = requestAnimationFrame(tick);
-      };
-      rafRef.current = requestAnimationFrame(tick);
+    mountedRef.current = true;
+    mint();
+    return () => {
+      mountedRef.current = false;
     };
+  }, [mint]);
 
-    const stopAmplitudeTracking = () => {
-      cancelAnimationFrame(rafRef.current);
-      analyserRef.current  = null;
-      dataArrayRef.current = null;
-      orbHandle.amplitudeRef.current = 0;
-    };
-
-    /* ── Room event handlers ────────────────────────────────────────────── */
-    room.on(RoomEvent.TrackSubscribed, (
-      track,
-      _pub: RemoteTrackPublication,
-      participant: RemoteParticipant,
-    ) => {
-      console.log('[LiveKit] track subscribed:', track.kind, 'from', participant.identity);
-      if (track.kind !== Track.Kind.Audio) return;
-      if (participant.isLocal)             return;
-
-      /* Explicitly attach to a DOM <audio> element to guarantee playback */
-      const el = track.attach();
-      el.autoplay = true;
-      el.muted    = false;
-      document.body.appendChild(el);
-      audioElRef.current = el;
-      console.log('[LiveKit] audio element attached, muted:', el.muted);
-
-      startAmplitudeTracking(track.mediaStreamTrack);
-    });
-
-    room.on(RoomEvent.TrackUnsubscribed, (
-      track,
-      _pub: RemoteTrackPublication,
-      participant: RemoteParticipant,
-    ) => {
-      console.log('[LiveKit] TrackUnsubscribed — kind:', track.kind, '| from:', participant.identity);
-      if (track.kind !== Track.Kind.Audio) return;
-      if (participant.isLocal)             return;
-
-      track.detach();
-      audioElRef.current?.remove();
-      audioElRef.current = null;
-      stopAmplitudeTracking();
-      orbHandle.setIdle();
-    });
-
-    room.on(RoomEvent.ParticipantConnected, (participant: RemoteParticipant) => {
-      console.log('[LiveKit] ParticipantConnected — identity:', participant.identity, '| isAgent:', participant.isAgent);
-      if (!participant.isLocal) orbHandle.setListening();
-    });
-
-    room.on(RoomEvent.ParticipantDisconnected, (participant: RemoteParticipant) => {
-      console.log('[LiveKit] ParticipantDisconnected — identity:', participant.identity);
-    });
-
-    /* Per-utterance speaking detection via active speakers list */
-    room.on(RoomEvent.ActiveSpeakersChanged, (speakers: Participant[]) => {
-      const ids = speakers.map(s => s.identity);
-      const agentSpeaking = speakers.some(s => !s.isLocal);
-      console.log('[LiveKit] ActiveSpeakersChanged — speakers:', ids, '| agentSpeaking:', agentSpeaking);
-      if (agentSpeaking) {
-        orbHandle.setSpeaking();
-      } else if (room.remoteParticipants.size > 0) {
-        orbHandle.setListening();
+  /* Join the first time the orb is visible and a token is ready. */
+  useEffect(() => {
+    if (!orbVisible || joinedRef.current || !token) return;
+    joinedRef.current = true;
+    connect(token, { mic: false }).catch((err: unknown) => {
+      console.error('[intro-voice] connect failed', err);
+      joinedRef.current = false;
+      setToken(null);
+      // Tokens live 10 minutes: a visitor who lingered before scrolling holds an expired
+      // one. Mint a fresh one, and its arrival retries the join. Capped, so an outage
+      // does not turn into a mint loop; after that the orb just stays quiet.
+      if (remintsRef.current < MAX_REMINTS) {
+        remintsRef.current += 1;
+        mint();
       }
     });
+  }, [orbVisible, token, connect, mint]);
 
-    room.on(RoomEvent.Connected, () => {
-      const participants = [...room.remoteParticipants.values()].map(p => p.identity);
-      console.log('[LiveKit] Connected — room:', room.name, '| existing participants:', participants);
-    });
+  /* The orb mirrors the conversation. It never looks like it is listening while the mic is off. */
+  useEffect(() => {
+    if (connection === 'idle') {
+      if (joinedRef.current) orbHandle.setDormant();
+      return;
+    }
+    if (activity === 'speaking') orbHandle.setSpeaking();
+    else if (activity === 'listening' && micOn) orbHandle.setListening();
+    else orbHandle.setIdle();
+  }, [connection, activity, micOn, orbHandle]);
 
-    room.on(RoomEvent.AudioPlaybackStatusChanged, () => {
-      console.log('[LiveKit] AudioPlaybackStatusChanged — canPlaybackAudio:', room.canPlaybackAudio);
-    });
+  useEffect(() => {
+    if (screen.waitlist) onWaitlistRef.current?.();
+  }, [screen.waitlist]);
 
-    room.on(RoomEvent.TranscriptionReceived, (segments, participant) => {
-      const who = participant?.identity ?? 'unknown';
-      for (const seg of segments) {
-        console.log(`[LiveKit] TranscriptionReceived — ${who}: "${seg.text}" | final: ${seg.final}`);
-      }
-    });
-
-    room.on(RoomEvent.DataReceived, (payload, participant, kind, topic) => {
-      try {
-        const text = new TextDecoder().decode(payload);
-        console.log('[LiveKit] DataReceived — from:', participant?.identity ?? 'server', '| topic:', topic ?? '(none)', '| kind:', kind, '| body:', text);
-
-        if (topic === UI_COMMAND_TOPIC) {
-          const cmd = parseUiCommand(text);
-          if (!cmd) {
-            console.warn('[LiveKit] ui-command not understood, ignoring:', text);
-            return;
-          }
-          console.log('[LiveKit] ui-command matched → dispatching to handler');
-          onUiCommandRef.current?.(cmd);
-        }
-      } catch (err) {
-        console.warn('[LiveKit] DataReceived — could not decode payload as UTF-8 (binary?)', err);
-      }
-    });
-
-    room.on(RoomEvent.Disconnected, () => {
-      stopAmplitudeTracking();
-      audioElRef.current?.remove();
-      audioElRef.current = null;
-      orbHandle.setDormant();
-    });
-
-    room
-      .connect(LIVEKIT_URL, tokenRef.current)
-      .then(async () => {
-        console.log('[LiveKit] connected to room', roomNameRef.current, '| state:', room.state);
-        await room.startAudio();
-        console.log('[LiveKit] canPlaybackAudio:', room.canPlaybackAudio);
-        await room.localParticipant.setMicrophoneEnabled(true);
-        console.log('[LiveKit] microphone enabled');
-      })
-      .catch(err => {
-        console.error('[LiveKit] connect failed', err);
-        hasConnected.current = false; /* allow retry on next orbVisible tick */
-      });
-
-  }, [orbVisible, orbHandle]);
+  return { canTalk: connection === 'live' && !micOn, micBlocked, talk: enableMic };
 }
