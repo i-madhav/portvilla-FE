@@ -15,9 +15,9 @@ interface VoiceStageProps {
  * The conversation surface: a presence indicator and whatever the agent has put
  * on screen.
  *
- * Deliberately **not** the landing page's `OrbCore` — that is a three.js mesh
- * wired into the scroll-driven camera rig. A portfolio is a document, so its
- * agent gets a document-sized presence. `ORB_TO_PIP` / `ORB_FULLSCREEN` map
+ * Deliberately **not** the landing page's `AgentOrb` — that is a WebGL orb
+ * sized for the landing's scroll intro and hero. A portfolio is a document, so
+ * its agent gets a document-sized presence. `ORB_TO_PIP` / `ORB_FULLSCREEN` map
  * onto the two layouts below, which is the entire layout state machine.
  *
  * At ≥1024px this fills the public page's stage column, so the idle state is
