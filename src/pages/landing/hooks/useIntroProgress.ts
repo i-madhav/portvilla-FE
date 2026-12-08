@@ -16,11 +16,15 @@ const SETTLED = 0.0005;
  *
  * `onFrame` should write styles through refs: one React render per frame
  * would bring back the lag this replaces (GSAP's `scrub: 20`).
+ *
+ * `still` (reduced motion, phones) skips the intro: one frame at the end, no
+ * scroll listening; the stage is then simply the hero.
  */
 export function useIntroProgress(
   intro: React.RefObject<HTMLElement>,
   stage: React.RefObject<HTMLElement>,
   onFrame: (p: number) => void,
+  still: boolean,
 ): { skip: () => void } {
   const onFrameRef = useRef(onFrame);
   onFrameRef.current = onFrame;
@@ -28,6 +32,10 @@ export function useIntroProgress(
   const rangeRef = useRef(1);
 
   useEffect(() => {
+    if (still) {
+      onFrameRef.current(1);
+      return;
+    }
     let p = 0;
     let goal = 0;
     let raf = 0;
@@ -70,7 +78,7 @@ export function useIntroProgress(
       window.removeEventListener('scroll', kick);
       window.removeEventListener('resize', onResize);
     };
-  }, [intro, stage]);
+  }, [intro, stage, still]);
 
   /* To the end of the intro: the hero, formed. Instant, so it is not a second animation. */
   const skip = useCallback(() => {

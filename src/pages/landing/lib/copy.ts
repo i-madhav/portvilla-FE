@@ -21,5 +21,6 @@ export const VOICE = {
     'You’re talking to an AI assistant. Your mic turns on only when you tap. What you say is turned into text by our speech providers so it can answer; we don’t keep a recording or a transcript.',
   listening: 'Listening. Go ahead and ask.',
   notReady: 'Portvilla’s voice is still connecting. Try again in a moment.',
+  connecting: 'Connecting to Portvilla…',
   micBlocked: 'Your browser blocked the microphone. Allow it for this site, then tap again.',
 } as const;

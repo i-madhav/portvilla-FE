@@ -261,3 +261,39 @@
 .pv-intro-dim {
   inset: 0;
 }
+
+/* ── Still: no intro (reduced motion, phones) ───────────────────────────────
+   The stage alone, drawn at the intro's last frame: it is simply the hero. */
+
+.pv-intro[data-still] {
+  height: auto;
+}
+
+/* ── Phone hero (landing/mockup/LandingPhone.dc.html) ───────────────────────
+   IntroStage places the headline, orb and buttons by share of the panel; this
+   wraps the headline, stacks the buttons and trims the header to Sign in. */
+
+.pv-intro[data-compact] .pv-landing-header {
+  padding: 0 var(--pv-s-16);
+}
+
+.pv-intro[data-compact] .pv-landing-header-create {
+  display: none;
+}
+
+.pv-intro[data-compact] .pv-intro-head {
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.pv-intro[data-compact] .pv-intro-head br {
+  display: none;
+}
+
+.pv-intro[data-compact] .pv-intro-actions {
+  align-items: stretch;
+}
+
+.pv-intro[data-compact] .pv-intro-actions-row {
+  flex-direction: column;
+}
