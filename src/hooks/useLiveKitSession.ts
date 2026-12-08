@@ -12,6 +12,8 @@ export interface LiveKitSession {
   canTalk: boolean;
   /** The browser refused the microphone. */
   micBlocked: boolean;
+  /** The visitor's microphone is on: the agent can hear them. */
+  talking: boolean;
   /** Turn the microphone on. Call it from the visitor's tap. */
   talk: () => void;
 }
@@ -101,5 +103,5 @@ export function useLiveKitSession(
     if (screen.waitlist) onWaitlistRef.current?.();
   }, [screen.waitlist]);
 
-  return { canTalk: connection === 'live' && !micOn, micBlocked, talk: enableMic };
+  return { canTalk: connection === 'live' && !micOn, micBlocked, talking: micOn, talk: enableMic };
 }

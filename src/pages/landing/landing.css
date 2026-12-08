@@ -27,3 +27,237 @@
   background: radial-gradient(circle, var(--pv-c-violet) 0%, var(--pv-c-violet-deep) 100%);
   box-shadow: inset 0 0 0 6px rgb(var(--pv-c-violet-soft-rgb) / 0.65);
 }
+
+/* ── Page ────────────────────────────────────────────────────────────────── */
+
+.pv-landing {
+  background: var(--pv-c-paper);
+  color: var(--pv-fg);
+}
+
+/* ── Scroll intro ────────────────────────────────────────────────────────────
+   A tall block with a sticky, viewport-high stage. Its height is the intro's
+   length (two screens of scroll); useIntroProgress measures it. The intro
+   ends as the hero: the stage then scrolls away like any section.
+   Sizes and positions are set on resize; each frame writes only transform
+   and opacity (and the hand-off's clip-path). */
+
+.pv-intro {
+  position: relative;
+  height: 300svh;
+}
+
+.pv-intro-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.pv-intro-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--pv-c-ink);
+}
+
+.pv-intro-frame {
+  position: absolute;
+}
+
+.pv-intro-frame > * {
+  position: absolute;
+  pointer-events: none;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.pv-intro-layer {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  visibility: hidden;
+}
+
+/* Paint order, back to front, with room between for the light layers. */
+.pv-intro-layer:nth-of-type(1) { z-index: 10; }
+.pv-intro-layer:nth-of-type(2) { z-index: 20; }
+.pv-intro-layer:nth-of-type(3) { z-index: 30; }
+.pv-intro-layer:nth-of-type(4) { z-index: 40; }
+.pv-intro-layer:nth-of-type(5) { z-index: 50; }
+.pv-intro-layer:nth-of-type(6) { z-index: 60; }
+.pv-intro-layer:nth-of-type(7) { z-index: 70; }
+
+/* Each layer fades in as it decodes; the keyframe runs to the frame's own opacity. */
+.pv-intro-layer[data-loaded] {
+  visibility: visible;
+  animation: pv-intro-fade var(--pv-t-enter) var(--pv-ease-enter);
+}
+
+@keyframes pv-intro-fade {
+  from { opacity: 0; }
+}
+
+/* The light. Each layer is drawn once at a fixed size round the frame's centre
+   line and moved with transform and opacity; the stops are its full strength. */
+
+.pv-intro-sky,
+.pv-intro-spill {
+  mix-blend-mode: screen;
+}
+
+.pv-intro-sky {
+  z-index: 12;
+  background: radial-gradient(circle closest-side,
+    rgb(var(--pv-c-white-rgb) / 0.85) 0%,
+    rgb(var(--pv-c-paper-rgb) / 0.6) 16%,
+    rgb(var(--pv-c-lavender-rgb) / 0.38) 38%,
+    rgb(var(--pv-c-violet-soft-rgb) / 0.14) 64%,
+    rgb(var(--pv-c-violet-soft-rgb) / 0) 100%);
+}
+
+.pv-intro-rays {
+  z-index: 13;
+  mix-blend-mode: screen;
+  background: repeating-conic-gradient(rgb(var(--pv-c-white-rgb) / 0.22) 0deg 1.6deg, rgb(var(--pv-c-white-rgb) / 0) 4deg 11deg);
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 0%, rgb(0 0 0 / 0.4) 45%, transparent 100%);
+  mask-image: radial-gradient(circle closest-side, #000 0%, rgb(0 0 0 / 0.4) 45%, transparent 100%);
+}
+
+.pv-intro-mist {
+  z-index: 25;
+  background: linear-gradient(to bottom,
+    rgb(var(--pv-c-paper-rgb) / 0) 38%,
+    rgb(var(--pv-c-paper-rgb) / 0.55) 58%,
+    rgb(var(--pv-c-lavender-rgb) / 0.28) 74%,
+    rgb(var(--pv-c-lavender-rgb) / 0) 92%);
+}
+
+.pv-intro-halo {
+  background: radial-gradient(circle closest-side,
+    rgb(var(--pv-c-white-rgb) / 0.7) 0%,
+    rgb(var(--pv-c-paper-rgb) / 0.4) 30%,
+    rgb(var(--pv-c-lavender-rgb) / 0.18) 55%,
+    rgb(var(--pv-c-lavender-rgb) / 0) 72%);
+}
+
+.pv-intro-dim {
+  z-index: 74;
+  background: var(--pv-c-ink);
+}
+
+.pv-intro-spill {
+  z-index: 75;
+  background: radial-gradient(circle closest-side,
+    rgb(var(--pv-c-white-rgb) / 0.16) 0%,
+    rgb(var(--pv-c-violet-soft-rgb) / 0.12) 40%,
+    rgb(var(--pv-c-violet-soft-rgb) / 0) 100%);
+}
+
+/* Twice the frame's height, so it still covers the frame as it follows the orb. */
+.pv-intro-vignette {
+  z-index: 76;
+  left: 0;
+  right: 0;
+  top: -50%;
+  height: 200%;
+  background: radial-gradient(ellipse 75% 35% at 50% 50%,
+    rgb(var(--pv-c-ink-rgb) / 0) 55%,
+    rgb(var(--pv-c-ink-rgb) / 0.32) 100%);
+}
+
+/* The headline is the page's h1, in the scene from the first frame for
+   screen readers; its size is set from the frame's scale. */
+.pv-intro-head {
+  z-index: 90;
+  left: 0;
+  right: 0;
+  top: 0;
+  margin: 0;
+  color: var(--pv-c-ink);
+  font-family: var(--pv-font-serif);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-align: center;
+  white-space: nowrap;
+  transform-origin: 50% 50%;
+}
+
+/* ── Header: the intro's bar, then the landing's nav ─────────────────────── */
+
+.pv-landing-header {
+  position: absolute;
+  z-index: 100;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--pv-s-12);
+  height: var(--pv-s-64);
+  padding: 0 var(--pv-s-32);
+  transition: color var(--pv-t-quick) var(--pv-ease-hover);
+}
+
+.pv-landing-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--pv-s-8);
+  margin-left: auto;
+}
+
+.pv-intro-skip {
+  position: absolute;
+  right: var(--pv-s-32);
+}
+
+/* The hero's buttons and the consent line, under the orb. */
+.pv-intro-actions {
+  position: absolute;
+  z-index: 101;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pv-s-12);
+  padding: 0 var(--pv-s-24);
+  text-align: center;
+}
+
+.pv-intro-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--pv-s-12);
+}
+
+.pv-intro-consent {
+  max-width: 440px;
+  margin: 0;
+  color: var(--pv-fg-2);
+  font-size: var(--pv-text-xs);
+  line-height: var(--pv-lh-normal);
+}
+
+.pv-intro-hint {
+  position: absolute;
+  z-index: 100;
+  left: 0;
+  right: 0;
+  bottom: var(--pv-s-24);
+  margin: 0;
+  color: var(--pv-c-paper);
+  font-size: var(--pv-text-xs);
+  font-weight: 500;
+  text-align: center;
+  pointer-events: none;
+}
+
+.pv-intro-mist,
+.pv-intro-dim {
+  inset: 0;
+}

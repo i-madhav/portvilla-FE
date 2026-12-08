@@ -19,6 +19,9 @@ const FRAG_PRELUDE = 'precision highp float;\n';
  */
 const PLANE_HALF = 0.6;
 
+/** The disc's diameter as a share of the orb's box, at state scale 1. */
+export const DISC_RATIO = 0.88 * PLANE_HALF;
+
 /* Two triangles over the plane: x, y, z, then u, v. */
 const QUAD = new Float32Array([
   -1, -1, 0, 0, 0,

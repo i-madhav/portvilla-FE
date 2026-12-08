@@ -36,6 +36,7 @@
   --pv-c-citron-rgb: 216 243 90;      /* theme `citron.DEFAULT`   #D8F35A     */
   --pv-c-teal-rgb: 8 145 178;         /* theme `teal.DEFAULT`     #0891B2     */
   --pv-c-moss-rgb: 77 124 15;         /* theme `moss.DEFAULT`     #4D7C0F     */
+  --pv-c-lavender-rgb: 221 214 254;   /* landing dawn light only  #DDD6FE     */
 
   --pv-c-black: rgb(var(--pv-c-black-rgb));
   --pv-c-ink: rgb(var(--pv-c-ink-rgb));
@@ -197,6 +198,7 @@
   /* ══ 4 · TYPOGRAPHY ════════════════════════════════════════════════════ */
   /* Two families, both already loaded by the app's own `@import`. */
   --pv-font-sans: 'Bricolage Grotesque', system-ui, sans-serif;
+  --pv-font-serif: 'Newsreader', Georgia, serif; /* landing display headlines only (launch 1.6, L1) */
   --pv-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
   /* Seven steps, ~1.2 ratio. Every piece of text on the screen maps to one of
