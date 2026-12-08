@@ -117,15 +117,14 @@ export default function LandingPage() {
             <p className="pv-intro-consent" role={alerting ? 'alert' : 'status'}>{message}</p>
           </>
         }
-      />
-      <main className="pv-landing-main">
+      >
         <SourcesStrip />
         <FeatureTabs />
         <DawnBand />
         <HowItWorks />
         <Statement />
         <Facts />
-      </main>
+      </IntroStage>
       <Footer />
     </div>
   );

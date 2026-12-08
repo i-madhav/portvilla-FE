@@ -18,11 +18,6 @@ export interface LiveKitSession {
   talk: () => void;
 }
 
-export interface LiveKitSessionOptions {
-  /** The intro agent has shown the waitlist (once per conversation). */
-  onWaitlist?: () => void;
-}
-
 /**
  * The landing page's intro conversation.
  *
@@ -31,20 +26,16 @@ export interface LiveKitSessionOptions {
  * tries again, up to MAX_REMINTS times), listen-only: the agent introduces itself as an AI, and the
  * microphone turns on only when the visitor taps Talk (decision 0009 in the
  * agent repo). Scrolling is not consent to be heard. The connection lasts for
- * the page's lifetime: the orb scrolling in and out (GSAP) never tears it down.
+ * the page's lifetime: the orb scrolling in and out never tears it down.
  * The room itself is `useAgentRoom`; this hook only decides when to join and
  * drives the orb.
  */
 export function useLiveKitSession(
   orbVisible: boolean,
   orbHandle: OrbHandle,
-  options: LiveKitSessionOptions = {},
 ): LiveKitSession {
   const room = useAgentRoom({ amplitudeRef: orbHandle.amplitudeRef });
-  const { connect, connection, activity, screen, micOn, micBlocked, enableMic } = room;
-
-  const onWaitlistRef = useRef(options.onWaitlist);
-  onWaitlistRef.current = options.onWaitlist;
+  const { connect, connection, activity, micOn, micBlocked, enableMic } = room;
 
   /* State, not a ref: a mint that lands after the orb appeared must trigger the join. */
   const [token, setToken] = useState<string | null>(null);
@@ -98,10 +89,6 @@ export function useLiveKitSession(
     else if (activity === 'listening' && micOn) orbHandle.setListening();
     else orbHandle.setIdle();
   }, [connection, activity, micOn, orbHandle]);
-
-  useEffect(() => {
-    if (screen.waitlist) onWaitlistRef.current?.();
-  }, [screen.waitlist]);
 
   return { canTalk: connection === 'live' && !micOn, micBlocked, talking: micOn, talk: enableMic };
 }

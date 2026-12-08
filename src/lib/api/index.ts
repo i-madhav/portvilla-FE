@@ -31,4 +31,3 @@ export { publicProfileLabel, publicProfileUrl } from './publicProfile';
 
 export { createGuestSession, createUserSession, type SessionResponse } from './sessionApi';
 
-export { submitWaitlist } from './waitlistApi';

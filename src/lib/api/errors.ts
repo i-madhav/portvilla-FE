@@ -3,7 +3,7 @@
  *
  * Previously a failed call surfaced as one of three different shapes depending
  * on which helper you happened to hit: `ApiError` from ApiClient, a bare
- * `Error` from sessionApi/waitlistApi, and an `Error` with a bolted-on `status`
+ * `Error` from sessionApi (and a since-removed waitlist client), and an `Error` with a bolted-on `status`
  * from the multipart upload helper. Callers could not branch on status
  * uniformly, so most of them just showed a generic message.
  */

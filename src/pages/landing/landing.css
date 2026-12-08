@@ -31,6 +31,7 @@
 /* ── Page ────────────────────────────────────────────────────────────────── */
 
 .pv-landing {
+  position: relative;
   background: var(--pv-c-paper);
   color: var(--pv-fg);
 }
@@ -211,17 +212,33 @@
 
 /* ── Header: the intro's bar, then the landing's nav ─────────────────────── */
 
-.pv-landing-header {
+/* The header's track, outside <main>: the intro's scroll range (its 300svh
+   less the 100svh stage) plus the header, so the sticky header is pinned
+   exactly while the stage is, then scrolls away with the hero. Without the
+   intro the track is just the header. */
+.pv-landing-top {
   position: absolute;
   z-index: 100;
   top: 0;
   left: 0;
   right: 0;
+  height: calc(200svh + var(--pv-s-64));
+  pointer-events: none;
+}
+
+.pv-landing-top[data-still] {
+  height: var(--pv-s-64);
+}
+
+.pv-landing-header {
+  position: sticky;
+  top: 0;
   display: flex;
   align-items: center;
   gap: var(--pv-s-12);
   height: var(--pv-s-64);
   padding: 0 var(--pv-s-32);
+  pointer-events: auto;
   transition: color var(--pv-t-quick) var(--pv-ease-hover);
 }
 
@@ -323,11 +340,11 @@
    IntroStage places the headline, orb and buttons by share of the panel; this
    wraps the headline, stacks the buttons and trims the header to Sign in. */
 
-.pv-intro[data-compact] .pv-landing-header {
+.pv-landing-top[data-compact] .pv-landing-header {
   padding: 0 var(--pv-s-16);
 }
 
-.pv-intro[data-compact] .pv-landing-header-create {
+.pv-landing-top[data-compact] .pv-landing-header-create {
   display: none;
 }
 

@@ -34,6 +34,8 @@ interface IntroStageProps {
   still: boolean;
   /** The phone hero layout. Implies `still`. */
   compact: boolean;
+  /** The rest of the page's main content, after the hero. */
+  children?: ReactNode;
 }
 
 /* Faded-out controls stay in the accessibility tree; they just do not take the pointer. */
@@ -53,7 +55,7 @@ function reveal(el: HTMLElement | null, amount: number) {
  * (Tab from the top of the page) skips to the end, so the keyboard is never
  * stuck behind the animation.
  */
-export function IntroStage({ orb, onAwake, nav, actions, still, compact }: IntroStageProps) {
+export function IntroStage({ orb, onAwake, nav, actions, still, compact, children }: IntroStageProps) {
   const introRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
@@ -218,24 +220,16 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact }: Intro
     actionsRef.current?.querySelector<HTMLElement>('button, a')?.focus();
   }, [skip]);
 
+  const stillAttr = still || compact || undefined;
+  const compactAttr = compact || undefined;
   return (
-    <div className="pv-intro" ref={introRef} data-still={still || compact || undefined} data-compact={compact || undefined}>
-      <div className="pv-intro-stage" ref={stageRef}>
-        <div className="pv-intro-scene" ref={sceneRef}>
-          <div className="pv-valley-frame" ref={frameRef}>
-            <ValleyLayers els={valley} />
-            <div className="pv-valley-halo" ref={(el) => { valley.current.halo = el; }} aria-hidden="true" />
-            <h1 className="pv-intro-head" ref={headRef}>
-              {HEADLINE[0]}{' '}
-              <br />
-              {HEADLINE[1]}
-            </h1>
-            <div className="pv-intro-orb" ref={orbRef}>
-              {orbSize > 0 ? <AgentOrb size={orbSize} handle={orb} /> : null}
-            </div>
-          </div>
-        </div>
-
+    <>
+      {/*
+        The banner sits outside <main>, in a track as tall as the intro's
+        scroll range plus itself: sticky in it, the header is pinned exactly
+        while the stage is, then leaves with the hero (landing.css).
+      */}
+      <div className="pv-landing-top" data-still={stillAttr} data-compact={compactAttr}>
         <header className="pv-landing-header" ref={headerRef} data-ground="ink">
           <Brand />
           {/* Before the nav in the tab order: the first stop after the logo. */}
@@ -248,13 +242,35 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact }: Intro
             {nav}
           </div>
         </header>
-
-        <div className="pv-intro-actions" ref={actionsRef} onFocusCapture={skipOnFocus}>
-          {actions}
-        </div>
-
-        {still || compact ? null : <p className="pv-intro-hint" ref={hintRef} aria-hidden="true">{NAV.hint}</p>}
       </div>
-    </div>
+
+      <main className="pv-landing-main">
+        <div className="pv-intro" ref={introRef} data-still={stillAttr} data-compact={compactAttr}>
+          <div className="pv-intro-stage" ref={stageRef}>
+            <div className="pv-intro-scene" ref={sceneRef}>
+              <div className="pv-valley-frame" ref={frameRef}>
+                <ValleyLayers els={valley} />
+                <div className="pv-valley-halo" ref={(el) => { valley.current.halo = el; }} aria-hidden="true" />
+                <h1 className="pv-intro-head" ref={headRef}>
+                  {HEADLINE[0]}{' '}
+                  <br />
+                  {HEADLINE[1]}
+                </h1>
+                <div className="pv-intro-orb" ref={orbRef}>
+                  {orbSize > 0 ? <AgentOrb size={orbSize} handle={orb} /> : null}
+                </div>
+              </div>
+            </div>
+
+            <div className="pv-intro-actions" ref={actionsRef} onFocusCapture={skipOnFocus}>
+              {actions}
+            </div>
+
+            {still || compact ? null : <p className="pv-intro-hint" ref={hintRef} aria-hidden="true">{NAV.hint}</p>}
+          </div>
+        </div>
+        {children}
+      </main>
+    </>
   );
 }

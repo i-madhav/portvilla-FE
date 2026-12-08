@@ -25,8 +25,7 @@ export type UiCommand =
   | { type: 'SHOW_SLIDE'; payload: IncomingSlide; focusKey: FocusKey | null }
   | { type: 'ORB_TO_PIP' }
   | { type: 'ORB_FULLSCREEN' }
-  | { type: 'CLEAR_CONTENT' }
-  | { type: 'SHOW_WAITLIST' };
+  | { type: 'CLEAR_CONTENT' };
 
 export type UiCommandType = UiCommand['type'];
 
@@ -52,7 +51,6 @@ export function parseUiCommand(text: string): UiCommand | null {
     case 'ORB_TO_PIP':
     case 'ORB_FULLSCREEN':
     case 'CLEAR_CONTENT':
-    case 'SHOW_WAITLIST':
       return { type };
     case 'SHOW_SLIDE':
       return isSlideLike(payload) ? { type, payload, focusKey: focusKeyOf(payload) } : null;

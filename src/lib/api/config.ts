@@ -2,7 +2,7 @@
  * Single source of truth for API location and transport tuning.
  *
  * Before this file, `API_BASE` was re-derived from the same env var in four
- * separate places (apiClient, sessionApi, waitlistApi, and inline inside the
+ * separate places (apiClient, sessionApi, a since-removed waitlist client, and inline inside the
  * profile multipart helper). Four copies meant four chances to drift.
  */
 
