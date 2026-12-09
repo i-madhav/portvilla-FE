@@ -21,6 +21,9 @@ const PANEL_COMPACT = { side: 8, bottom: 8, radius: 8 };
  */
 const PHONE = { headTop: 40 / 760, orbY: 340 / 760, actionsTop: 470 / 760, disc: 180 / 374, width: 374, font: 38 };
 
+/* The headline's type scale is at most this times the window's width over the frame's. */
+const HEAD_FIT = 1.2;
+
 interface IntroStageProps {
   /** The page's orb; the intro wakes it from dormant as it rises, then leaves it to the page. */
   orb: OrbHandle;
@@ -125,6 +128,8 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact, childre
     if (headerRef.current) {
       if (f.day < 0.5) headerRef.current.dataset.ground = 'ink';
       else delete headerRef.current.dataset.ground;
+      /* Clear over the valley; paper as the hero forms, so the cards that follow pass under it. */
+      headerRef.current.style.setProperty('--pv-header-solid', f.frame.toFixed(3));
     }
     reveal(navRef.current, f.land);
     reveal(actionsRef.current, f.land);
@@ -192,7 +197,14 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact, childre
         };
         actionsTop = top + PHONE.actionsTop * panelH;
       } else if (head) {
-        Object.assign(head.style, { fontSize: `${HEAD.base * HEAD.end * s}px`, height: `${headH}px`, left: '', right: '', width: '' });
+        /*
+         * Cover-fitting a tall window scales the frame by its height and crops
+         * its sides, so the headline is capped by the width: it is the one part
+         * of the frame that must never be cropped (it ran off a 900 px window).
+         */
+        const type = Math.min(s, (HEAD_FIT * vw) / FRAME.w);
+        headH = HEAD.h * HEAD.end * type;
+        Object.assign(head.style, { fontSize: `${HEAD.base * HEAD.end * type}px`, height: `${headH}px`, left: '', right: '', width: '' });
       }
 
       /* Rendered at its largest; the frame scales it down with a transform. */
@@ -225,9 +237,9 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact, childre
   return (
     <>
       {/*
-        The banner sits outside <main>, in a track as tall as the intro's
-        scroll range plus itself: sticky in it, the header is pinned exactly
-        while the stage is, then leaves with the hero (landing.css).
+        The banner sits outside <main>, in a track as tall as the page: sticky
+        in it, the header stays on top of the intro and of every card after it
+        (landing.css).
       */}
       <div className="pv-landing-top" data-still={stillAttr} data-compact={compactAttr}>
         <header className="pv-landing-header" ref={headerRef} data-ground="ink">
@@ -245,7 +257,8 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact, childre
       </div>
 
       <main className="pv-landing-main">
-        <div className="pv-intro" ref={introRef} data-still={stillAttr} data-compact={compactAttr}>
+        {/* The first card of the stack (useCardStack): it pins at its own bottom edge, so the hero holds while the next card covers it. */}
+        <div className="pv-intro" ref={introRef} data-card data-still={stillAttr} data-compact={compactAttr}>
           <div className="pv-intro-stage" ref={stageRef}>
             <div className="pv-intro-scene" ref={sceneRef}>
               <div className="pv-valley-frame" ref={frameRef}>

@@ -41,15 +41,6 @@ export const SECTIONS = [
   { id: 'privacy', label: 'Privacy' },
 ] as const;
 
-export const SOURCES = {
-  title: 'Starts from what you already have',
-  items: [
-    { icon: 'edit', label: 'A few lines about what you do', beta: false },
-    { icon: 'file', label: 'Your CV or résumé (PDF)', beta: false },
-    { icon: 'user', label: 'Your LinkedIn export', beta: true },
-  ],
-} as const;
-
 export type FeatureCard = 'conversation' | 'project' | 'draft' | 'gaps';
 
 export const FEATURES = [
@@ -188,6 +179,12 @@ export const HOW = {
     { icon: 'check', title: 'Check the draft', body: 'It writes your sections and slides. Fix anything before it goes public.' },
     { icon: 'share', title: 'Share your page', body: 'Anyone with the link can talk to your agent, or read the page if they’d rather not.' },
   ],
+  /* What step 1 starts from. */
+  sources: [
+    { label: 'A few lines', beta: false },
+    { label: 'CV or résumé (PDF)', beta: false },
+    { label: 'LinkedIn export', beta: true },
+  ],
 } as const;
 
 /* Two tones: the second clause is the quieter one. */
@@ -201,10 +198,10 @@ export const FACTS = {
   numbers: [
     { value: '1', label: 'Description to get started' },
     { value: '24', label: 'Hours a day it can answer for you' },
+    { value: '0', label: 'Recordings kept' },
   ],
   quote: 'The mic waits for a tap. Speech becomes text so the agent can answer; the audio isn’t stored. If the answer isn’t on your page, it says so.',
   source: 'How Portvilla handles a conversation',
-  zero: { value: '0', label: 'recordings kept' },
 } as const;
 
 export const FOOTER = {

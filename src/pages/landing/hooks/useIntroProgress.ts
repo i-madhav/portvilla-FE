@@ -43,7 +43,12 @@ export function useIntroProgress(
     const measure = () => {
       const block = intro.current;
       if (!block || !stage.current) return;
-      startRef.current = block.getBoundingClientRect().top + window.scrollY;
+      /*
+       * The intro is the first card of the landing's stack (useCardStack): sticky
+       * itself, so once stuck its own box has moved. It opens its parent, which
+       * never moves, so the parent's top is where it starts.
+       */
+      startRef.current = (block.parentElement ?? block).getBoundingClientRect().top + window.scrollY;
       rangeRef.current = Math.max(1, block.offsetHeight - stage.current.offsetHeight);
     };
     const travelled = () => window.scrollY - startRef.current;

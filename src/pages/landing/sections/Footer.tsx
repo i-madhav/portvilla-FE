@@ -10,11 +10,11 @@ const ORB_SIZE = 454;
 /* Two of the valley's hill layers, each mirrored into a V round the orb. */
 const HILLS = [LAYERS[1], LAYERS[2]];
 
-/** The closing call to action: the wordmark behind the hills, the orb between them. */
+/** The closing call to action and the stack's last card: the wordmark behind the hills, the orb between them. */
 export function Footer() {
   const orb = useOrbMode('speaking');
   return (
-    <footer className="pv-footer">
+    <footer className="pv-stack-card pv-footer" data-card>
       <div className="pv-footer-art" aria-hidden="true">
         <span className="pv-footer-wordmark">portvilla</span>
         <span className="pv-landing-orb pv-footer-orb">

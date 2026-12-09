@@ -802,8 +802,9 @@ and it never appears in body copy, controls or the application shell.
 **L2 · Landing-only tokens.** *(accepted)*
 `lavender` and `violet-night` (colour, [§3.1](#31-palette)); `--pv-text-numeral`
 and `--pv-text-wordmark` (type, [§4.2](#42-scale)). Each is marked "landing only"
-in `tokens.css`. `--pv-s-96` and `--pv-s-128` joined the token file at the same
-time, but they were already on the spacing scale ([§5](#5--space-and-rhythm)).
+in `tokens.css`. (`--pv-s-96` and `--pv-s-128` joined the token file at the same
+time and left it when the sections became one-screen cards, which no longer
+space themselves apart.)
 
 **L3 · The intro is scroll-driven.** *(accepted)*
 The intro (the valley, the orb rising, the headline) moves with scroll position:

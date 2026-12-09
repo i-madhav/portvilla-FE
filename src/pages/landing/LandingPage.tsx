@@ -1,18 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, ButtonLink } from '@app/shared-components/ui';
 import { useOrbState } from '@app/hooks/useOrbState';
 import { useLiveKitSession } from '@app/hooks/useLiveKitSession';
 import { useMediaQuery } from '@app/hooks/useMediaQuery';
 import { useReducedMotion } from '@app/hooks/useReducedMotion';
 import { IntroStage } from './components/IntroStage';
+import { useCardStack } from './hooks/useCardStack';
 import { NAV, SECTIONS, VOICE } from './lib/copy';
 import { DawnBand } from './sections/DawnBand';
 import { Facts } from './sections/Facts';
 import { FeatureTabs } from './sections/FeatureTabs';
 import { Footer } from './sections/Footer';
 import { HowItWorks } from './sections/HowItWorks';
-import { SourcesStrip } from './sections/SourcesStrip';
-import { Statement } from './sections/Statement';
 import './landing.css';
 
 /* Newsreader sets the landing's display headlines only (launch 1.6, L1), so it loads here, not globally. */
@@ -28,13 +27,17 @@ const CONNECT_WAIT_MS = 8000;
 /**
  * The landing page (launch item 1.6): a scroll intro through the valley that
  * ends as the hero, where the visitor can talk to Portvilla's own agent or
- * create theirs, then the sections. Under reduced motion, and on phones, the
- * page starts at the hero. Design: docs/plan/launch/phase-1/landing/build-plan.md.
+ * create theirs, then the sections as a stack of full-screen cards, each
+ * sliding up over the last (useCardStack). Under reduced motion, and on
+ * phones, the page starts at the hero. Design:
+ * docs/plan/launch/phase-1/landing/build-plan.md.
  */
 export default function LandingPage() {
   const orb = useOrbState();
   const reduced = useReducedMotion();
   const compact = useMediaQuery(PHONE_QUERY);
+  const pageRef = useRef<HTMLDivElement>(null);
+  useCardStack(pageRef, reduced);
 
   /*
    * The voice room joins listen-only once the orb has risen in the intro
@@ -91,7 +94,7 @@ export default function LandingPage() {
   const alerting = voice.micBlocked || notReady;
 
   return (
-    <div className="pv-landing">
+    <div className="pv-landing" ref={pageRef}>
       <IntroStage
         orb={orb}
         onAwake={onAwake}
@@ -118,11 +121,9 @@ export default function LandingPage() {
           </>
         }
       >
-        <SourcesStrip />
         <FeatureTabs />
         <DawnBand />
         <HowItWorks />
-        <Statement />
         <Facts />
       </IntroStage>
       <Footer />

@@ -28,12 +28,50 @@
   box-shadow: inset 0 0 0 6px rgb(var(--pv-c-violet-soft-rgb) / 0.65);
 }
 
-/* ── Page ────────────────────────────────────────────────────────────────── */
+/* ── Page: a stack of full-screen cards (hooks/useCardStack.ts) ─────────────
+   Each card is sticky under the header and at least one screen tall; the next
+   slides up over it while the hook sinks it back (scale, brightness, radius).
+   The ink ground shows round a card as it sinks. */
 
 .pv-landing {
   position: relative;
-  background: var(--pv-c-paper);
+  background: var(--pv-c-ink);
   color: var(--pv-fg);
+}
+
+[data-card] {
+  position: sticky;
+  z-index: 0; /* its own stacking context: nothing inside reaches over the next card */
+  overflow: clip; /* clips to the sinking card's corners without becoming a scroll box, so the intro's stage still sticks */
+  scroll-margin-top: var(--pv-s-64);
+  box-shadow: 0 calc(-1 * var(--pv-s-16)) var(--pv-s-40) calc(-1 * var(--pv-s-20)) var(--pv-ink-45);
+  will-change: transform, filter;
+}
+
+/* Under the header, at least the rest of the screen. */
+.pv-stack-card {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - var(--pv-s-64));
+}
+
+/* The card's content, capped at the wide view and filling the card's height. */
+.pv-stack-inner {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--pv-view-wide);
+  margin-inline: auto;
+  padding: var(--pv-s-48);
+}
+
+/* <main>'s tail, as tall as the footer, so its last card stays put while the footer slides over it (set by useCardStack). */
+.pv-landing-main::after {
+  content: '';
+  display: block;
+  height: var(--pv-stack-tail, 0px);
 }
 
 /* ── Scroll intro ────────────────────────────────────────────────────────────
@@ -44,8 +82,7 @@
    and opacity (and the hand-off's clip-path). */
 
 .pv-intro {
-  position: relative;
-  height: 300svh;
+  height: 300svh; /* sticky as the stack's first card ([data-card]) */
 }
 
 .pv-intro-stage {
@@ -53,6 +90,8 @@
   top: 0;
   height: 100svh;
   overflow: hidden;
+  border-radius: inherit; /* the card's sinking radius: only its bottom corners are on screen */
+  background: var(--pv-c-paper);
 }
 
 .pv-intro-scene {
@@ -212,22 +251,13 @@
 
 /* ── Header: the intro's bar, then the landing's nav ─────────────────────── */
 
-/* The header's track, outside <main>: the intro's scroll range (its 300svh
-   less the 100svh stage) plus the header, so the sticky header is pinned
-   exactly while the stage is, then scrolls away with the hero. Without the
-   intro the track is just the header. */
+/* The header's track, outside <main> and as tall as the page, so the sticky
+   header stays over the intro and every card. */
 .pv-landing-top {
   position: absolute;
   z-index: 100;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: calc(200svh + var(--pv-s-64));
+  inset: 0;
   pointer-events: none;
-}
-
-.pv-landing-top[data-still] {
-  height: var(--pv-s-64);
 }
 
 .pv-landing-header {
@@ -238,6 +268,8 @@
   gap: var(--pv-s-12);
   height: var(--pv-s-64);
   padding: 0 var(--pv-s-32);
+  /* Clear over the valley, paper once the hero has formed (IntroStage sets the amount). */
+  background: rgb(var(--pv-c-paper-rgb) / var(--pv-header-solid, 0));
   pointer-events: auto;
   transition: color var(--pv-t-quick) var(--pv-ease-hover);
 }
@@ -365,13 +397,9 @@
   flex-direction: column;
 }
 
-/* ══ Sections (landing/mockup/Landing.dc.html) ══════════════════════════════
-   Each section is inset like the hero panel and capped at the wide view. */
-
-.pv-landing-main > section,
-.pv-footer {
-  margin-inline: max(var(--pv-s-16), calc((100% - var(--pv-view-wide)) / 2));
-}
+/* ══ The cards (canvas board "Scroll patterns", pattern B) ════════════════════
+   Desktop from 1024, tablet from 768, phone below; every card fits one screen
+   on a laptop and grows (and scrolls before it pins) where it cannot. */
 
 .pv-landing-title {
   margin: 0;
@@ -414,85 +442,37 @@
     rgb(var(--pv-c-lavender-rgb) / 0) 72%);
 }
 
-/* ── Sources ─────────────────────────────────────────────────────────────── */
-
-.pv-sources {
-  padding-top: var(--pv-s-48);
-}
-
-.pv-sources-title {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--pv-s-16);
-  margin: 0;
-  color: var(--pv-fg-3);
-  font-size: var(--pv-text-md);
-  font-weight: var(--pv-weight-medium);
-  text-align: center;
-}
-
-.pv-sources-title::before,
-.pv-sources-title::after {
-  content: '';
-  flex: 0 1 var(--pv-s-80);
-  height: var(--pv-hairline);
-  background: var(--pv-border-strong);
-}
-
-/* The hairlines between cells are the list's own ground showing through the gap, so they survive wrapping. */
-.pv-sources-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--pv-hairline);
-  margin: var(--pv-s-24) 0 0;
-  padding: var(--pv-hairline) 0;
-  list-style: none;
-  background: var(--pv-border);
-}
-
-.pv-sources-item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--pv-s-12);
-  min-height: var(--pv-s-96);
-  padding: var(--pv-s-16);
-  background: var(--pv-c-paper);
-  color: var(--pv-fg-2);
-  font-size: var(--pv-text-lg);
-  font-weight: var(--pv-weight-semibold);
-  text-align: center;
-}
-
-.pv-sources-item > svg {
-  color: var(--pv-fg-4);
-}
-
 /* ── What it does: tabs, points and a sample card on the lit valley ──────── */
 
 .pv-features {
-  padding: var(--pv-s-128) var(--pv-s-32) 0;
+  background: var(--pv-surface-raised);
+}
+
+.pv-features .pv-stack-inner {
+  padding: var(--pv-s-40) var(--pv-s-48);
 }
 
 .pv-features .pv-tabs {
   display: inline-flex;
+  align-self: flex-start;
   max-width: 100%;
   gap: var(--pv-s-4);
   padding: var(--pv-s-4);
   overflow-x: auto;
+  scrollbar-width: none;
   border: 0;
   border-radius: var(--pv-r-sm);
   background: var(--pv-c-violet-night);
 }
 
 .pv-features .pv-tab {
+  flex: none;
   padding: 0 var(--pv-s-16);
   border-radius: var(--pv-r-xs);
   color: var(--pv-fg-on-ink);
   font-size: var(--pv-text-md);
   font-weight: var(--pv-weight-medium);
+  white-space: nowrap;
   transition:
     background var(--pv-t-micro) var(--pv-ease-hover),
     color var(--pv-t-micro) var(--pv-ease-hover);
@@ -512,7 +492,10 @@
   color: var(--pv-fg);
 }
 
+/* The panel takes the rest of the card; its grid stretches to fill it. */
 .pv-features .pv-tabpanel {
+  display: grid;
+  flex: 1;
   margin-top: var(--pv-s-32);
   outline: none;
 }
@@ -520,8 +503,7 @@
 .pv-features-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--pv-s-64);
-  align-items: start;
+  gap: var(--pv-s-48);
 }
 
 .pv-features-text {
@@ -529,17 +511,16 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--pv-s-20);
-  padding-top: var(--pv-s-16);
 }
 
 .pv-features-points {
   align-self: stretch;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--pv-s-24) var(--pv-s-32);
   max-width: 520px;
-  margin: var(--pv-s-40) 0 0;
-  padding: 0;
+  margin: auto 0 0;
+  padding: var(--pv-s-24) 0 0;
   list-style: none;
 }
 
@@ -581,7 +562,7 @@
 
 .pv-features-art {
   position: relative;
-  height: 600px;
+  min-height: 420px;
   overflow: hidden;
   border-radius: var(--pv-r-sm);
   isolation: isolate;
@@ -590,9 +571,9 @@
 .pv-features-card {
   position: absolute;
   z-index: 100;
-  left: var(--pv-s-24);
-  right: var(--pv-s-24);
-  bottom: var(--pv-s-24);
+  left: var(--pv-s-16);
+  right: var(--pv-s-16);
+  bottom: var(--pv-s-16);
   display: flex;
   flex-direction: column;
   gap: var(--pv-s-12);
@@ -608,7 +589,7 @@
   margin: 0;
 }
 
-/* The sample cards' parts (the dashboard band's cards use them too). */
+/* The sample cards' parts (the dashboard widget uses them too). */
 .pv-card-head {
   display: flex;
   align-items: center;
@@ -692,13 +673,9 @@
   white-space: nowrap;
 }
 
-/* ── Your dashboard: the valley at dawn ──────────────────────────────────── */
+/* ── Your dashboard: the valley at dawn, one widget, the loop ────────────── */
 
 .pv-dawn {
-  position: relative;
-  margin-top: var(--pv-s-128);
-  overflow: hidden;
-  border-radius: var(--pv-r-sm);
   isolation: isolate;
   color: var(--pv-fg-on-ink);
 }
@@ -707,72 +684,70 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(90deg,
-    rgb(var(--pv-c-ink-rgb) / 0.82) 0%,
-    rgb(var(--pv-c-ink-rgb) / 0.55) 26%,
-    rgb(var(--pv-c-ink-rgb) / 0) 50%,
-    rgb(var(--pv-c-ink-rgb) / 0) 70%,
-    rgb(var(--pv-c-ink-rgb) / 0.45) 100%);
+    rgb(var(--pv-c-ink-rgb) / 0.84) 0%,
+    rgb(var(--pv-c-ink-rgb) / 0.58) 28%,
+    rgb(var(--pv-c-ink-rgb) / 0.1) 52%,
+    rgb(var(--pv-c-ink-rgb) / 0.1) 70%,
+    rgb(var(--pv-c-ink-rgb) / 0.5) 100%);
 }
 
+/* Text left (title on top, the rest at the foot), the widget centred, the loop on the right. */
 .pv-dawn-grid {
-  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 400px) minmax(0, 1fr);
-  gap: var(--pv-s-48);
-  min-height: 640px;
-  padding: var(--pv-s-64) var(--pv-s-48);
+  grid-template-columns: minmax(0, 360px) minmax(0, 400px) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'top widget steps'
+    'body widget steps';
+  column-gap: var(--pv-s-48);
 }
 
-.pv-dawn-text {
+.pv-dawn-top {
+  grid-area: top;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pv-s-16);
+}
+
+.pv-dawn-body {
+  grid-area: body;
+  align-self: end;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--pv-s-20);
-  max-width: 380px;
 }
 
-.pv-dawn-text .pv-landing-lede {
-  margin-top: auto;
+.pv-dawn-body .pv-landing-lede {
   color: var(--pv-fg-on-ink-2);
   font-size: var(--pv-text-md);
 }
 
-.pv-dawn-cards {
+.pv-dawn-widget {
+  grid-area: widget;
+  align-self: center;
   display: flex;
   flex-direction: column;
-  gap: var(--pv-s-8);
+  padding: var(--pv-s-20);
+  border-radius: var(--pv-r-sm);
+  background: var(--pv-surface-raised);
+  box-shadow: var(--pv-shadow-stage);
   color: var(--pv-fg);
   font-size: var(--pv-text-md);
 }
 
-.pv-dawn-card {
-  padding: var(--pv-s-16) var(--pv-s-20);
-  border-radius: var(--pv-r-xs);
-  background: var(--pv-surface-raised);
-}
-
-.pv-dawn-card-row {
+.pv-dawn-metrics {
   display: flex;
-  align-items: center;
   justify-content: space-between;
   gap: var(--pv-s-12);
-}
-
-.pv-dawn-week {
-  color: var(--pv-link);
-  font-family: var(--pv-font-mono);
-}
-
-.pv-dawn-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--pv-s-12);
-  margin: var(--pv-s-16) 0 0;
+  margin: var(--pv-s-16) 0 var(--pv-s-4);
 }
 
 .pv-dawn-metrics dt {
   color: var(--pv-fg-3);
   font-size: var(--pv-text-xs);
+  white-space: nowrap;
 }
 
 .pv-dawn-metrics dd {
@@ -786,8 +761,25 @@
   color: var(--pv-accent);
 }
 
-/* The loop, on a line down the right edge. */
+.pv-dawn-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pv-s-12);
+  margin-top: var(--pv-s-12);
+  padding-top: var(--pv-s-12);
+  border-top: var(--pv-hairline) solid var(--pv-border);
+}
+
+.pv-dawn-week {
+  color: var(--pv-link);
+  font-family: var(--pv-font-mono);
+  white-space: nowrap;
+}
+
+/* The loop, down a line on the right edge; the first step is where it starts. */
 .pv-dawn-steps {
+  grid-area: steps;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -834,12 +826,9 @@
   box-shadow: 0 0 0 var(--pv-s-4) var(--pv-paper-18);
 }
 
-/* ── How it works ────────────────────────────────────────────────────────── */
+/* ── How it works: three steps on the deep violet ground ─────────────────── */
 
 .pv-how {
-  margin-top: var(--pv-s-16);
-  padding: var(--pv-s-48) var(--pv-s-48) var(--pv-s-64);
-  border-radius: var(--pv-r-sm);
   background: var(--pv-c-violet-night);
   color: var(--pv-fg-on-ink);
 }
@@ -886,14 +875,14 @@
 
 .pv-how-steps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--pv-s-48);
-  margin: var(--pv-s-96) 0 0;
-  padding: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--pv-s-40);
+  margin: auto 0 0;
+  padding: var(--pv-s-48) 0 0;
   list-style: none;
 }
 
-.pv-how-steps li {
+.pv-how-steps > li {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -904,10 +893,11 @@
 
 .pv-how-icon {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  margin-bottom: var(--pv-s-20);
+  width: 52px;
+  height: 52px;
+  margin-bottom: var(--pv-s-16);
   border-radius: var(--pv-r-pill);
   background: var(--pv-c-paper);
   color: var(--pv-link);
@@ -917,20 +907,47 @@
 .pv-how-steps b {
   font-size: var(--pv-text-xl);
   font-weight: var(--pv-weight-semibold);
+  line-height: var(--pv-lh-snug);
 }
 
-.pv-how-steps li > span:last-child {
+.pv-how-body {
   color: var(--pv-fg-on-ink-2);
 }
 
-/* ── Statement ───────────────────────────────────────────────────────────── */
-
-.pv-statement {
-  padding: var(--pv-s-128) var(--pv-s-32) 0;
+/* What step 1 starts from. */
+.pv-how-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pv-s-8);
+  margin: var(--pv-s-4) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.pv-statement p {
-  max-width: 940px;
+.pv-how-sources li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pv-s-8);
+  min-height: 28px;
+  padding: var(--pv-s-2) var(--pv-s-4) var(--pv-s-2) var(--pv-s-12);
+  border-radius: var(--pv-r-pill);
+  background: var(--pv-paper-14);
+  font-size: var(--pv-text-xs);
+  white-space: nowrap;
+}
+
+.pv-how-sources li:not(:has(.pv-chip)) {
+  padding-right: var(--pv-s-12);
+}
+
+/* ── The statement and the facts, on one card ────────────────────────────── */
+
+.pv-facts {
+  background: var(--pv-surface-raised);
+}
+
+.pv-statement {
+  max-width: 1000px;
   margin: 0;
   font-family: var(--pv-font-serif);
   font-size: var(--pv-text-hero);
@@ -939,67 +956,56 @@
   text-wrap: pretty;
 }
 
-/* The quieter tone; .62 keeps 3:1 against paper at this size. */
+/* The quieter tone; .62 keeps 3:1 against white at this size. */
 .pv-statement span {
   color: var(--pv-violet-62);
 }
 
-/* ── Facts ───────────────────────────────────────────────────────────────── */
-
-.pv-facts {
-  padding: var(--pv-s-128) var(--pv-s-32) 0;
-}
-
-.pv-facts-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* The numeral is first in the DOM (it reads "1 description…") and drawn on the right. */
-.pv-fact {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--pv-s-32);
-  padding: var(--pv-s-24) 0;
-  border-top: var(--pv-hairline) solid var(--pv-border-strong);
+.pv-facts-foot {
+  margin-top: auto;
+  padding-top: var(--pv-s-48);
   color: var(--pv-c-violet-night);
 }
 
+.pv-facts-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--pv-s-32);
+  margin: 0;
+  padding: var(--pv-s-24) 0 0;
+  border-top: var(--pv-hairline) solid var(--pv-border-strong);
+  list-style: none;
+}
+
+.pv-fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-s-8);
+}
+
 .pv-fact-value {
-  order: 2;
   font-family: var(--pv-font-serif);
   font-size: var(--pv-text-numeral);
   line-height: var(--pv-lh-none);
-  text-align: right;
+  letter-spacing: var(--pv-track-display);
 }
 
 .pv-fact-label {
-  order: 1;
-  font-size: var(--pv-text-xl);
+  max-width: 240px;
+  font-size: var(--pv-text-md);
   font-weight: var(--pv-weight-semibold);
 }
 
-.pv-fact-unit {
-  display: block;
-  color: var(--pv-fg-3);
-  font-family: var(--pv-font-sans);
-  font-size: var(--pv-text-md);
-  line-height: var(--pv-lh-normal);
-}
-
 .pv-fact-quote {
-  order: 1;
-  max-width: 560px;
-  margin: 0;
+  max-width: 720px;
+  margin: var(--pv-s-32) 0 0;
   padding-left: var(--pv-s-20);
   border-left: var(--pv-rule) solid var(--pv-c-violet-night);
 }
 
 .pv-fact-quote blockquote {
   margin: 0;
-  font-size: var(--pv-text-xl);
+  font-size: var(--pv-text-lg);
   line-height: var(--pv-lh-snug);
 }
 
@@ -1009,25 +1015,20 @@
   font-size: var(--pv-text-xs);
 }
 
-/* ── Footer: the wordmark behind the hills, the orb rising between them ──── */
+/* ── Footer, the last card: the wordmark behind the hills, the orb between ── */
 
 .pv-footer {
-  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 440px) minmax(0, 1fr) auto;
   grid-template-rows: auto 1fr auto;
-  min-height: 780px;
-  margin-top: var(--pv-s-128);
-  margin-bottom: var(--pv-s-16);
   padding: var(--pv-s-48);
-  overflow: hidden;
-  border-radius: var(--pv-r-sm);
   isolation: isolate;
   background: radial-gradient(ellipse 70% 60% at 50% 46%,
     var(--pv-c-white) 0%,
     var(--pv-c-paper) 40%,
     rgb(var(--pv-c-lavender-rgb) / 0.6) 75%,
-    rgb(var(--pv-c-lavender-rgb)) 100%);
+    rgb(var(--pv-c-lavender-rgb)) 100%),
+    var(--pv-c-paper); /* opaque: it slides over the card before it */
 }
 
 .pv-footer-art {
@@ -1170,46 +1171,112 @@
   font-size: var(--pv-text-xs);
 }
 
-/* ── Narrower screens: one column, the art below the words ───────────────── */
-
-@media (max-width: 1023px) {
-  .pv-features-grid,
-  .pv-how-head {
-    grid-template-columns: minmax(0, 1fr);
+/* A short laptop screen: smaller numerals, so the facts card still fits one screen. */
+@media (max-height: 760px) {
+  .pv-facts-foot {
+    padding-top: var(--pv-s-32);
   }
 
-  .pv-dawn-grid {
+  .pv-fact-value {
+    font-size: var(--pv-text-hero);
+  }
+}
+
+/* ── Tablet: two columns where there were three, the art below the words ─── */
+
+@media (max-width: 1023px) {
+  .pv-stack-inner {
+    padding: var(--pv-s-32);
+  }
+
+  .pv-features .pv-stack-inner {
+    padding: var(--pv-s-32);
+  }
+
+  .pv-features-grid {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(360px, 1fr);
+    gap: var(--pv-s-24);
+  }
+
+  .pv-features-text .pv-landing-lede {
+    max-width: none;
+    font-size: var(--pv-text-md);
+  }
+
+  .pv-features-points {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--pv-s-16);
+    max-width: none;
+    padding-top: var(--pv-s-4);
+  }
+
+  .pv-features-art {
     min-height: 0;
   }
 
-  .pv-dawn-text {
-    max-width: none;
+  .pv-dawn-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      'top widget'
+      'body widget'
+      'steps steps';
+    gap: var(--pv-s-24) var(--pv-s-32);
   }
 
   .pv-dawn-shade {
-    background: rgb(var(--pv-c-ink-rgb) / 0.6);
+    background: linear-gradient(180deg,
+      rgb(var(--pv-c-ink-rgb) / 0.72) 0%,
+      rgb(var(--pv-c-ink-rgb) / 0.5) 55%,
+      rgb(var(--pv-c-ink-rgb) / 0.82) 100%);
   }
 
-  /* The loop reads down the left edge. */
+  .pv-dawn-widget {
+    align-self: start;
+  }
+
+  /* The loop as a track: dots on a line, each step under its dot. */
   .pv-dawn-steps {
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--pv-s-12);
   }
 
   .pv-dawn-steps::before {
-    left: calc(var(--pv-s-8) - var(--pv-hairline));
-    right: auto;
+    top: calc(var(--pv-s-8) - var(--pv-hairline));
+    bottom: auto;
+    left: var(--pv-s-8);
+    right: var(--pv-s-8);
+    width: auto;
+    height: var(--pv-rule);
   }
 
   .pv-dawn-steps li {
-    flex-direction: row-reverse;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+
+  .pv-how-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--pv-s-16);
+  }
+
+  .pv-how-steps {
+    gap: var(--pv-s-24);
+  }
+
+  .pv-how-steps b {
+    font-size: var(--pv-text-lg);
   }
 
   .pv-footer {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
+    align-content: start;
     gap: var(--pv-s-32);
-    min-height: 0;
+    padding: var(--pv-s-32);
   }
 
   /* A last row kept clear for the orb and the hills. */
@@ -1218,20 +1285,20 @@
     height: 400px;
   }
 
-  .pv-footer-cta,
   .pv-footer-nav,
+  .pv-footer-speaking {
+    display: none;
+  }
+
+  .pv-footer-cta,
   .pv-footer-legal {
     grid-column: 1;
     grid-row: auto;
   }
 
-  .pv-footer-speaking {
-    display: none;
-  }
-
   .pv-footer-legal {
     position: absolute;
-    left: var(--pv-s-24);
+    left: var(--pv-s-32);
     bottom: var(--pv-s-24);
   }
 
@@ -1270,68 +1337,154 @@
   }
 }
 
+/* ── Phone: one column ───────────────────────────────────────────────────── */
+
 @media (max-width: 767px) {
-  .pv-landing-main > section,
-  .pv-footer {
-    margin-inline: var(--pv-s-8);
-  }
-
-  .pv-features,
-  .pv-statement,
-  .pv-facts {
-    padding-inline: var(--pv-s-8);
-  }
-
-  .pv-features,
-  .pv-statement,
-  .pv-facts {
-    padding-top: var(--pv-s-96);
-  }
-
-  .pv-dawn,
-  .pv-footer {
-    margin-top: var(--pv-s-96);
+  .pv-stack-inner,
+  .pv-features .pv-stack-inner {
+    padding: var(--pv-s-24) var(--pv-s-20);
   }
 
   .pv-landing-title br {
     display: none;
   }
 
-  .pv-features-art {
-    height: 520px;
+  .pv-features .pv-tabs {
+    align-self: stretch;
+  }
+
+  .pv-features .pv-tabpanel {
+    margin-top: var(--pv-s-20);
+  }
+
+  .pv-features-text {
+    gap: var(--pv-s-12);
+  }
+
+  .pv-features-points {
+    display: none;
+  }
+
+  .pv-features-grid {
+    grid-template-rows: auto minmax(400px, 1fr);
   }
 
   .pv-features-orb {
-    transform: translate(-50%, -50%) scale(0.75);
+    transform: translate(-50%, -50%) scale(0.7);
   }
 
   .pv-features-card {
     left: var(--pv-s-12);
     right: var(--pv-s-12);
     bottom: var(--pv-s-12);
-  }
-
-  .pv-dawn-grid,
-  .pv-how,
-  .pv-footer {
-    padding-inline: var(--pv-s-24);
+    padding: var(--pv-s-16);
   }
 
   .pv-dawn-grid {
-    padding-block: var(--pv-s-48);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: 'top' 'body' 'widget' 'steps';
+    row-gap: var(--pv-s-20);
+  }
+
+  .pv-dawn-shade {
+    background: rgb(var(--pv-c-ink-rgb) / 0.66);
+  }
+
+  .pv-dawn-body {
+    align-self: start;
+  }
+
+  .pv-dawn-widget {
+    padding: var(--pv-s-16);
+  }
+
+  /* The loop as four tiles. */
+  .pv-dawn-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--pv-s-8);
+    font-size: var(--pv-text-xs);
+  }
+
+  .pv-dawn-steps::before {
+    display: none;
+  }
+
+  .pv-dawn-steps li {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--pv-s-8);
+    padding: var(--pv-s-8) var(--pv-s-12);
+    border-radius: var(--pv-r-sm);
+    background: var(--pv-paper-10);
+    line-height: var(--pv-lh-snug);
+  }
+
+  .pv-dawn-steps li::after {
+    width: var(--pv-s-8);
+    height: var(--pv-s-8);
+  }
+
+  .pv-dawn-steps li:first-child::after {
+    box-shadow: none;
   }
 
   .pv-how-steps {
-    margin-top: var(--pv-s-64);
-  }
-
-  .pv-fact:last-child {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--pv-s-20);
+    padding-top: var(--pv-s-32);
   }
 
-  .pv-fact:last-child .pv-fact-value {
-    order: 0;
-    text-align: left;
+  /* The icon beside its step, not over it. */
+  .pv-how-steps > li {
+    display: grid;
+    grid-template-columns: var(--pv-s-40) minmax(0, 1fr);
+    column-gap: var(--pv-s-16);
+    row-gap: var(--pv-s-4);
+  }
+
+  .pv-how-steps > li > * {
+    grid-column: 2;
+  }
+
+  .pv-how-steps > li > .pv-how-icon {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    width: var(--pv-s-40);
+    height: var(--pv-s-40);
+    margin: 0;
+  }
+
+  .pv-how-steps b {
+    font-size: var(--pv-text-md);
+  }
+
+  .pv-facts-list {
+    gap: var(--pv-s-12);
+    padding-top: var(--pv-s-16);
+  }
+
+  .pv-fact-label {
+    font-size: var(--pv-text-xs);
+    line-height: var(--pv-lh-snug);
+  }
+
+  .pv-fact-quote {
+    margin-top: var(--pv-s-20);
+    padding-left: var(--pv-s-12);
+  }
+
+  .pv-fact-quote blockquote {
+    font-size: var(--pv-text-md);
+  }
+
+  .pv-footer {
+    padding: var(--pv-s-24) var(--pv-s-20);
+  }
+
+  .pv-footer-legal {
+    left: var(--pv-s-20);
   }
 
   .pv-footer-orb {

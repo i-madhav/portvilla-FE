@@ -22,38 +22,40 @@ export function FeatureTabs() {
   const orb = useOrbMode(feature.orb);
 
   return (
-    <section id={SECTIONS[0].id} className="pv-features" aria-labelledby="pv-features-title">
-      <h2 id="pv-features-title" className="pv-sr">{SECTIONS[0].label}</h2>
-      <Tabs label={SECTIONS[0].label} options={OPTIONS} value={key} onChange={setKey}>
-        <div className="pv-features-grid">
-          <div className="pv-features-text">
-            {feature.beta ? <Chip>{BETA}</Chip> : null}
-            <h3 className="pv-landing-title">{feature.title}</h3>
-            <p className="pv-landing-lede">{feature.desc}</p>
-            <ul className="pv-features-points">
-              {feature.points.map((point) => (
-                <li key={point.t}>
-                  <span className="pv-features-dot" aria-hidden="true" />
-                  <span>
-                    <b>{point.t}</b>
-                    <span>{point.d}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="pv-features-art">
-            <ValleyScene p={0.62} zoom={1.3}>
-              <span className="pv-landing-orb pv-features-orb">
-                <AgentOrb size={ORB_SIZE} handle={orb} />
-              </span>
-            </ValleyScene>
-            <div className="pv-features-card">
-              <Card card={feature.card} />
+    <section id={SECTIONS[0].id} className="pv-stack-card pv-features" data-card aria-labelledby="pv-features-title">
+      <div className="pv-stack-inner">
+        <h2 id="pv-features-title" className="pv-sr">{SECTIONS[0].label}</h2>
+        <Tabs label={SECTIONS[0].label} options={OPTIONS} value={key} onChange={setKey}>
+          <div className="pv-features-grid">
+            <div className="pv-features-text">
+              {feature.beta ? <Chip>{BETA}</Chip> : null}
+              <h3 className="pv-landing-title">{feature.title}</h3>
+              <p className="pv-landing-lede">{feature.desc}</p>
+              <ul className="pv-features-points">
+                {feature.points.map((point) => (
+                  <li key={point.t}>
+                    <span className="pv-features-dot" aria-hidden="true" />
+                    <span>
+                      <b>{point.t}</b>
+                      <span>{point.d}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="pv-features-art">
+              <ValleyScene p={0.62} zoom={1.3}>
+                <span className="pv-landing-orb pv-features-orb">
+                  <AgentOrb size={ORB_SIZE} handle={orb} />
+                </span>
+              </ValleyScene>
+              <div className="pv-features-card">
+                <Card card={feature.card} />
+              </div>
             </div>
           </div>
-        </div>
-      </Tabs>
+        </Tabs>
+      </div>
     </section>
   );
 }

@@ -263,8 +263,6 @@
   --pv-s-48: 48px;
   --pv-s-64: 64px;
   --pv-s-80: 80px;
-  --pv-s-96: 96px;
-  --pv-s-128: 128px;
 
   /* ══ 6 · RADIUS ════════════════════════════════════════════════════════ */
   /* The app's own family. Nested radius = outer − padding, never equal. */
