@@ -15,9 +15,9 @@ interface VoiceStageProps {
  * The conversation surface: a presence indicator and whatever the agent has put
  * on screen.
  *
- * Deliberately **not** the landing page's `OrbCore` — that is a three.js mesh
- * wired into the scroll-driven camera rig. A portfolio is a document, so its
- * agent gets a document-sized presence. `ORB_TO_PIP` / `ORB_FULLSCREEN` map
+ * Deliberately **not** the landing page's `AgentOrb` — that is a WebGL orb
+ * sized for the landing's scroll intro and hero. A portfolio is a document, so
+ * its agent gets a document-sized presence. `ORB_TO_PIP` / `ORB_FULLSCREEN` map
  * onto the two layouts below, which is the entire layout state machine.
  *
  * At ≥1024px this fills the public page's stage column, so the idle state is
@@ -38,21 +38,29 @@ export function VoiceStage({ voice, agentName, ownerName, prompts }: VoiceStageP
     );
   }
 
-  if (status === 'idle' || status === 'error') {
+  if (status === 'idle' || status === 'error' || status === 'busy') {
     return (
       <Panel className="pv-voice-idle" padded={false}>
         <div className="pv-voice-intro">
           <span className="pv-presence" data-size="lg" data-activity="waiting" aria-hidden="true" />
           <h2 className="pv-h2">Ask {agentName} about {ownerName}</h2>
           <p className="pv-body">
-            {agentName} answers out loud from what {ownerName} has saved, and puts the matching slide here while it speaks.
+            {agentName} is an AI assistant, not {ownerName}. It answers out loud from what {ownerName} has saved, and
+            puts the matching slide here while it speaks.
           </p>
         </div>
         <Button variant="primary" size="lg" icon="mic" onClick={start}>Talk to {agentName}</Button>
-        <p className="pv-small" role={status === 'error' ? 'alert' : undefined}>
+        <p className="pv-small" role={status === 'idle' ? undefined : 'alert'}>
           {status === 'error'
             ? 'Couldn’t start the conversation. Try again in a moment.'
-            : 'Uses your microphone · ask anything about this work'}
+            : status === 'busy'
+              ? `${agentName} is busy right now. Try again in a few minutes.`
+              : 'Your microphone turns on when you press Talk'}
+        </p>
+        {/* Decision 0009 (agent repo): say what happens to the visitor's voice before the mic is on. */}
+        <p className="pv-small">
+          What you say is turned into text by our speech providers so {agentName} can answer. We don’t keep a
+          recording or a transcript.
         </p>
         {prompts.length > 0 ? (
           <div className="pv-voice-prompts">

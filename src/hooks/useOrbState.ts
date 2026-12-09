@@ -2,25 +2,23 @@ import { useCallback, useRef } from 'react';
 
 export type OrbStateType = 'idle' | 'listening' | 'speaking' | 'dormant';
 
-/* Values set per-state (read by OrbCore via useFrame) */
-const STATE_CONFIG: Record<OrbStateType, { scale: number; glow: number }> = {
-  idle     : { scale: 1.00, glow: 0.52 },
-  listening: { scale: 1.15, glow: 0.82 },
-  speaking : { scale: 1.08, glow: 0.90 },
-  dormant  : { scale: 0.62, glow: 0.20 },
+/* The orb's size per state, which AgentOrb (pages/landing) eases toward. */
+const STATE_SCALE: Record<OrbStateType, number> = {
+  idle     : 1.00,
+  listening: 1.15,
+  speaking : 1.08,
+  dormant  : 0.62,
 };
 
 export interface OrbHandle {
-  /** Current logical state — read by OrbCore to drive mock audio */
+  /** Current logical state — AgentOrb shows a mock waveform while speaking with no real audio */
   stateRef       : React.MutableRefObject<OrbStateType>;
-  /** Smooth target scale multiplier (OrbCore lerps toward this) */
+  /** Target scale multiplier (AgentOrb eases toward it) */
   targetScaleRef : React.MutableRefObject<number>;
-  /** Smooth target glow intensity (OrbCore lerps toward this) */
-  targetGlowRef  : React.MutableRefObject<number>;
   /**
    * Audio amplitude 0–1.
-   * Set externally from a LiveKit audio analyser; OrbCore drives a mock
-   * waveform while state === 'speaking' when this stays at 0.
+   * Set by the voice room (useAgentRoom) from the agent's audio; AgentOrb
+   * shows a mock waveform while state === 'speaking' and this stays near 0.
    */
   amplitudeRef   : React.MutableRefObject<number>;
 
@@ -33,14 +31,12 @@ export interface OrbHandle {
 
 export function useOrbState(): OrbHandle {
   const stateRef       = useRef<OrbStateType>('idle');
-  const targetScaleRef = useRef(STATE_CONFIG.idle.scale);
-  const targetGlowRef  = useRef(STATE_CONFIG.idle.glow);
+  const targetScaleRef = useRef(STATE_SCALE.idle);
   const amplitudeRef   = useRef(0);
 
   const applyState = useCallback((next: OrbStateType) => {
     stateRef.current       = next;
-    targetScaleRef.current = STATE_CONFIG[next].scale;
-    targetGlowRef.current  = STATE_CONFIG[next].glow;
+    targetScaleRef.current = STATE_SCALE[next];
     if (next !== 'speaking') amplitudeRef.current = 0;
   }, []);
 
@@ -49,5 +45,5 @@ export function useOrbState(): OrbHandle {
   const setSpeaking  = useCallback(() => applyState('speaking'),  [applyState]);
   const setDormant   = useCallback(() => applyState('dormant'),   [applyState]);
 
-  return { stateRef, targetScaleRef, targetGlowRef, amplitudeRef, setIdle, setListening, setSpeaking, setDormant };
+  return { stateRef, targetScaleRef, amplitudeRef, setIdle, setListening, setSpeaking, setDormant };
 }

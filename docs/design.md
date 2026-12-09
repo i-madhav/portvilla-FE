@@ -118,7 +118,7 @@ token file are gone; inline `style={{}}` is reserved for genuinely dynamic
 values (see [§14](#14--code-conventions)).
 
 Stylesheets live beside what they style, in this order of loading:
-`src/index.css` (font import, Tailwind directives, the landing sequence) →
+`src/index.css` (font import, Tailwind directives) →
 `src/styles/tokens.css` → `src/styles/base.css` (reset, focus, type classes,
 utilities, motion vocabulary) → `src/shared-components/ui/ui.css` (primitives)
 → `src/pages/<feature>/<feature>.css`. Tailwind's preflight loads first on
@@ -130,7 +130,9 @@ purpose, so the product rules always win.
 
 ### 3.1 Palette
 
-Ten values. Nothing else is a Portvilla colour.
+Ten values. Nothing else is a Portvilla colour, except two that live only on the
+landing ([L2](#amendments-for-the-landing-launch-16)): `lavender` `#DDD6FE` (the dawn
+light) and `violet-night` `#3B1A78` (the dark section ground).
 
 | Token | Hex | Role |
 | --- | --- | --- |
@@ -242,7 +244,9 @@ text, either pin the backdrop with a scrim or raise the step.
 | Bricolage Grotesque | 300, 400, 600, 700, 800 | Human language |
 | IBM Plex Mono | 400, 500, 600 | System language: keys, state, telemetry, counts, section order |
 
-Two families. A third is not available. The mono/sans split is semantic, not
+Two families in the product. The landing alone adds a third, Newsreader 400/500, for
+its display headlines ([L1](#amendments-for-the-landing-launch-16)); it is loaded by the
+landing page and nowhere else. The mono/sans split is semantic, not
 decorative — if you cannot say whether a string is human or system language, it
 is human language.
 
@@ -263,7 +267,9 @@ are no ad-hoc sizes.**
 
 The marketing/landing scale (`h1` `clamp(46px, 7.4vw, 104px)`, `h2`
 `clamp(34px, 4.4vw, 58px)`) is a separate register for the public surfaces and
-does not appear inside the application shell.
+does not appear inside the application shell. It also carries two landing-only sizes:
+`--pv-text-numeral` (the facts' numerals) and `--pv-text-wordmark` (the footer's outline
+wordmark).
 
 There is one size outside the scale: form controls are 16px (`--pv-text-field`)
 because iOS zooms the viewport on focus for anything smaller. It is a control
@@ -407,6 +413,9 @@ in the interface exceeds 420ms.
 - **Transition named properties, never `all`.**
 - **Stagger entrances at 40ms.** Enough to read as a sequence, not enough to wait for.
 - **Restraint is a design decision.** A calm surface does not get scroll animation.
+  The one exception is the landing's intro ([L3](#amendments-for-the-landing-launch-16)):
+  it follows scroll position rather than time, so neither this rule nor the 420ms cap
+  applies to it.
 - **Everything decorative is disabled under `prefers-reduced-motion: reduce`** —
   by name, not with a blanket `!important` reset. Meaningful transitions collapse
   to 1ms so the end state still applies instantly.
@@ -570,7 +579,7 @@ Non-negotiable, and cheap if done from the start.
 - **Never encode meaning in colour alone.** The outcome chip carries an icon and
   a word, not just a tint.
 - **Decorative layers are `aria-hidden`.** Ambient gradients, grain, starbursts,
-  the landing canvas.
+  the landing's valley layers and orbs.
 - When a label is visually hidden — an icon-only collapsed rail — the control
   carries the **whole** accessible name, including any badge count. A number
   visible only to sighted users is a bug.
@@ -670,7 +679,7 @@ comm -13 /tmp/used.txt /tmp/def.txt   # defined but unused  — must be empty
 ```
 
 **No literal leaks outside the token source** (run over every stylesheet except
-`tokens.css` and the landing rules in `index.css`):
+`tokens.css`):
 
 ```bash
 for f in src/styles/base.css src/shared-components/ui/ui.css src/pages/*/*.css; do
@@ -687,12 +696,11 @@ prints nothing:
 grep -rhoE "(padding|margin|gap)[a-z-]*: [^;]*" src/styles/base.css src/shared-components/ui src/pages --include='*.css' | grep -oE "[0-9.]+px"
 ```
 
-**Inline styles are dynamic only.** Outside the landing sequence in
-`src/components`, this must list only transforms, measured sizes and user
-images:
+**Inline styles are dynamic only.** This must list only transforms, measured
+sizes and user images:
 
 ```bash
-grep -rn 'style={' src --include='*.tsx' | grep -v '^src/components/'
+grep -rn 'style={' src --include='*.tsx'
 ```
 
 **No `!important`:** `grep -rn '!important' src --include='*.css'` prints nothing.
@@ -730,18 +738,18 @@ Stated plainly so nobody mistakes the current code for the intended system.
    required.
 2. **No icon or chart package.** Both are hand-rolled. Fine today; a decision
    doc before either is added.
-3. **The landing sequence at `/`** keeps its own inline styles and hex values
-   by decision (2026-08-23). It is outside this system on purpose.
-4. **`/demo/dashboard` still exists** as a working specimen of the Conversations
+3. **`/demo/dashboard` still exists** as a working specimen of the Conversations
    and Access views, whose API does not exist yet. It runs on the shared
    primitives and the dashboard stylesheet, so it duplicates nothing; delete
    the directory and its two lines in `@routes/index` when those features ship.
-5. **Tailwind utilities remain for layout** in a few places. They read from the
+4. **Tailwind utilities remain for layout** in a few places. They read from the
    tokens, so they are not a second system, but a class such as `p-7` is off the
    spacing scale and must not be introduced.
 
 Resolved by the 2026-09-05 decision: the three styling systems, the three token
-sources, `ink/45` as a text colour, and the 11.5px meta step.
+sources, `ink/45` as a text colour, and the 11.5px meta step. Resolved by launch
+1.6 (2026-12-08): the landing sequence's own inline styles and hex values; the
+landing at `/` is now built on this system.
 
 ---
 
@@ -780,6 +788,32 @@ exceptional. Proposal: recognise two grounds as in [§3.2](#32-the-two-grounds),
 with the paper ground as the default and the ink ground requiring a stated
 reason. This is additive — it does not change any existing screen.
 
+## Amendments for the landing (launch 1.6)
+
+Accepted by the owner on 2026-12-08 for the landing at `/`
+(`src/pages/landing/`). They apply there and nowhere else; the build plan is
+`docs/plan/launch/phase-1/landing/build-plan.md` in the docs repository.
+
+**L1 · Newsreader for landing display headlines.** *(accepted)*
+The landing's headlines are set in Newsreader 400/500 (`--pv-font-serif`). The
+landing page loads it with its own `<link>`, so the product never downloads it,
+and it never appears in body copy, controls or the application shell.
+
+**L2 · Landing-only tokens.** *(accepted)*
+`lavender` and `violet-night` (colour, [§3.1](#31-palette)); `--pv-text-numeral`
+and `--pv-text-wordmark` (type, [§4.2](#42-scale)). Each is marked "landing only"
+in `tokens.css`. (`--pv-s-96` and `--pv-s-128` joined the token file at the same
+time and left it when the sections became one-screen cards, which no longer
+space themselves apart.)
+
+**L3 · The intro is scroll-driven.** *(accepted)*
+The intro (the valley, the orb rising, the headline) moves with scroll position:
+each frame is a pure function of how far the visitor has scrolled, eased toward
+it. It has no duration, so the 420ms cap does not apply, and it is the one
+surface exempt from "a calm surface does not get scroll animation". Under
+`prefers-reduced-motion: reduce`, and on phones, it opens on its last frame, the
+hero, and does not move.
+
 ---
 
 ## Reference implementation
@@ -798,3 +832,4 @@ for the Conversations and Access views only.
 | 2026-09-05 | First version. Extracted from the 2026-08-23 decision doc, the demo dashboard build, and measured contrast across the palette. |
 | 2026-09-05 | Design promoted into the product (decision 2026-09-05): one token source at `src/styles/tokens.css` with the `pv-` prefix, primitives in `shared-components/ui`, amendments A1–A4 accepted, debt list rewritten, verification greps repointed at the product. |
 | 2026-09-27 | Full-screen layouts (decision `2026-09-27-full-screen-layouts.md`): `SplitShell` for auth and onboarding, the public page's two panes, status pages with a way out, 1600px content above 1440px; §11 table added. Plan §15 pointing: `.pv-focus`, the hotspot ring and `--pv-hs-*` runtime variables. |
+| 2026-12-08 | Landing v1 (launch 1.6): amendments L1–L3 (Newsreader for landing headlines, landing-only tokens, the scroll-driven intro); the old landing sequence's exceptions removed from §2.3, §12, §16 and §17. |
