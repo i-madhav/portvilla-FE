@@ -12,6 +12,9 @@ import type {
   ChangePasswordResponse,
   VerifyOtpPayload,
   LoginWithOtpPayload,
+  ForgotPasswordPayload,
+  ResetPasswordPayload,
+  MessageResponse,
 } from '@typings/authApi';
 import {
   login as loginApi,
@@ -23,6 +26,8 @@ import {
   resendOtp as resendOtpApi,
   requestLoginOtp as requestLoginOtpApi,
   loginWithOtp as loginWithOtpApi,
+  forgotPassword as forgotPasswordApi,
+  resetPassword as resetPasswordApi,
 } from './authApiFns';
 
 // ─── Query keys ──────────────────────────────────────────────────────────────
@@ -33,6 +38,19 @@ export const authKeys = {
 } as const;
 
 // ─── Mutations ───────────────────────────────────────────────────────────────
+
+/** Errors render inline on the recovery screens, so these hooks do not toast. */
+export function useForgotPassword() {
+  return useMutation<MessageResponse, Error, ForgotPasswordPayload>({
+    mutationFn: (payload) => forgotPasswordApi(payload),
+  });
+}
+
+export function useResetPassword() {
+  return useMutation<MessageResponse, Error, ResetPasswordPayload>({
+    mutationFn: (payload) => resetPasswordApi(payload),
+  });
+}
 
 export function useLogin() {
   const { showToast } = useToast();
