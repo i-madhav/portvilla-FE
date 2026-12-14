@@ -22,13 +22,20 @@ const VIEW_K = 2 * Math.tan(Math.PI / 6);
 
 /** The orb: hidden behind the far ridge → just above centre, growing as it nears. Disc diameters. */
 export const ORB = { y0: 390, y1: 262, d0: 70, d1: 170, d2: 250 } as const;
-/** The orb's place in the hero once the intro has handed off. */
-const HERO = { y: 262, d: 170 } as const;
+/** Where the hero's orb and headline settle, frame units: the orb's centre and disc, the headline's centre line. */
+export interface HeroPlace {
+  orbY: number;
+  orbD: number;
+  headY: number;
+}
 /** From here the orb is clear of the ridge and paints in front of every layer. */
 export const ORB_FRONT_AT = 0.26;
 
 /** The headline: box height at its 38-unit base size, hero centre line, hero scale. */
 export const HEAD = { h: 78, y: 116, base: 38, end: 46.2 / 38 } as const;
+
+/** The hero as the mockup laid it out on a 16:9 window; IntroStage refits it to other shapes. */
+export const HERO: HeroPlace = { orbY: 262, orbD: 170, headY: HEAD.y };
 /** Radius of the headline's half circle in depth around the orb. */
 const SWING = 176;
 
@@ -75,7 +82,7 @@ const ease = (t: number) => 1 - (1 - t) ** 2;
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-export function introFrame(p: number): IntroFrame {
+export function introFrame(p: number, hero: HeroPlace = HERO): IntroFrame {
   const seg = (a: number, b: number) => clamp((p - a) / (b - a), 0, 1);
 
   const cam = CAM_START - CAM_PUSH * ease(seg(0, 0.55));
@@ -94,8 +101,8 @@ export function introFrame(p: number): IntroFrame {
   const rise = smooth(seg(0, 0.24));
   const near = smooth(seg(0.24, 0.55));
   const land = smooth(seg(0.74, 0.94));
-  const orbY = mix(mix(ORB.y0, ORB.y1, rise), HERO.y, land);
-  const orbD = mix(mix(ORB.d0, ORB.d1, rise) + (ORB.d2 - ORB.d1) * near, HERO.d, land);
+  const orbY = mix(mix(ORB.y0, ORB.y1, rise), hero.orbY, land);
+  const orbD = mix(mix(ORB.d0, ORB.d1, rise) + (ORB.d2 - ORB.d1) * near, hero.orbD, land);
 
   /* The headline: a half circle in depth. phi 0 = in front, below; π/2 = behind; π = in front, above. */
   const appear = smooth(seg(0.3, 0.38));
@@ -111,7 +118,7 @@ export function introFrame(p: number): IntroFrame {
     glow: Math.max(orbD, 110) * 3.4,
     rays: p * 24,
     head: {
-      y: mix(ORB.y1 + SWING * Math.cos(phi), HEAD.y, land),
+      y: mix(ORB.y1 + SWING * Math.cos(phi), hero.headY, land),
       scale: mix(1 - 0.35 * back, HEAD.end, land),
       opacity: appear * (1 - 0.45 * back),
     },
