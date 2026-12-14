@@ -29,30 +29,55 @@
 }
 
 /* ── Page: a stack of full-screen cards (hooks/useCardStack.ts) ─────────────
-   Each card is sticky under the header and at least one screen tall; the next
-   slides up over it while the hook sinks it back (scale, brightness, radius).
-   The ink ground shows round a card as it sinks. */
+   Each card is sticky and at least one screen tall; the next slides up over
+   it, to the top of the window, while the hook sinks it back (scale, radius,
+   and the shade below). The ink ground shows round a card as it sinks. The
+   header floats over every card: --pv-nav-clear is the room it takes. */
 
 .pv-landing {
+  --pv-nav-top: var(--pv-s-12);
+  --pv-nav-h: var(--pv-s-48);
+  --pv-nav-clear: calc(var(--pv-nav-top) + var(--pv-nav-h));
   position: relative;
   background: var(--pv-c-ink);
   color: var(--pv-fg);
 }
 
+/*
+ * Only transform changes as a card sinks, so it moves as one composited
+ * layer and is never re-painted (a filter here re-painted the whole card,
+ * live orb and all, every frame). A wholly covered card is not drawn.
+ */
 [data-card] {
   position: sticky;
   z-index: 0; /* its own stacking context: nothing inside reaches over the next card */
   overflow: clip; /* clips to the sinking card's corners without becoming a scroll box, so the intro's stage still sticks */
-  scroll-margin-top: var(--pv-s-64);
   box-shadow: 0 calc(-1 * var(--pv-s-16)) var(--pv-s-40) calc(-1 * var(--pv-s-20)) var(--pv-ink-45);
-  will-change: transform, filter;
+  will-change: transform;
 }
 
-/* Under the header, at least the rest of the screen. */
+[data-card][data-covered] {
+  opacity: 0;
+}
+
+/* The darkening as it sinks: an ink shade over the card, half strength at full cover (--pv-sink, set by the hook). */
+[data-card]::after {
+  content: '';
+  position: absolute;
+  z-index: 200;
+  inset: 0;
+  background: var(--pv-c-ink);
+  opacity: calc(0.5 * var(--pv-sink, 0));
+  pointer-events: none;
+  will-change: opacity; /* its own layer: changing it does not re-paint the card under it */
+}
+
+/* A whole screen, its content clear of the floating header. */
 .pv-stack-card {
   display: flex;
   flex-direction: column;
-  min-height: calc(100svh - var(--pv-s-64));
+  min-height: 100svh;
+  padding-top: var(--pv-nav-clear);
 }
 
 /* The card's content, capped at the wide view and filling the card's height. */
@@ -249,7 +274,8 @@
   transform-origin: 50% 50%;
 }
 
-/* ── Header: the intro's bar, then the landing's nav ─────────────────────── */
+/* ── Header: a floating pill, clear over the night valley, paper once the
+   hero forms (IntroStage sets --pv-header-solid) ──────────────────────────── */
 
 /* The header's track, outside <main> and as tall as the page, so the sticky
    header stays over the intro and every card. */
@@ -261,15 +287,20 @@
 }
 
 .pv-landing-header {
+  --pv-solid: var(--pv-header-solid, 0);
   position: sticky;
-  top: 0;
+  top: var(--pv-nav-top);
   display: flex;
   align-items: center;
   gap: var(--pv-s-12);
-  height: var(--pv-s-64);
-  padding: 0 var(--pv-s-32);
-  /* Clear over the valley, paper once the hero has formed (IntroStage sets the amount). */
-  background: rgb(var(--pv-c-paper-rgb) / var(--pv-header-solid, 0));
+  width: min(var(--pv-view), calc(100% - 2 * var(--pv-s-16)));
+  height: var(--pv-nav-h);
+  margin: var(--pv-nav-top) auto 0;
+  padding: 0 var(--pv-s-8) 0 var(--pv-s-16);
+  border: var(--pv-hairline) solid rgb(var(--pv-c-ink-rgb) / calc(0.08 * var(--pv-solid)));
+  border-radius: var(--pv-r-pill);
+  background: rgb(var(--pv-c-paper-rgb) / var(--pv-solid));
+  box-shadow: 0 var(--pv-s-8) var(--pv-s-24) rgb(var(--pv-c-ink-rgb) / calc(0.1 * var(--pv-solid)));
   pointer-events: auto;
   transition: color var(--pv-t-quick) var(--pv-ease-hover);
 }
@@ -310,7 +341,7 @@
 
 .pv-intro-skip {
   position: absolute;
-  right: var(--pv-s-32);
+  right: var(--pv-s-8);
 }
 
 /* The hero's buttons and the consent line, under the orb. */
@@ -372,8 +403,16 @@
    IntroStage places the headline, orb and buttons by share of the panel; this
    wraps the headline, stacks the buttons and trims the header to Sign in. */
 
+/* The phone query is IntroStage's `compact` (LandingPage's PHONE_QUERY). */
+@media (max-width: 767px) {
+  .pv-landing {
+    --pv-nav-top: var(--pv-s-8);
+  }
+}
+
 .pv-landing-top[data-compact] .pv-landing-header {
-  padding: 0 var(--pv-s-16);
+  width: calc(100% - 2 * var(--pv-s-8));
+  padding: 0 var(--pv-s-4) 0 var(--pv-s-12);
 }
 
 .pv-landing-top[data-compact] .pv-landing-header-create {

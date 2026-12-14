@@ -37,8 +37,19 @@ const IDENTITY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 
 export interface OrbRenderer {
   /** Draws one frame. `scale` is the state scale from `useOrbState` (idle 1). */
   draw: (time: number, amplitude: number, scale: number) => void;
+  /** Sizes the drawing buffer for a box of `size` CSS pixels. */
+  resize: (size: number) => void;
   dispose: () => void;
 }
+
+/*
+ * The drawing buffer's cap: at most 1.5 device pixels per CSS pixel, and at
+ * most this many pixels a side. The orb is a soft glow, so a larger buffer
+ * only costs fill: the hero's box is 900+ px on a wide screen, and a 2x buffer
+ * there was 3.3 million pixels of shader every frame.
+ */
+const MAX_DPR = 1.5;
+const MAX_SIDE = 1024;
 
 function compile(gl: WebGLRenderingContext, type: number, source: string): WebGLShader | null {
   const shader = gl.createShader(type);
@@ -49,11 +60,12 @@ function compile(gl: WebGLRenderingContext, type: number, source: string): WebGL
 }
 
 /**
- * Draws the agent orb (`ORB2D_VERT` / `ORB2D_FRAG`) into a square canvas of
- * `size` CSS pixels. Returns null when WebGL is unavailable or the shaders do
- * not compile; the caller shows its fallback disc instead.
+ * Draws the agent orb (`ORB2D_VERT` / `ORB2D_FRAG`) into a square canvas;
+ * `resize` sets its buffer before the first draw. Returns null when WebGL is
+ * unavailable or the shaders do not compile; the caller shows its fallback
+ * disc instead.
  */
-export function createOrbRenderer(canvas: HTMLCanvasElement, size: number): OrbRenderer | null {
+export function createOrbRenderer(canvas: HTMLCanvasElement): OrbRenderer | null {
   /* Unpremultiplied: the shader writes (colour, alpha) as three's blending expected. */
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: false });
   if (!gl) return null;
@@ -85,14 +97,17 @@ export function createOrbRenderer(canvas: HTMLCanvasElement, size: number): OrbR
   gl.uniformMatrix4fv(gl.getUniformLocation(program, 'projectionMatrix'), false, IDENTITY);
   const modelView = new Float32Array(IDENTITY);
 
-  /* Rendered once at the largest size it is shown; the page scales it with a transform. */
-  const pixels = Math.round(size * Math.min(window.devicePixelRatio || 1, 2));
-  canvas.width = pixels;
-  canvas.height = pixels;
-  gl.viewport(0, 0, pixels, pixels);
   gl.clearColor(0, 0, 0, 0);
 
   return {
+    /* At the largest size it is shown; the page scales it with a transform. */
+    resize(size) {
+      const pixels = Math.min(MAX_SIDE, Math.round(size * Math.min(window.devicePixelRatio || 1, MAX_DPR)));
+      if (canvas.width === pixels) return;
+      canvas.width = pixels;
+      canvas.height = pixels;
+      gl.viewport(0, 0, pixels, pixels);
+    },
     draw(time, amplitude, scale) {
       if (gl.isContextLost()) return;
       modelView[0] = PLANE_HALF * scale;

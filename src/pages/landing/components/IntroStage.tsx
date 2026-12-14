@@ -2,14 +2,14 @@ import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from '
 import { Brand, Button } from '@app/shared-components/ui';
 import type { OrbHandle } from '@app/hooks/useOrbState';
 import { useIntroProgress } from '../hooks/useIntroProgress';
-import { ACTIONS_Y, FRAME, HEAD, ORB, introFrame } from '../lib/introFrame';
+import { ACTIONS_Y, FRAME, HEAD, HERO, ORB, introFrame, type HeroPlace } from '../lib/introFrame';
 import { DISC_RATIO } from '../lib/orbRenderer';
 import { emptyValley, move, paintValley, sizeValley } from '../lib/valley';
 import { HEADLINE, NAV } from '../lib/copy';
 import { AgentOrb } from './AgentOrb';
 import { ValleyLayers } from './ValleyLayers';
 
-/* The hero panel the valley shrinks into: below the header, inset by --pv-s-16 (--pv-s-8 on a phone), --pv-r-sm corners. */
+/* The hero panel the valley shrinks into: inset by --pv-s-16 (--pv-s-8 on a phone), --pv-r-sm corners. The header floats over its top. */
 const PANEL = { side: 16, bottom: 16, radius: 8 };
 const PANEL_COMPACT = { side: 8, bottom: 8, radius: 8 };
 
@@ -23,6 +23,12 @@ const PHONE = { headTop: 40 / 760, orbY: 340 / 760, actionsTop: 470 / 760, disc:
 
 /* The headline's type scale is at most this times the window's width over the frame's. */
 const HEAD_FIT = 1.2;
+
+/* The hero keeps at least this much room (CSS px, --pv-s-24) under the header and above the panel's bottom edge. */
+const HERO_GAP = 24;
+
+/* The hero's headline box, top edge, in frame units: the hero spans from here to the buttons' top (ACTIONS_Y). */
+const HERO_TOP = HERO.headY - (HEAD.h * HEAD.end) / 2;
 
 interface IntroStageProps {
   /** The page's orb; the intro wakes it from dormant as it rises, then leaves it to the page. */
@@ -73,17 +79,16 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact, childre
   const hintRef = useRef<HTMLParagraphElement>(null);
 
   /*
-   * Frame scale, the headline's box height and the header's height (CSS px),
-   * the hero panel's insets, and on a phone where the orb and headline sit in
-   * the hero instead of where the intro ends (frame units).
+   * Frame scale, the headline's box height (CSS px), the hero panel's insets,
+   * and where the hero's orb and headline settle, fitted to the window (frame
+   * units).
    */
-  const geo = useRef<{
-    s: number;
-    headH: number;
-    top: number;
-    panel: typeof PANEL;
-    phone: { orbY: number; orbD: number; headY: number } | null;
-  }>({ s: 1, headH: 0, top: 0, panel: PANEL, phone: null });
+  const geo = useRef<{ s: number; headH: number; panel: typeof PANEL; hero: HeroPlace }>({
+    s: 1,
+    headH: 0,
+    panel: PANEL,
+    hero: HERO,
+  });
   const pRef = useRef(0);
   const awakeRef = useRef(false);
   const [orbSize, setOrbSize] = useState(0);
@@ -97,15 +102,8 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact, childre
 
   const apply = useCallback((p: number) => {
     pRef.current = p;
-    const f = introFrame(p);
-    const { s, headH, top, panel, phone } = geo.current;
-    if (phone) {
-      f.orb.y = phone.orbY;
-      f.orb.d = phone.orbD;
-      f.glow = Math.max(phone.orbD, 110) * 3.4;
-      f.head.y = phone.headY;
-      f.head.scale = HEAD.end;
-    }
+    const { s, headH, panel, hero } = geo.current;
+    const f = introFrame(p, hero);
     paintValley(valley.current, f, s);
     move(orbRef.current, `translate3d(0,${(f.orb.y * s).toFixed(1)}px,0) scale(${(f.orb.d / ORB.d2).toFixed(4)})`);
     if (orbRef.current) orbRef.current.style.zIndex = f.orb.front ? '95' : '15';
@@ -121,7 +119,7 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact, childre
     if (sceneRef.current) {
       const k = f.frame;
       sceneRef.current.style.clipPath =
-        `inset(${(top * k).toFixed(1)}px ${(panel.side * k).toFixed(1)}px ${(panel.bottom * k).toFixed(1)}px ` +
+        `inset(${(panel.side * k).toFixed(1)}px ${(panel.side * k).toFixed(1)}px ${(panel.bottom * k).toFixed(1)}px ` +
         `${(panel.side * k).toFixed(1)}px round ${(panel.radius * k).toFixed(1)}px)`;
     }
 
@@ -169,11 +167,13 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact, childre
 
       sizeValley(valley.current, s);
 
-      const top = headerRef.current?.offsetHeight ?? 0;
+      /* The hero's content starts under the floating header. */
+      const top = headerRef.current?.getBoundingClientRect().bottom ?? 0;
       const panel = compact ? PANEL_COMPACT : PANEL;
       const head = headRef.current;
+      const toFrame = (y: number) => (y - oy) / s;
       let headH = HEAD.h * HEAD.end * s;
-      let phone: (typeof geo.current)['phone'] = null;
+      let hero = HERO;
       let actionsTop = oy + ACTIONS_Y * s;
       if (compact) {
         /* The headline wraps inside the panel at the mockup's size; everything else is placed by share of the panel. */
@@ -189,22 +189,33 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact, childre
           });
           headH = head.offsetHeight;
         }
-        const toFrame = (y: number) => (y - oy) / s;
-        phone = {
+        hero = {
           orbY: toFrame(top + PHONE.orbY * panelH),
           orbD: (PHONE.disc * panelW) / s,
           headY: toFrame(top + PHONE.headTop * panelH + headH / 2),
         };
         actionsTop = top + PHONE.actionsTop * panelH;
-      } else if (head) {
+      } else {
         /*
-         * Cover-fitting a tall window scales the frame by its height and crops
-         * its sides, so the headline is capped by the width: it is the one part
-         * of the frame that must never be cropped (it ran off a 900 px window).
+         * Cover-fitting crops the frame: a tall window loses its sides, a wide
+         * short one its top and bottom, where the headline and buttons sit
+         * (the headline slid under the header on a 2000×860 window). So the
+         * hero, headline top to buttons, is fitted on its own: at the frame's
+         * scale where it fits, smaller where it does not (and the headline at
+         * most HEAD_FIT of the width), in its mockup place where that is clear
+         * of the header and the panel's edge, else moved just clear of them.
          */
-        const type = Math.min(s, (HEAD_FIT * vw) / FRAME.w);
-        headH = HEAD.h * HEAD.end * type;
-        Object.assign(head.style, { fontSize: `${HEAD.base * HEAD.end * type}px`, height: `${headH}px`, left: '', right: '', width: '' });
+        const actionsH = actionsRef.current?.offsetHeight ?? 0;
+        const span = ACTIONS_Y - HERO_TOP;
+        const lo = top + HERO_GAP;
+        const room = vh - panel.bottom - HERO_GAP - lo - actionsH;
+        const c = Math.max(0, Math.min(s, (HEAD_FIT * vw) / FRAME.w, room / span));
+        const y0 = Math.max(lo, Math.min(oy + HERO_TOP * s, lo + room - span * c));
+        const at = (y: number) => toFrame(y0 + (y - HERO_TOP) * c);
+        hero = { orbY: at(HERO.orbY), orbD: (HERO.orbD * c) / s, headY: at(HERO.headY) };
+        actionsTop = y0 + span * c;
+        headH = HEAD.h * HEAD.end * c;
+        if (head) Object.assign(head.style, { fontSize: `${HEAD.base * HEAD.end * c}px`, height: `${headH}px`, left: '', right: '', width: '' });
       }
 
       /* Rendered at its largest; the frame scales it down with a transform. */
@@ -213,7 +224,7 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact, childre
       if (orbRef.current) Object.assign(orbRef.current.style, { left: `${FRAME.cx * s - size / 2}px`, top: `${-size / 2}px` });
 
       if (actionsRef.current) actionsRef.current.style.top = `${actionsTop}px`;
-      geo.current = { s, headH, top, panel, phone };
+      geo.current = { s, headH, panel, hero };
       apply(pRef.current);
     };
     layout();

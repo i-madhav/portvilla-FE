@@ -1,10 +1,13 @@
 import { useEffect, type RefObject } from 'react';
 
-/* A covered card at full cover: this much smaller, this much darker, corners this round (px, --pv-r-stage). */
-const SINK = { scale: 0.1, dim: 0.5, radius: 28 };
+/* A covered card at full cover: this much smaller, corners this round (px, --pv-r-stage). How much darker is landing.css's. */
+const SINK = { scale: 0.1, radius: 28 };
 
 /* It shrinks toward this share of the way down the part of it on screen. */
 const ORIGIN = 0.4;
+
+/* Once a card has arrived it holds for this share of a screen of scroll before the next one starts to cover it. */
+const DWELL = 0.5;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -13,27 +16,34 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
  * canvas's "Scroll patterns" board, pattern B).
  *
  * Every `[data-card]` under `root` is sticky (landing.css) and the next one
- * slides up over it. This hook does what CSS cannot:
+ * slides up over it, all the way to the top: the header floats over the
+ * cards. This hook does what CSS cannot:
  *
- * - It pins each card where all of it is seen: under the header, or at its own
+ * - It pins each card where all of it is seen: at the top, or at its own
  *   bottom edge when it is taller than the window (the intro, or any card on a
  *   short screen).
- * - It sinks a card back while the next one covers it: smaller, darker,
- *   rounder, as a function of scroll position alone, so it scrubs both ways
- *   and stops when the visitor does.
+ * - It holds each card for half a screen of scroll once it has arrived (a
+ *   margin before the next one), so one flick of the wheel does not carry the
+ *   visitor through it.
+ * - It sinks a card back while the next one covers it: smaller, rounder, and
+ *   darker through `--pv-sink` (a shade drawn over it in landing.css, so the
+ *   card itself is never re-painted), as a function of scroll position alone,
+ *   so it scrubs both ways and stops when the visitor does.
+ * - Once a card is wholly covered it is marked `data-covered` and not drawn
+ *   (opacity 0, so it keeps its place in the tab order); its orb stops.
  * - It brings a covered card back when the keyboard lands in it (Shift+Tab,
  *   a screen reader) or a link points into it, since the browser sees a stuck
  *   card as already on screen.
  * - A sticky card only sticks inside its own container, so where the next
  *   card is in another one (the landing's <main>, then its <footer>, kept
  *   apart for their landmarks) the first container gets a tail as tall as
- *   that card (`--pv-stack-tail`, drawn by landing.css) and the card is
- *   pulled up over it: the last card in <main> stays put while the footer
- *   slides over it.
+ *   that card plus the hold (`--pv-stack-tail`, drawn by landing.css) and the
+ *   card is pulled up over it: the last card in <main> stays put while the
+ *   footer slides over it.
  *
  * The cards follow one another in the flow, so each one's place on the page is
- * the sum of the heights before it. A stuck card's own box cannot give that.
- * `still` (reduced motion) keeps the stack and drops the sinking.
+ * the sum of the heights and holds before it. A stuck card's own box cannot
+ * give that. `still` (reduced motion) keeps the stack and drops the sinking.
  */
 export function useCardStack(root: RefObject<HTMLElement>, still: boolean) {
   useEffect(() => {
@@ -44,35 +54,38 @@ export function useCardStack(root: RefObject<HTMLElement>, still: boolean) {
     let tops: number[] = [];
     let heights: number[] = [];
     let cover: number[] = [];
-    let header = 0;
     let vh = 0;
     let raf = 0;
 
     const layout = () => {
       cards = [...page.querySelectorAll<HTMLElement>('[data-card]')];
-      header = page.querySelector('header')?.offsetHeight ?? 0;
       vh = window.innerHeight;
-      cards.forEach((card, i) => {
-        const next = cards[i + 1];
-        const box = card.parentElement;
-        if (!next || !box || next.parentElement === box) return;
-        const tail = next.offsetHeight;
-        box.style.setProperty('--pv-stack-tail', `${tail}px`);
-        next.style.marginTop = `${-tail}px`;
-      });
+      const dwell = Math.round(DWELL * vh);
       /* The first card opens its container, which is never stuck itself. */
       let y = (cards[0]?.parentElement?.getBoundingClientRect().top ?? 0) + window.scrollY;
       tops = [];
       heights = [];
-      for (const card of cards) {
+      cards.forEach((card, i) => {
         const h = card.offsetHeight;
-        const pin = Math.min(header, vh - h);
+        const pin = Math.min(0, vh - h);
         card.style.top = `${pin}px`;
-        card.style.transformOrigin = `50% ${(header - pin + ORIGIN * (vh - header)).toFixed(0)}px`;
+        card.style.transformOrigin = `50% ${(ORIGIN * vh - pin).toFixed(0)}px`;
+        if (i > 0) y += dwell;
         tops.push(y);
         heights.push(h);
         y += h;
-      }
+
+        const next = cards[i + 1];
+        const box = card.parentElement;
+        if (!next || !box) return;
+        if (next.parentElement === box) {
+          next.style.marginTop = `${dwell}px`;
+        } else {
+          const tail = next.offsetHeight;
+          box.style.setProperty('--pv-stack-tail', `${tail + dwell}px`);
+          next.style.marginTop = `${-tail}px`;
+        }
+      });
       cover = cards.map(() => -1);
     };
 
@@ -82,18 +95,22 @@ export function useCardStack(root: RefObject<HTMLElement>, still: boolean) {
       const sy = window.scrollY;
       for (let i = 0; i < cards.length; i++) {
         const next = i + 1 < cards.length ? tops[i + 1] - sy : vh;
-        const c = still ? 0 : clamp01((vh - next) / (vh - header));
+        const c = clamp01((vh - next) / vh);
         if (c === cover[i]) continue;
         cover[i] = c;
-        const { style } = cards[i];
-        if (c === 0) {
+        const card = cards[i];
+        if (c === 1) card.dataset.covered = '';
+        else delete card.dataset.covered;
+        const sink = still ? 0 : c;
+        const { style } = card;
+        if (sink === 0) {
           style.transform = '';
-          style.filter = '';
           style.borderRadius = '';
+          style.removeProperty('--pv-sink');
         } else {
-          style.transform = `scale(${(1 - SINK.scale * c).toFixed(4)})`;
-          style.filter = `brightness(${(1 - SINK.dim * c).toFixed(3)})`;
-          style.borderRadius = `${(SINK.radius * c).toFixed(1)}px`;
+          style.transform = `scale(${(1 - SINK.scale * sink).toFixed(4)})`;
+          style.borderRadius = `${(SINK.radius * sink).toFixed(1)}px`;
+          style.setProperty('--pv-sink', sink.toFixed(3));
         }
       }
     };
@@ -117,12 +134,12 @@ export function useCardStack(root: RefObject<HTMLElement>, still: boolean) {
       const i = card ? cards.indexOf(card) : -1;
       if (!card || i < 0 || cover[i] <= 0 || !target.matches(':focus-visible')) return;
       const within = target.getBoundingClientRect().top - card.getBoundingClientRect().top;
-      const want = tops[i] + within - header - (vh - header) / 3;
-      const top = Math.min(Math.max(want, tops[i] - header), tops[i] + heights[i] - vh);
+      const want = tops[i] + within - vh / 3;
+      const top = Math.min(Math.max(want, tops[i]), tops[i] + heights[i] - vh);
       window.scrollTo({ top, behavior: 'instant' });
     };
 
-    /* A link to a section: to where its card arrives, top under the header (smooth unless reduced motion, per base.css). */
+    /* A link to a section: to where its card arrives (smooth unless reduced motion, per base.css). */
     const onClick = (event: MouseEvent) => {
       const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
       const id = link?.hash.slice(1);
@@ -131,7 +148,7 @@ export function useCardStack(root: RefObject<HTMLElement>, still: boolean) {
       if (i < 0 || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
       event.preventDefault();
       window.history.pushState(null, '', `#${id}`);
-      window.scrollTo({ top: tops[i] - header });
+      window.scrollTo({ top: tops[i] });
     };
 
     layout();
@@ -150,7 +167,9 @@ export function useCardStack(root: RefObject<HTMLElement>, still: boolean) {
       page.removeEventListener('focusin', onFocus);
       page.removeEventListener('click', onClick);
       for (const card of cards) {
-        Object.assign(card.style, { top: '', marginTop: '', transform: '', filter: '', borderRadius: '', transformOrigin: '' });
+        Object.assign(card.style, { top: '', marginTop: '', transform: '', borderRadius: '', transformOrigin: '' });
+        card.style.removeProperty('--pv-sink');
+        delete card.dataset.covered;
         card.parentElement?.style.removeProperty('--pv-stack-tail');
       }
     };
