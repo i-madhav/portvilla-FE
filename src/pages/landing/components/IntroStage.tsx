@@ -24,8 +24,12 @@ const PHONE = { headTop: 40 / 760, orbY: 340 / 760, actionsTop: 470 / 760, disc:
 /* The headline's type scale is at most this times the window's width over the frame's. */
 const HEAD_FIT = 1.2;
 
-/* The hero keeps at least this much room (CSS px, --pv-s-24) under the header and above the panel's bottom edge. */
-const HERO_GAP = 24;
+/*
+ * The hero keeps at least this much room (CSS px) under the floating header
+ * (--pv-s-64, --pv-s-48 on a phone: at the mockup's 24 the headline crowded
+ * the pill) and above the panel's bottom edge (--pv-s-24).
+ */
+const HERO_GAP = { top: 64, phoneTop: 48, bottom: 24 };
 
 /* The hero's headline box, top edge, in frame units: the hero spans from here to the buttons' top (ACTIONS_Y). */
 const HERO_TOP = HERO.headY - (HEAD.h * HEAD.end) / 2;
@@ -192,7 +196,7 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact, childre
         hero = {
           orbY: toFrame(top + PHONE.orbY * panelH),
           orbD: (PHONE.disc * panelW) / s,
-          headY: toFrame(top + PHONE.headTop * panelH + headH / 2),
+          headY: toFrame(top + Math.max(HERO_GAP.phoneTop, PHONE.headTop * panelH) + headH / 2),
         };
         actionsTop = top + PHONE.actionsTop * panelH;
       } else {
@@ -207,8 +211,8 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact, childre
          */
         const actionsH = actionsRef.current?.offsetHeight ?? 0;
         const span = ACTIONS_Y - HERO_TOP;
-        const lo = top + HERO_GAP;
-        const room = vh - panel.bottom - HERO_GAP - lo - actionsH;
+        const lo = top + HERO_GAP.top;
+        const room = vh - panel.bottom - HERO_GAP.bottom - lo - actionsH;
         const c = Math.max(0, Math.min(s, (HEAD_FIT * vw) / FRAME.w, room / span));
         const y0 = Math.max(lo, Math.min(oy + HERO_TOP * s, lo + room - span * c));
         const at = (y: number) => toFrame(y0 + (y - HERO_TOP) * c);
