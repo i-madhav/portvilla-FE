@@ -149,7 +149,7 @@
 }
 
 /* Only the intro moves its layers every frame; the stills are painted once. */
-.pv-intro .pv-valley-frame > * {
+.pv-intro .pv-valley-frame > :not(.pv-valley-cover) {
   will-change: transform, opacity;
 }
 
@@ -166,7 +166,6 @@
   height: 100%;
   object-fit: cover;
   user-select: none;
-  visibility: hidden;
 }
 
 /* Paint order, back to front, with room between for the light layers. */
@@ -178,14 +177,18 @@
 .pv-valley-layer:nth-of-type(6) { z-index: 60; }
 .pv-valley-layer:nth-of-type(7) { z-index: 70; }
 
-/* Each layer fades in as it decodes; the keyframe runs to the frame's own opacity. */
-.pv-valley-layer[data-loaded] {
-  visibility: visible;
-  animation: pv-valley-fade var(--pv-t-enter) var(--pv-ease-enter);
+/* Night over the whole scene until every layer has decoded (ValleyLayers),
+   then one fade. Under the headline and the risen orb, so neither waits on it. */
+.pv-valley-cover {
+  z-index: 89;
+  inset: 0;
+  background: var(--pv-c-ink);
+  transition: opacity var(--pv-t-settle) var(--pv-ease-enter), visibility 0s var(--pv-t-settle);
 }
 
-@keyframes pv-valley-fade {
-  from { opacity: 0; }
+.pv-valley-cover[data-ready] {
+  opacity: 0;
+  visibility: hidden;
 }
 
 /* The light. Each layer is drawn once at a fixed size round the frame's centre

@@ -7,6 +7,27 @@
     <meta name="theme-color" content="#F6F5F1" />
     <title>Portvilla — Your portfolio, answering questions out loud</title>
     <meta name="description" content="Describe what you do and Portvilla drafts your page and a voice agent that answers visitors’ questions in your words. You check it before anyone sees it." />
+    <!--
+      The landing (/) opens on the night valley: fetch its scene layers
+      (src/pages/landing/lib/valley.ts, LAYERS) alongside the app's script, not
+      after it, and keep the page ink (--pv-c-ink), not paper, until the app draws.
+    -->
+    <script>
+      if (location.pathname === '/') {
+        document.documentElement.dataset.boot = 'landing';
+        for (let i = 1; i <= 7; i++) {
+          const link = document.createElement('link');
+          link.rel = 'preload';
+          link.as = 'image';
+          link.href = '/scene/l' + i + '.webp';
+          document.head.appendChild(link);
+        }
+      }
+    </script>
+    <style>
+      html[data-boot='landing']:has(#root:empty),
+      html[data-boot='landing']:has(#root:empty) body { background: #14131a; }
+    </style>
   </head>
   <body>
     <div id="root"></div>
