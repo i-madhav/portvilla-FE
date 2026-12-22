@@ -17,6 +17,19 @@ function when(entry: TimelineEntryDto): string {
   return LASTING.has(entry.category) ? `${start} – now` : start;
 }
 
+function TimelineEntry({ entry }: { entry: TimelineEntryDto }) {
+  return (
+    <>
+      <span className="pv-entry-when">{when(entry)}</span>
+      <span className="pv-entry-main">
+        <span className="pv-entry-name">{entry.label}</span>
+        <span className="pv-entry-meta">{[entry.organization, TIMELINE_CATEGORY_LABELS[entry.category]].filter(Boolean).join(' · ')}</span>
+        {entry.description ? <span className="pv-entry-text">{entry.description}</span> : null}
+      </span>
+    </>
+  );
+}
+
 /** Experience, milestones or releases: the dated story, newest wherever the owner puts it. */
 export function TimelineSection() {
   const { profile, save, saveWithUndo } = useDashboard();
@@ -32,11 +45,8 @@ export function TimelineSection() {
       empty={{ title: 'Nothing dated yet', reason: 'With dates, roles and organizations your agent can answer career questions with specifics.' }}
       items={profile.timeline}
       nameOf={(entry) => entry.label}
-      columns={[
-        { header: 'Organization', cell: (entry) => entry.organization ?? '—' },
-        { header: 'Type', secondary: true, cell: (entry) => TIMELINE_CATEGORY_LABELS[entry.category] },
-        { header: 'When', cell: when, numeric: true },
-      ]}
+      layout="story"
+      renderEntry={(entry) => <TimelineEntry entry={entry} />}
       makeEmpty={() => emptyTimelineEntry(entityType)}
       problemsOf={timelineProblems}
       renderFields={(fields) => <TimelineFields {...fields} entityType={entityType} full />}

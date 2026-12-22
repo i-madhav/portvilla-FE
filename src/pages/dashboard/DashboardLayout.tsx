@@ -95,7 +95,7 @@ export function DashboardLayout() {
     navigate(ROUTES.LOGIN, { replace: true });
   }, [flush, dispatch, queryClient, navigate]);
 
-  const items = useMemo(() => buildNavItems(completeness), [completeness]);
+  const items = useMemo(() => buildNavItems(profile, completeness), [profile, completeness]);
 
   if (!profile) {
     return (

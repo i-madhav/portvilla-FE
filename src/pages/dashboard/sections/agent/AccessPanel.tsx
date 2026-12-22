@@ -1,10 +1,11 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { ProfileVisibility } from '@typings/profileApi';
-import { Button, ButtonAnchor, InputField, Notice, SettingRow, SettingsGroup } from '@shared-components/ui';
+import { Button, ButtonAnchor, Icon, InputField, Notice, Panel, SettingsGroup } from '@shared-components/ui';
 import { useClipboard } from '@app/hooks/useClipboard';
-import { publicProfileUrl } from '@app/lib/api';
-import { VISIBILITY_COPY, VISIBILITY_OPTIONS } from '@app/lib/profile/options';
+import { publicProfileLabel, publicProfileUrl } from '@app/lib/api';
+import { VISIBILITY_OPTIONS } from '@app/lib/profile/options';
 import { useToast } from '@app/providers/toast';
+import { VisitorPreview } from '../../components/VisitorPreview';
 import { useDirtyReporter } from '../../hooks/useDirtyReporter';
 import { useDashboard } from '../../lib/context';
 
@@ -16,7 +17,16 @@ const STAYS: Record<ProfileVisibility, string> = {
   private: 'private',
 };
 
-/** The owner's address, and who gets through it. */
+interface Fact { yes: boolean; text: string }
+
+/** What each choice gives a visitor. The API gives a protected page no voice agent. */
+const WHO: Record<ProfileVisibility, { who: string; gets: Fact[] }> = {
+  public: { who: 'Anyone with the link', gets: [{ yes: true, text: 'Sees your page' }, { yes: true, text: 'Talks to your agent' }] },
+  protected: { who: 'Anyone you give the password', gets: [{ yes: true, text: 'Sees your page' }, { yes: false, text: 'No voice calls' }] },
+  private: { who: 'Nobody, not even you', gets: [{ yes: false, text: 'Gets “not found”' }, { yes: false, text: 'No voice calls' }] },
+};
+
+/** The owner's address, who gets through it, and what that looks like. */
 export function AccessPanel() {
   const { profile, save, saveWithUndo, commit } = useDashboard();
   const { showToast } = useToast();
@@ -100,89 +110,103 @@ export function AccessPanel() {
   };
 
   return (
-    <SettingsGroup>
-      <SettingRow label="Your link" description="This address can’t be renamed.">
-        <InputField label="Your link" hideLabel readOnly value={url} onFocus={(event) => event.target.select()} />
-        <div className="pv-form-actions" data-align="start">
-          <Button icon={copied ? 'check' : 'copy'} onClick={() => void copy(url, 'Copying failed. Copy your link from here:')}>
-            {copied ? 'Copied' : 'Copy'}
-          </Button>
-          <ButtonAnchor icon="external" href={url} target="_blank" rel="noopener noreferrer">Open</ButtonAnchor>
-          <span className="pv-sr" role="status">{copied ? 'Link copied' : ''}</span>
-        </div>
-      </SettingRow>
+    <div className="pv-access">
+      <div className="pv-stack">
+        <Panel as="section" className="pv-access-link" aria-labelledby="pv-access-link-title">
+          <div>
+            <h2 className="pv-settings-title" id="pv-access-link-title">Your link</h2>
+            <p className="pv-access-address" data-off={saved === 'private'}>{publicProfileLabel(profile.username)}</p>
+            <p className="pv-settings-note">
+              {saved === 'private' ? 'Nobody can open it while your page is private. ' : 'Put it in your bio, email or proposals. '}It can’t be renamed.
+            </p>
+          </div>
+          <div className="pv-form-actions" data-align="start">
+            <Button variant="primary" icon={copied ? 'check' : 'copy'} onClick={() => void copy(url, 'Copying failed. Copy your link from here:')}>
+              {copied ? 'Copied' : 'Copy link'}
+            </Button>
+            <ButtonAnchor iconEnd="external" href={url} target="_blank" rel="noopener noreferrer">Open</ButtonAnchor>
+            <span className="pv-sr" role="status">{copied ? 'Link copied' : ''}</span>
+          </div>
+        </Panel>
 
-      <SettingRow
-        label="Who can open it"
-        description={saved === 'protected' ? 'Switching to another option removes your password.' : 'Changes apply at once.'}
-      >
-        <div className="pv-options" role="radiogroup" aria-label="Who can open it" onKeyDown={trackArrows} onKeyUp={trackArrows}>
-          {VISIBILITY_OPTIONS.map(({ value, label }) => (
-            <label key={value} className="pv-option" data-selected={selected === value}>
-              <input
-                ref={(node) => { radios.current[value] = node; }}
-                type="radio"
-                name="visibility"
-                value={value}
-                checked={selected === value}
-                onChange={() => choose(value)}
-              />
-              <span className="pv-option-copy">
-                <span className="pv-setting-label">{label}</span>
-                <span className="pv-small">{VISIBILITY_COPY[value]}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-
-        {pending === 'public' || pending === 'private' ? (
-          <>
-            <p className="pv-small" role="status">Not changed yet: your page is still {STAYS[saved]}.</p>
-            <div className="pv-form-actions" data-align="start">
-              <Button variant="primary" onClick={() => { radios.current[pending]?.focus(); apply(pending); }}>
-                Make it {pending}
-              </Button>
-              <Button variant="tertiary" onClick={cancel}>Cancel</Button>
+        <SettingsGroup
+          title="Who can open it"
+          description={saved === 'protected' ? 'Switching to another option removes your password.' : 'Changes apply at once.'}
+        >
+          <div className="pv-access-body">
+            <div className="pv-options" data-layout="cards" role="radiogroup" aria-label="Who can open it" onKeyDown={trackArrows} onKeyUp={trackArrows}>
+              {VISIBILITY_OPTIONS.map(({ value, label }) => (
+                <label key={value} className="pv-option" data-selected={selected === value}>
+                  <input
+                    ref={(node) => { radios.current[value] = node; }}
+                    type="radio"
+                    name="visibility"
+                    value={value}
+                    checked={selected === value}
+                    onChange={() => choose(value)}
+                  />
+                  <span className="pv-option-copy">
+                    <span className="pv-setting-label">{label}</span>
+                    <span className="pv-settings-note">{WHO[value].who}</span>
+                    {WHO[value].gets.map(({ yes, text }) => (
+                      <span key={text} className="pv-access-fact" data-yes={yes}><Icon name={yes ? 'check' : 'close'} size="sm" />{text}</span>
+                    ))}
+                  </span>
+                </label>
+              ))}
             </div>
-          </>
-        ) : null}
 
-        {formOpen ? (
-          <form className="pv-stack-tight" noValidate onSubmit={(event) => void submit(event)}>
-            <InputField
-              label={saved === 'protected' ? 'New visitor password' : 'Visitor password'}
-              type="password"
-              autoComplete="new-password"
-              autoFocus={changing}
-              minLength={MIN_PASSWORD}
-              hint={saved === 'protected'
-                ? `At least ${MIN_PASSWORD} characters. The current one stays until you save.`
-                : `At least ${MIN_PASSWORD} characters. Your page stays ${saved} until you set it.`}
-              error={tried && tooShort ? `Use at least ${MIN_PASSWORD} characters.` : null}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-            {failed ? (
-              <Notice tone="error">
-                {saved === 'protected' ? 'Not changed. Your current password still works.' : `Not changed. Your page is still ${saved}.`}
-              </Notice>
+            {pending === 'public' || pending === 'private' ? (
+              <>
+                <p className="pv-small" role="status">Not changed yet: your page is still {STAYS[saved]}.</p>
+                <div className="pv-form-actions" data-align="start">
+                  <Button variant="primary" onClick={() => { radios.current[pending]?.focus(); apply(pending); }}>
+                    Make it {pending}
+                  </Button>
+                  <Button variant="tertiary" onClick={cancel}>Cancel</Button>
+                </div>
+              </>
             ) : null}
-            <div className="pv-form-actions" data-align="start">
-              <Button type="submit" variant="primary" loading={sending}>
-                {saved === 'protected' ? 'Save new password' : 'Set password and protect'}
-              </Button>
-              <Button variant="tertiary" onClick={cancel} disabled={sending}>Cancel</Button>
-            </div>
-          </form>
-        ) : saved === 'protected' && !pending ? (
-          <>
-            <p className="pv-small">Your current password can’t be shown. It stays unless you change it.</p>
-            <div className="pv-form-actions" data-align="start">
-              <Button onClick={() => setChanging(true)}>Change password</Button>
-            </div>
-          </>
-        ) : null}
-      </SettingRow>
-    </SettingsGroup>
+
+            {formOpen ? (
+              <form className="pv-stack-tight" noValidate onSubmit={(event) => void submit(event)}>
+                <InputField
+                  label={saved === 'protected' ? 'New visitor password' : 'Visitor password'}
+                  type="password"
+                  autoComplete="new-password"
+                  autoFocus={changing}
+                  minLength={MIN_PASSWORD}
+                  hint={saved === 'protected'
+                    ? `At least ${MIN_PASSWORD} characters. The current one stays until you save.`
+                    : `At least ${MIN_PASSWORD} characters. Your page stays ${saved} until you set it.`}
+                  error={tried && tooShort ? `Use at least ${MIN_PASSWORD} characters.` : null}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+                {failed ? (
+                  <Notice tone="error">
+                    {saved === 'protected' ? 'Not changed. Your current password still works.' : `Not changed. Your page is still ${saved}.`}
+                  </Notice>
+                ) : null}
+                <div className="pv-form-actions" data-align="start">
+                  <Button type="submit" variant="primary" loading={sending}>
+                    {saved === 'protected' ? 'Save new password' : 'Set password and protect'}
+                  </Button>
+                  <Button variant="tertiary" onClick={cancel} disabled={sending}>Cancel</Button>
+                </div>
+              </form>
+            ) : saved === 'protected' && !pending ? (
+              <>
+                <p className="pv-small">Your current password can’t be shown. It stays unless you change it.</p>
+                <div className="pv-form-actions" data-align="start">
+                  <Button onClick={() => setChanging(true)}>Change password</Button>
+                </div>
+              </>
+            ) : null}
+          </div>
+        </SettingsGroup>
+      </div>
+      <VisitorPreview />
+    </div>
   );
 }

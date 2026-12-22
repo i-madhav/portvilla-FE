@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAgentStackCatalog } from '@api-hooks/profile/useProfileHooks';
 import { ROUTES } from '@routes/index';
 import { ListenMode, type AgentStackCatalogDto, type AgentStackDto, type CatalogSttModel } from '@typings/profileApi';
-import { Button, ButtonLink, ErrorState, Notice, SettingRow, SettingsGroup, Skeleton } from '@shared-components/ui';
+import { Button, ButtonLink, ErrorState, Notice, OptionCards, SettingRow, SettingsGroup, Skeleton } from '@shared-components/ui';
 import { useDashboard } from '../../lib/context';
 import { findPreset, languageLabel, sttFor, sttHears } from '../../lib/agentStack';
 import { useVoiceChange } from './VoiceChange';
@@ -102,13 +102,14 @@ function Models({ stack, catalog }: { stack: AgentStackDto; catalog: AgentStackC
             ? 'Changes apply from the next conversation.'
             : `These come with your ready-made voice${preset ? `, ${preset.label}` : ''}.`}
         >
-          <SettingRow label="Thinking" description="Writes what the agent says.">
+          <SettingRow stacked={custom} label="Thinking" description="Writes what the agent says.">
             {retiredLlm}
             {custom ? (
-              <ModelChoice label="Thinking model" options={catalog.llm} value={stack.llm.model} onChange={(id) => choose('llm', id)} />
+              <OptionCards label="Thinking model" options={catalog.llm.map(modelOption)} value={stack.llm.model} onChange={(id) => choose('llm', id)} />
             ) : llm ? <InUse name={llm.label} detail={llm.description} /> : null}
           </SettingRow>
           <SettingRow
+            stacked={custom}
             label="Listening"
             description={custom
               ? `Turns speech into text. You see the models that work with ${language}${listen === ListenMode.Multilingual ? ' and follow a visitor who switches language' : ''}.`
@@ -117,12 +118,11 @@ function Models({ stack, catalog }: { stack: AgentStackDto; catalog: AgentStackC
             {retiredStt}
             {custom ? (
               <>
-                <ModelChoice
+                <OptionCards
                   label="Listening model"
-                  options={offered}
+                  options={offered.map((model) => ({ ...modelOption(model), note: sttFacts(catalog, model) }))}
                   value={stack.stt.model}
                   onChange={(id) => choose('stt', id)}
-                  facts={(model) => sttFacts(catalog, model)}
                 />
                 {stt && !usable.includes(stt) ? (
                   <Notice tone="error">{stt.label} does not fit your language settings. Choose another model.</Notice>
@@ -165,6 +165,8 @@ function Models({ stack, catalog }: { stack: AgentStackDto; catalog: AgentStackC
   );
 }
 
+const modelOption = ({ id, label, description }: { id: string; label: string; description: string }) => ({ value: id, label, description });
+
 function sttFacts(catalog: AgentStackCatalogDto, model: CatalogSttModel): string {
   const { languages } = model;
   return [
@@ -179,29 +181,6 @@ function InUse({ name, detail }: { name: string; detail: string }) {
     <div>
       <p className="pv-setting-label">{name}</p>
       <p className="pv-settings-note">{detail}</p>
-    </div>
-  );
-}
-
-function ModelChoice<M extends { id: string; label: string; description: string }>({ label, options, value, onChange, facts }: {
-  label: string;
-  options: M[];
-  value: string;
-  onChange: (id: string) => void;
-  facts?: (model: M) => string;
-}) {
-  return (
-    <div className="pv-options" role="radiogroup" aria-label={label}>
-      {options.map((model) => (
-        <label key={model.id} className="pv-option" data-selected={model.id === value}>
-          <input type="radio" name={label} checked={model.id === value} onChange={() => onChange(model.id)} />
-          <span className="pv-option-copy">
-            <span className="pv-setting-label">{model.label}</span>
-            <span className="pv-settings-note">{model.description}</span>
-            {facts ? <span className="pv-field-hint">{facts(model)}</span> : null}
-          </span>
-        </label>
-      ))}
     </div>
   );
 }

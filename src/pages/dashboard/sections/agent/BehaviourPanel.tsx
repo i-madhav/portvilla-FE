@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AgentPersonaResponseDto, AgentTechnicalDepth, AgentTone, AgentVerbosity } from '@typings/profileApi';
-import { InputField, Segmented, SettingRow, SettingsGroup } from '@shared-components/ui';
+import { InputField, OptionCards, SettingRow, SettingsGroup } from '@shared-components/ui';
 import {
   DEPTH_LABELS, PATIENCE_COPY, PATIENCE_LABELS, TONE_LABELS, VERBOSITY_LABELS, toOptions,
 } from '@app/lib/profile/options';
@@ -39,8 +39,8 @@ export function BehaviourPanel() {
 
   return (
     <div className="pv-behaviour">
-      <SettingsGroup title="Identity and style" description="Changes apply from the next conversation, not one already in progress.">
-        <SettingRow label="Name" description="What the agent calls itself to visitors.">
+      <SettingsGroup title="How it speaks" description="Changes apply from the next conversation, not one already in progress.">
+        <SettingRow stacked label="Name" description="What the agent calls itself to visitors.">
           <AgentName saved={persona.agentName} onSave={(agentName) => savePersona({ agentName })} />
         </SettingRow>
         <ChoiceRow label="Tone" description="The manner of its answers." labels={TONE_LABELS} copy={TONE_COPY}
@@ -51,7 +51,7 @@ export function BehaviourPanel() {
           value={persona.technicalDepth} onChange={(technicalDepth) => savePersona({ technicalDepth })} />
       </SettingsGroup>
 
-      <SettingsGroup title="Conversation">
+      <SettingsGroup title="How it takes turns">
         <ChoiceRow label="Interruptions" description="Whether a visitor can cut in while it speaks." labels={INTERRUPTION_LABELS} copy={INTERRUPTION_COPY}
           value={turnTaking.allowInterruptions ? 'allowed' : 'blocked'}
           onChange={(next) => save({ agentStack: { turnTaking: { allowInterruptions: next === 'allowed' } } })} />
@@ -62,7 +62,7 @@ export function BehaviourPanel() {
   );
 }
 
-/** A visible choice with one line saying what the current one does. */
+/** A choice with what every option does in plain view. */
 function ChoiceRow<T extends string>({ label, description, labels, copy, value, onChange }: {
   label: string;
   description: string;
@@ -72,11 +72,13 @@ function ChoiceRow<T extends string>({ label, description, labels, copy, value, 
   onChange: (next: NoInfer<T>) => void;
 }) {
   return (
-    <SettingRow label={label} description={description}>
-      <div className="pv-behaviour-choice">
-        <Segmented label={label} options={toOptions(labels)} value={value} onChange={onChange} />
-      </div>
-      <p className="pv-field-hint" aria-live="polite">{copy[value]}</p>
+    <SettingRow stacked label={label} description={description}>
+      <OptionCards
+        label={label}
+        options={toOptions(labels).map((option) => ({ ...option, description: copy[option.value] }))}
+        value={value}
+        onChange={onChange}
+      />
     </SettingRow>
   );
 }

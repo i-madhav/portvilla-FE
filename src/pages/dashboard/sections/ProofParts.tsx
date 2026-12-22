@@ -1,20 +1,19 @@
-import { Icon, SelectField } from '@shared-components/ui';
+import type { ReactNode } from 'react';
+import { SelectField } from '@shared-components/ui';
 import { useImageFallback } from '@app/hooks/useImageFallback';
 import { mediaUrl } from '@app/lib/media/mediaUrl';
 import { titleCase, toOptions } from '@app/lib/profile/options';
 
-// What the six proof sections (offerings to gallery) share.
+// What the list sections share.
 
-/** A cell of free text: one line, cut short. */
-export function ClipText({ text }: { text: string | null | undefined }) {
-  return text ? <span className="pv-proof-clip pv-truncate" title={text}>{text}</span> : '—';
-}
-
-export function Thumbnail({ src, label }: { src: string; label: string }) {
+/** An entry's picture, or what stands in for it: an initial, an icon. */
+export function EntryImage({ src, shape, fallback }: { src: string | null; shape: 'cover' | 'thumb' | 'face'; fallback: ReactNode }) {
   const { showImage, onError } = useImageFallback(src);
-  return showImage
-    ? <img className="pv-proof-thumb" src={mediaUrl(src, 't')} alt="" loading="lazy" onError={onError} />
-    : <span className="pv-proof-thumb" role="img" aria-label={label}><Icon name="image" size="sm" /></span>;
+  return (
+    <span className="pv-entry-image" data-shape={shape} aria-hidden="true">
+      {showImage && src ? <img src={mediaUrl(src, shape === 'cover' ? 'm' : 't')} alt="" loading="lazy" onError={onError} /> : fallback}
+    </span>
+  );
 }
 
 /** A select that still reads when the saved value is one this build does not know. */

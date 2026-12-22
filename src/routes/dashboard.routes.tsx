@@ -2,10 +2,10 @@ import { Navigate, type RouteObject } from 'react-router-dom';
 import { ProtectedRoute } from '@shared-components/routes/ProtectedRoute';
 import { DashboardLayout } from '@pages/dashboard/DashboardLayout';
 import { OverviewView } from '@pages/dashboard/views/OverviewView';
+import { KnowledgeHomeView } from '@pages/dashboard/views/KnowledgeHomeView';
 import { KnowledgeView } from '@pages/dashboard/views/KnowledgeView';
 import { AgentView } from '@pages/dashboard/views/AgentView';
 import { DEFAULT_AGENT_PANEL } from '@pages/dashboard/lib/agentPanels';
-import { DEFAULT_KNOWLEDGE_SECTION } from '@pages/dashboard/lib/knowledgeSections';
 
 /**
  * Dashboard routes — the authenticated home. Each workspace is its own path so
@@ -27,7 +27,7 @@ export const dashboardRoutes: RouteObject[] = [
       {
         path: 'knowledge',
         children: [
-          { index: true, element: <Navigate to={DEFAULT_KNOWLEDGE_SECTION} replace /> },
+          { index: true, element: <KnowledgeHomeView /> },
           { path: ':section', element: <KnowledgeView /> },
         ],
       },

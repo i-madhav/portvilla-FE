@@ -1,5 +1,5 @@
 import type { OfferingEntryDto } from '@typings/profileApi';
-import { CheckboxField, InputField, TextareaField } from '@shared-components/ui';
+import { CheckboxField, Icon, InputField, Tag, TextareaField } from '@shared-components/ui';
 import { UrlField } from '@shared-components/forms/UrlField';
 import { entityCopy, sectionLabel } from '@app/lib/profile/entityCopy';
 import { emptyOffering } from '@app/lib/profile/entryFactories';
@@ -7,7 +7,6 @@ import { offeringProblems } from '@app/lib/profile/validation';
 import { CollectionEditor, type EntryFieldsProps } from '../components/CollectionEditor';
 import { useDashboard } from '../lib/context';
 import { TagsField } from '@shared-components/forms/TagsField';
-import { ClipText } from './ProofParts';
 
 function OfferingFields({ value, update, problems }: EntryFieldsProps<OfferingEntryDto>) {
   const cta = value.cta ?? { label: '', url: '' };
@@ -33,6 +32,23 @@ function OfferingFields({ value, update, problems }: EntryFieldsProps<OfferingEn
   );
 }
 
+function OfferingEntry({ entry }: { entry: OfferingEntryDto }) {
+  return (
+    <>
+      <span className="pv-entry-top">
+        <span className="pv-entry-name">{entry.name}</span>
+        {entry.highlighted ? <Tag tone="accent">Highlighted</Tag> : null}
+      </span>
+      <span className="pv-entry-price" data-missing={!entry.price}>{entry.price || 'No price given'}</span>
+      <span className="pv-entry-text">{entry.description}</span>
+      {entry.features.slice(0, 3).map((feature) => (
+        <span key={feature} className="pv-entry-point"><Icon name="check" size="sm" /><span>{feature}</span></span>
+      ))}
+      {entry.features.length > 3 ? <span className="pv-entry-meta">{entry.features.length - 3} more included</span> : null}
+    </>
+  );
+}
+
 /** What can be bought or booked. */
 export function OfferingsSection() {
   const { profile, save, saveWithUndo } = useDashboard();
@@ -48,11 +64,8 @@ export function OfferingsSection() {
       empty={{ title: 'No offerings yet', reason: `When a visitor asks what ${who} offers or what it costs, your agent answers from this list.` }}
       items={profile.offerings}
       nameOf={(entry) => entry.name}
-      columns={[
-        { header: 'Price', cell: (entry) => entry.price || '—' },
-        { header: 'Description', secondary: true, cell: (entry) => <ClipText text={entry.description} /> },
-        { header: 'Highlighted', secondary: true, cell: (entry) => (entry.highlighted ? 'Yes' : '—') },
-      ]}
+      layout="cards"
+      renderEntry={(entry) => <OfferingEntry entry={entry} />}
       makeEmpty={emptyOffering}
       problemsOf={offeringProblems}
       renderFields={(fields) => <OfferingFields {...fields} />}

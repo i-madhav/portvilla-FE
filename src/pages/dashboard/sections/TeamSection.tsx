@@ -6,10 +6,11 @@ import { UrlField } from '@shared-components/forms/UrlField';
 import { entityCopy, sectionLabel } from '@app/lib/profile/entityCopy';
 import { emptyTeamMember } from '@app/lib/profile/entryFactories';
 import { platformLabel, SOCIAL_PLATFORMS } from '@app/lib/profile/options';
+import { initialsOf } from '@app/lib/format';
 import { teamProblems } from '@app/lib/profile/validation';
 import { CollectionEditor, type EntryFieldsProps } from '../components/CollectionEditor';
 import { useDashboard } from '../lib/context';
-import { ClipText, EnumField } from './ProofParts';
+import { EntryImage, EnumField } from './ProofParts';
 
 const PLATFORM_LABELS: Record<string, string> = Object.fromEntries(SOCIAL_PLATFORMS.map((platform) => [platform, platformLabel(platform)]));
 
@@ -42,6 +43,21 @@ function TeamFields({ value, update, problems }: EntryFieldsProps<TeamMemberEntr
   );
 }
 
+function TeamEntry({ entry }: { entry: TeamMemberEntryDto }) {
+  return (
+    <>
+      <span className="pv-entry-person">
+        <EntryImage src={entry.avatarUrl} shape="face" fallback={initialsOf(entry.name)} />
+        <span>
+          <span className="pv-entry-name">{entry.name}</span>
+          <span className="pv-entry-meta">{entry.role}</span>
+        </span>
+      </span>
+      {entry.bio ? <span className="pv-entry-text">{entry.bio}</span> : null}
+    </>
+  );
+}
+
 /** The people behind a company or organization. */
 export function TeamSection() {
   const { profile, save, saveWithUndo } = useDashboard();
@@ -56,11 +72,8 @@ export function TeamSection() {
       empty={{ title: 'No team members yet', reason: `When a visitor asks who is behind your ${entityCopy(entityType).noun} or who to talk to, your agent can name them and their role.` }}
       items={profile.team}
       nameOf={(entry) => entry.name}
-      columns={[
-        { header: 'Role', cell: (entry) => <ClipText text={entry.role} /> },
-        { header: 'Bio', secondary: true, cell: (entry) => <ClipText text={entry.bio} /> },
-        { header: 'Links', secondary: true, cell: (entry) => <ClipText text={entry.links.map((link) => platformLabel(link.platform)).join(', ')} /> },
-      ]}
+      layout="cards"
+      renderEntry={(entry) => <TeamEntry entry={entry} />}
       makeEmpty={emptyTeamMember}
       problemsOf={teamProblems}
       renderFields={(fields) => <TeamFields {...fields} />}

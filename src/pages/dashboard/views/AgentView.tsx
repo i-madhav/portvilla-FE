@@ -1,7 +1,6 @@
 import type { ComponentType } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { ROUTES } from '@routes/index';
-import { SubNavLayout } from '../components/SubNav';
 import { AGENT_PANELS, DEFAULT_AGENT_PANEL, type AgentPanelId } from '../lib/agentPanels';
 import { AccessPanel } from '../sections/agent/AccessPanel';
 import { BehaviourPanel } from '../sections/agent/BehaviourPanel';
@@ -22,9 +21,5 @@ export function AgentView() {
   if (!current) return <Navigate to={`${ROUTES.AGENT}/${DEFAULT_AGENT_PANEL}`} replace />;
 
   const Panel = PANELS[current.id];
-  return (
-    <SubNavLayout label="Agent settings" items={AGENT_PANELS.map(({ id, label }) => ({ to: `${ROUTES.AGENT}/${id}`, label }))}>
-      <Panel key={current.id} />
-    </SubNavLayout>
-  );
+  return <div className="pv-view"><Panel key={current.id} /></div>;
 }

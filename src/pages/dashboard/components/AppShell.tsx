@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { matchPath, useLocation } from 'react-router-dom';
-import { ButtonAnchor, IconButton } from '@shared-components/ui';
+import { Link, matchPath, useLocation } from 'react-router-dom';
+import { ButtonAnchor, Icon, IconButton } from '@shared-components/ui';
 import { useDialog } from '@app/hooks/useDialog';
 import { useMediaQuery } from '@app/hooks/useMediaQuery';
 import { Sidebar, type NavItem, type ShellAccount } from './Sidebar';
@@ -19,8 +19,8 @@ interface AppShellProps {
 }
 
 /**
- * The owner's app frame (UI v2 Phase 1): an ink sidebar, a 56px top bar with
- * the workspace title, and the scrolling content. It owns the app density:
+ * The owner's app frame (UI v2 Phase 1): an ink sidebar, a 56px top bar that
+ * says which page this is, and the scrolling content. It owns the app density:
  * the attribute sits on the frame for the first paint and on <body> while
  * mounted, so drawers, modals and toasts portalled there are dense too.
  */
@@ -40,7 +40,8 @@ export function AppShell({ items, account, onLogout, busy = false, status, child
   // A route change or growing past the breakpoint ends the drawer.
   useEffect(close, [pathname, narrow, close]);
 
-  const title = items.find((item) => matchPath({ path: item.to, end: false }, pathname))?.label ?? '';
+  const workspace = items.find((item) => matchPath({ path: item.to, end: false }, pathname));
+  const page = workspace?.children?.find((child) => matchPath(child.to, pathname));
 
   return (
     <div className="pv-app" data-density="app">
@@ -56,7 +57,13 @@ export function AppShell({ items, account, onLogout, busy = false, status, child
       <div className="pv-app-main">
         <header className="pv-topbar">
           <IconButton className="pv-topbar-menu" label="Open navigation" name="menu" onClick={() => setOpen(true)} />
-          <h1 className="pv-topbar-title pv-truncate">{title}</h1>
+          {page && workspace ? (
+            <>
+              <Link className="pv-topbar-crumb pv-focusable" to={workspace.to}>{workspace.label}</Link>
+              <Icon name="chevron-right" size="sm" className="pv-topbar-sep" />
+            </>
+          ) : null}
+          <h1 className="pv-topbar-title pv-truncate">{(page ?? workspace)?.label}</h1>
           {status}
           <span className="pv-spacer" />
           {account && account.visibility !== 'private' ? (

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { EntityType, WorkEntryDto } from '@typings/profileApi';
-import { CheckboxField, Icon, SelectField, TextareaField } from '@shared-components/ui';
+import { CheckboxField, Icon, SelectField, Tag, TextareaField } from '@shared-components/ui';
 import { TagsField } from '@shared-components/forms/TagsField';
 import { ImageField } from '@shared-components/forms/ImageField';
 import { UrlField } from '@shared-components/forms/UrlField';
@@ -9,10 +9,11 @@ import { emptyWork } from '@app/lib/profile/entryFactories';
 import { entityCopy } from '@app/lib/profile/entityCopy';
 import { WORK_STATUS_LABELS, WORK_TYPE_LABELS, toOptions } from '@app/lib/profile/options';
 import { workProblems } from '@app/lib/profile/validation';
-import { formatMonth } from '@app/lib/format';
+import { formatMonth, initialsOf } from '@app/lib/format';
 import { adoptKeys } from '../lib/autosave';
 import { CollectionEditor, type EntryFieldsProps } from '../components/CollectionEditor';
 import { useDashboard } from '../lib/context';
+import { EntryImage } from './ProofParts';
 import { ScreenshotsEditor } from './ScreenshotsEditor';
 import { StagesEditor } from './StagesEditor';
 
@@ -28,10 +29,20 @@ const WORDS: Record<EntityType, { noun: string; addLabel: string; description: s
 const count = (total: number, one: string, many = `${one}s`) => (total ? `${total} ${total === 1 ? one : many}` : null);
 const imageCount = (work: WorkEntryDto) => (work.coverImage ? 1 : 0) + work.screenshots.filter((shot) => shot.url).length;
 
-/** The most useful single thing missing or present, for the list. */
-function contents(work: WorkEntryDto): string {
-  if (!work.description.trim()) return 'No description';
-  return count(imageCount(work), 'image') ?? 'No images';
+function WorkEntry({ work }: { work: WorkEntryDto }) {
+  const holds = [count(imageCount(work), 'image'), count(work.stages.length, 'stage')].filter(Boolean).join(' · ');
+  return (
+    <>
+      <EntryImage src={work.coverImage ?? work.screenshots.find((shot) => shot.url)?.url ?? null} shape="cover" fallback={initialsOf(work.name)} />
+      <span className="pv-entry-top">
+        <span className="pv-entry-name">{work.name}</span>
+        {work.featured ? <Tag tone="accent">Featured</Tag> : null}
+      </span>
+      <span className="pv-entry-text">{work.tagline || work.description || 'No description yet'}</span>
+      {work.highlights[0] ? <span className="pv-entry-point"><Icon name="trending" size="sm" /><span>{work.highlights[0]}</span></span> : null}
+      <span className="pv-entry-meta">{[WORK_TYPE_LABELS[work.type], work.date && formatMonth(work.date), holds].filter(Boolean).join(' · ')}</span>
+    </>
+  );
 }
 
 /** The work itself: the list, and a panel with the basics first and the rest folded away. */
@@ -49,11 +60,8 @@ export function WorksSection() {
       empty={{ title: 'Nothing added yet', reason: 'Even one strong example gives your agent something specific to talk about.' }}
       items={profile.works}
       nameOf={(work) => work.name}
-      columns={[
-        { header: 'Type', secondary: true, cell: (work) => WORK_TYPE_LABELS[work.type] },
-        { header: 'Date', numeric: true, cell: (work) => (work.date ? formatMonth(work.date) : '—') },
-        { header: 'Contains', cell: contents },
-      ]}
+      layout="cards"
+      renderEntry={(work) => <WorkEntry work={work} />}
       makeEmpty={() => emptyWork(entityType)}
       problemsOf={workProblems}
       renderFields={(fields) => <WorkForm {...fields} entityType={entityType} />}

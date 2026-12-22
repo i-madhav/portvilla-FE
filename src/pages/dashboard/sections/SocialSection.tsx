@@ -1,5 +1,5 @@
 import { useRef, useState, type InputHTMLAttributes } from 'react';
-import { InputField, SettingRow, SettingsGroup } from '@shared-components/ui';
+import { Icon, InputField, SettingRow, SettingsGroup } from '@shared-components/ui';
 import { SocialLinkFields } from '@shared-components/profile-fields/SocialLinkFields';
 import { emptySocialLink, type SocialLink } from '@app/lib/profile/entryFactories';
 import { platformLabel } from '@app/lib/profile/options';
@@ -7,6 +7,7 @@ import { emailProblem, normaliseUrl, socialLinkProblems, urlProblem } from '@app
 import { CollectionEditor } from '../components/CollectionEditor';
 import { useDirtyReporter } from '../hooks/useDirtyReporter';
 import { useDashboard } from '../lib/context';
+import { EntryImage } from './ProofParts';
 
 
 /** Links carry no server key; the list editor only asks that there may be one. */
@@ -79,7 +80,16 @@ function Links() {
       empty={{ title: 'No links yet', reason: 'Add your website, GitHub or LinkedIn so visitors can find you elsewhere.' }}
       items={profile.social.links}
       nameOf={(link) => link.label || platformLabel(link.platform)}
-      columns={[{ header: 'Link', cell: (link) => <span className="pv-social-url pv-truncate">{link.url}</span> }]}
+      layout="rows"
+      renderEntry={(link) => (
+        <>
+          <EntryImage src={null} shape="thumb" fallback={<Icon name="link" />} />
+          <span className="pv-entry-main">
+            <span className="pv-entry-name">{link.label || platformLabel(link.platform)}</span>
+            <span className="pv-entry-text">{link.url}</span>
+          </span>
+        </>
+      )}
       makeEmpty={emptySocialLink}
       problemsOf={socialLinkProblems}
       renderFields={({ value, update, problems }) => (

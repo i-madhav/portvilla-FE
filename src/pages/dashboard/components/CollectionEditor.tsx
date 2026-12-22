@@ -6,14 +6,8 @@ import { useDirtyReporter } from '../hooks/useDirtyReporter';
 import { adoptKeys } from '../lib/autosave';
 import { SidePanel } from './SidePanel';
 
-export interface CollectionColumn<T> {
-  header: string;
-  cell: (item: T) => ReactNode;
-  /** Mono, tabular, right-aligned. */
-  numeric?: boolean;
-  /** Hidden while the panel is open beside the table: the panel shows it. */
-  secondary?: boolean;
-}
+/** `cards` for things worth seeing side by side, `rows` for short facts, `story` for dated ones. */
+export type EntryLayout = 'cards' | 'rows' | 'story';
 
 export interface EntryFieldsProps<T> {
   value: T;
@@ -32,9 +26,11 @@ interface CollectionEditorProps<T extends { key?: string }> {
   /** A faster way in, between the heading and the table. */
   quickAdd?: ReactNode;
   items: T[];
-  /** What names an entry in the first column, in messages and in the panel title. */
+  /** What names an entry in messages and in the panel title. */
   nameOf: (item: T) => string;
-  columns: CollectionColumn<T>[];
+  layout: EntryLayout;
+  /** The entry as the thing it is. Phrasing content only: it sits inside a button. */
+  renderEntry: (item: T) => ReactNode;
   makeEmpty: () => T;
   /** From `lib/profile/validation`. An entry with problems is never saved, and never dropped. */
   problemsOf: (item: T) => Problems<T>;
@@ -63,14 +59,15 @@ function positionIn<T extends { key?: string }>(items: T[], { index, draft }: Op
 }
 
 /**
- * A list the owner keeps: a table of entries and a panel to edit one.
+ * A list the owner keeps: the entries, each drawn as the thing it is, and a
+ * panel to edit one.
  *
  * Valid edits save themselves. An entry that cannot be saved yet stays in the
  * panel, says what it needs, and is not left without a decision — the old
  * editors dropped such rows on Save without a word.
  */
 export function CollectionEditor<T extends { key?: string }>({
-  title, description, noun, addLabel, empty, quickAdd, items, nameOf, columns, makeEmpty, problemsOf, renderFields, onChange, onChangeWithUndo,
+  title, description, noun, addLabel, empty, quickAdd, items, nameOf, layout, renderEntry, makeEmpty, problemsOf, renderFields, onChange, onChangeWithUndo,
 }: CollectionEditorProps<T>) {
   const { showToast } = useToast();
   const [open, setOpen] = useState<OpenEntry<T> | null>(null);
@@ -156,7 +153,7 @@ export function CollectionEditor<T extends { key?: string }>({
     [next[index], next[target]] = [next[target], next[index]];
     if (open && position === index) setOpen({ ...open, index: target });
     else if (open && position === target) setOpen({ ...open, index });
-    onChangeWithUndo(`Moved ${nameOf(items[index]) || noun} ${delta < 0 ? 'up' : 'down'}`, next, items);
+    onChangeWithUndo(`Moved ${nameOf(items[index]) || noun} ${delta < 0 ? 'earlier' : 'later'}`, next, items);
   };
 
   const add = () => show({ index: null, draft: makeEmpty() });
@@ -166,49 +163,38 @@ export function CollectionEditor<T extends { key?: string }>({
   return (
     <div className="pv-collection" data-open={open ? 'true' : undefined}>
       <section className="pv-collection-list" aria-label={title}>
-        <header className="pv-collection-head">
-          <div>
-            <h2 className="pv-settings-title">{title}</h2>
-            {description ? <p className="pv-settings-note">{description}</p> : null}
-          </div>
-          {full ? <p className="pv-settings-note">{MAX_ENTRIES} is the most you can keep. Delete one to add another.</p> : null}
-          {items.length > 0 && !full ? <Button variant="primary" icon="plus" onClick={add}>{addLabel}</Button> : null}
-        </header>
-        {quickAdd ? <div className="pv-collection-quick">{quickAdd}</div> : null}
+        {items.length > 0 ? (
+          <header className="pv-collection-head">
+            <p className="pv-small">
+              {full ? `${MAX_ENTRIES} is the most you can keep. Delete one to add another.` : description}
+            </p>
+            {full ? null : <Button variant="primary" icon="plus" onClick={add}>{addLabel}</Button>}
+          </header>
+        ) : null}
+        {quickAdd}
 
         {items.length === 0 ? (
-          <EmptyState icon="plus" title={empty.title} reason={empty.reason} action={<Button variant="primary" icon="plus" onClick={add}>{addLabel}</Button>} />
-        ) : (
-          <div className="pv-table-scroll">
-            <table className="pv-table pv-collection-table">
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  {columns.map((column) => <th key={column.header} scope="col" data-secondary={column.secondary} className={column.numeric ? 'pv-num' : undefined}>{column.header}</th>)}
-                  <th scope="col"><span className="pv-sr">Order and delete</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item, index) => {
-                  const name = nameOf(item) || `Untitled ${noun}`;
-                  const selected = position === index;
-                  return (
-                    <tr key={item.key ?? `new-${index}`} data-selected={selected ? 'true' : undefined} onClick={() => { if (!selected) show({ index, draft: item }); }}>
-                      <th scope="row">
-                        <button type="button" className="pv-row-name pv-focusable" aria-expanded={selected}>{name}</button>
-                      </th>
-                      {columns.map((column) => <td key={column.header} data-label={column.header} data-secondary={column.secondary} className={column.numeric ? 'pv-num' : undefined}>{column.cell(item)}</td>)}
-                      <td className="pv-row-tools" onClick={(event) => event.stopPropagation()}>
-                        <IconButton label={`Move ${name} up`} name="chevron-up" disabled={index === 0} onClick={() => move(index, -1)} />
-                        <IconButton label={`Move ${name} down`} name="chevron-down" disabled={index === items.length - 1} onClick={() => move(index, 1)} />
-                        <IconButton label={`Delete ${name}`} name="trash" onClick={() => remove(index)} />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="pv-collection-empty">
+            <EmptyState icon="plus" title={empty.title} reason={empty.reason} action={<Button variant="primary" icon="plus" onClick={add}>{addLabel}</Button>} />
           </div>
+        ) : (
+          <ul className="pv-entries" data-layout={layout}>
+            {items.map((item, index) => {
+              const selected = position === index;
+              return (
+                <li key={item.key ?? `new-${index}`}>
+                  <button
+                    type="button"
+                    className="pv-entry pv-focusable"
+                    aria-expanded={selected}
+                    onClick={() => { if (!selected) show({ index, draft: item }); }}
+                  >
+                    {renderEntry(item)}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </section>
 
@@ -223,7 +209,17 @@ export function CollectionEditor<T extends { key?: string }>({
             </div>
           ) : (
             <>
-              {position >= 0 ? <Button variant="tertiary" danger icon="trash" onClick={() => remove(position)}>Delete</Button> : null}
+              {position >= 0 ? (
+                <>
+                  <Button variant="tertiary" danger icon="trash" onClick={() => remove(position)}>Delete</Button>
+                  {items.length > 1 ? (
+                    <>
+                      <IconButton label={`Move ${openName} earlier`} name="chevron-up" disabled={position === 0} onClick={() => move(position, -1)} />
+                      <IconButton label={`Move ${openName} later`} name="chevron-down" disabled={position === items.length - 1} onClick={() => move(position, 1)} />
+                    </>
+                  ) : null}
+                </>
+              ) : null}
               <span className="pv-spacer" />
               <Button onClick={() => show(null)}>Done</Button>
             </>

@@ -16,6 +16,7 @@ export * from './IconButton';
 export * from './Metric';
 export * from './Modal';
 export * from './Notice';
+export * from './OptionCards';
 export * from './Panel';
 export * from './SectionHead';
 export * from './Segmented';

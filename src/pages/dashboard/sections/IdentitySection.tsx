@@ -1,7 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { EntityType, UpdateIdentityDto } from '@typings/profileApi';
 import type { AssetKind } from '@typings/assetApi';
-import { InputField, SelectField, SettingRow, SettingsGroup, TextareaField } from '@shared-components/ui';
+import { InputField, Panel, SelectField, TextareaField } from '@shared-components/ui';
 import { ImageField } from '@shared-components/forms/ImageField';
 import { entityCopy } from '@app/lib/profile/entityCopy';
 import { IDENTITY_WORDING, limitNote } from '@app/lib/profile/identityWording';
@@ -30,29 +30,26 @@ function useTypedText(saved: string, send: (text: string) => void) {
   };
 }
 
-function TextRow({ field, label, description, placeholder, maxLength, rows }: {
+function TextLine({ field, label, note, placeholder, maxLength, rows }: {
   field: TextKey;
   label: string;
-  description: string;
+  /** Where it ends up. */
+  note?: string;
   placeholder?: string;
   maxLength?: number;
-  /** Makes it a long text, on the full width. */
+  /** Makes it a long text. */
   rows?: number;
 }) {
   const { profile, save } = useDashboard();
   const text = useTypedText(profile.identity[field] ?? '', (next) =>
     save({ identity: { [field]: next.trim() ? next : null } }));
-  const props = { ...text, label, hideLabel: true, placeholder, maxLength, hint: limitNote(text.value, maxLength) };
+  const props = { ...text, label, placeholder, maxLength, hint: limitNote(text.value, maxLength) ?? note };
 
-  return (
-    <SettingRow label={label} description={description} stacked={Boolean(rows)}>
-      {rows ? <TextareaField {...props} rows={rows} /> : <InputField {...props} />}
-    </SettingRow>
-  );
+  return rows ? <TextareaField {...props} rows={rows} /> : <InputField {...props} />;
 }
 
 /** The one required field: blank is never sent, and leaving it blank puts the old name back. */
-function NameRow({ label }: { label: string }) {
+function NameLine({ label }: { label: string }) {
   const { profile, save } = useDashboard();
   const saved = profile.identity.name;
   const before = useRef(saved);
@@ -61,29 +58,27 @@ function NameRow({ label }: { label: string }) {
   const blank = !text.value.trim();
 
   return (
-    <SettingRow label={label} description="Your agent calls you this, and it heads your page.">
-      <InputField
-        label={label}
-        hideLabel
-        required
-        {...text}
-        onFocus={() => { before.current = saved; }}
-        onChange={(event) => { setRestored(false); text.onChange(event); }}
-        onBlur={() => {
-          text.onBlur();
-          if (!blank) return;
-          // Deleting letter by letter saves the stubs on the way; undo that too.
-          if (saved !== before.current) save({ identity: { name: before.current } });
-          setRestored(true);
-        }}
-        error={blank ? `A name is required. Leave this empty and “${before.current}” is put back.` : null}
-        hint={restored ? `Put back “${saved}”, because a name is required.` : undefined}
-      />
-    </SettingRow>
+    <InputField
+      className="pv-id-name"
+      label={label}
+      required
+      {...text}
+      onFocus={() => { before.current = saved; }}
+      onChange={(event) => { setRestored(false); text.onChange(event); }}
+      onBlur={() => {
+        text.onBlur();
+        if (!blank) return;
+        // Deleting letter by letter saves the stubs on the way; undo that too.
+        if (saved !== before.current) save({ identity: { name: before.current } });
+        setRestored(true);
+      }}
+      error={blank ? `A name is required. Leave this empty and “${before.current}” is put back.` : null}
+      hint={restored ? `Put back “${saved}”, because a name is required.` : undefined}
+    />
   );
 }
 
-function TypeRow() {
+function TypeLine() {
   const { profile, saveWithUndo } = useDashboard();
   const current = profile.identity.entityType;
 
@@ -101,20 +96,20 @@ function TypeRow() {
   };
 
   return (
-    <SettingRow
+    <SelectField
       label="This profile is for"
-      description="Renames pages such as Experience and Work, and decides whether there is a Team page. Nothing you saved is deleted."
-    >
-      <SelectField label="This profile is for" hideLabel options={ENTITY_OPTIONS} value={current} onChange={change} />
-    </SettingRow>
+      hint="Changes what your pages are called. Nothing is deleted."
+      options={ENTITY_OPTIONS}
+      value={current}
+      onChange={change}
+    />
   );
 }
 
-function ImageRow({ field, kind, label, description, shape }: {
+function ImageLine({ field, kind, label, shape }: {
   field: 'primaryImage' | 'coverImage';
   kind: AssetKind;
   label: string;
-  description: string;
   shape?: 'wide';
 }) {
   const { profile, save, saveWithUndo } = useDashboard();
@@ -134,15 +129,13 @@ function ImageRow({ field, kind, label, description, shape }: {
   };
 
   return (
-    <SettingRow label={label} description={description}>
-      <div ref={box} role="group" aria-label={label}>
-        <ImageField label={label} hideLabel kind={kind} shape={shape} value={previous} onChange={change} />
-      </div>
-    </SettingRow>
+    <div ref={box} role="group" aria-label={label} className={shape ? 'pv-id-cover' : 'pv-id-photo'}>
+      <ImageField label={label} hideLabel kind={kind} shape={shape} value={previous} onChange={change} />
+    </div>
   );
 }
 
-/** Who the agent speaks for. Every change saves as it is made. */
+/** Who the agent speaks for, laid out like the page it heads. Every change saves as it is made. */
 export function IdentitySection() {
   const { profile } = useDashboard();
   const { entityType } = profile.identity;
@@ -150,25 +143,28 @@ export function IdentitySection() {
 
   return (
     <div className="pv-stack">
-      <SettingsGroup title="Basics">
-        <NameRow label={wording.name} />
-        <TypeRow />
-        <TextRow field="tagline" label="Tagline" maxLength={120} description="One line under your name. Your agent introduces you with it." />
-        <ImageRow field="primaryImage" kind="profileImage" label="Photo or logo" description="Shown on your page and your intro slide." />
-      </SettingsGroup>
+      <Panel as="section" padded={false} className="pv-id" aria-label="Basics">
+        <ImageLine field="coverImage" kind="coverImage" shape="wide" label="Cover image" />
+        <div className="pv-id-head">
+          <ImageLine field="primaryImage" kind="profileImage" label="Photo or logo" />
+          <div className="pv-id-lines">
+            <NameLine label={wording.name} />
+            <TextLine field="tagline" label="In one line" maxLength={120} placeholder={entityType === 'individual' ? 'What you do, and for whom' : 'What it does, and for whom'} />
+          </div>
+        </div>
+        <div className="pv-id-facts">
+          <TypeLine />
+          <TextLine field="location" label="Location" placeholder="Berlin, DE" />
+          <TextLine field="foundedOrBorn" label={wording.since} placeholder="2019" />
+          <TextLine field="industry" label="Industry" placeholder="Fintech" />
+          <TextLine field="availability" label="Availability" placeholder={wording.availabilityExample} />
+        </div>
+      </Panel>
 
-      <SettingsGroup title="What your agent says about you">
-        <TextRow field="bio" label="Short bio" maxLength={500} rows={3} description="Shown on your page and intro slide. Your agent draws on it while About is empty." />
-        <TextRow field="about" label="About" maxLength={2000} rows={6} description="The longer story. Your agent knows it from the start of a call." />
-      </SettingsGroup>
-
-      <SettingsGroup title="Details" description="Facts visitors can read. Put anything your agent must be able to say in About too.">
-        <TextRow field="location" label="Location" placeholder="Berlin, DE" description="Shown on your page and intro slide." />
-        <TextRow field="foundedOrBorn" label={wording.since} placeholder="2019" description="Shown on your intro slide." />
-        <TextRow field="industry" label="Industry" placeholder="Fintech" description="Shown on your page and intro slide." />
-        <TextRow field="availability" label="Availability" placeholder={wording.availabilityExample} description="Highlighted on your page and intro slide." />
-        <ImageRow field="coverImage" kind="coverImage" shape="wide" label="Cover image" description="The banner across the top of your page." />
-      </SettingsGroup>
+      <Panel as="section" className="pv-id-story" aria-label="Story">
+        <TextLine field="bio" label="Short bio" maxLength={500} rows={8} note="Two or three sentences. Visitors read it, and your agent introduces you with it." />
+        <TextLine field="about" label="About, the longer story" maxLength={2000} rows={8} note="Your agent knows this from the start of a call. Put anything it must be able to say here." />
+      </Panel>
     </div>
   );
 }

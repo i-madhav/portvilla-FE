@@ -1,13 +1,14 @@
 import type { TestimonialEntryDto } from '@typings/profileApi';
-import { CheckboxField, InputField, TextareaField } from '@shared-components/ui';
+import { CheckboxField, InputField, Tag, TextareaField } from '@shared-components/ui';
 import { ImageField } from '@shared-components/forms/ImageField';
 import { entityCopy, sectionLabel } from '@app/lib/profile/entityCopy';
 import { emptyTestimonial } from '@app/lib/profile/entryFactories';
 import { labelFor, RELATIONSHIP_LABELS } from '@app/lib/profile/options';
+import { initialsOf } from '@app/lib/format';
 import { testimonialProblems } from '@app/lib/profile/validation';
 import { CollectionEditor, type EntryFieldsProps } from '../components/CollectionEditor';
 import { useDashboard } from '../lib/context';
-import { ClipText, EnumField } from './ProofParts';
+import { EntryImage, EnumField } from './ProofParts';
 
 function TestimonialFields({ value, update, problems }: EntryFieldsProps<TestimonialEntryDto>) {
   return (
@@ -21,6 +22,24 @@ function TestimonialFields({ value, update, problems }: EntryFieldsProps<Testimo
       <EnumField label="Relationship" labels={RELATIONSHIP_LABELS} value={value.relationship} onChange={(relationship) => update({ relationship })} />
       <ImageField label="Their photo" optional kind="profileImage" value={value.avatarUrl} onChange={(avatarUrl) => update({ avatarUrl })} />
       <CheckboxField label="Feature this quote" checked={value.featured} onChange={(event) => update({ featured: event.target.checked })} />
+    </>
+  );
+}
+
+function TestimonialEntry({ entry }: { entry: TestimonialEntryDto }) {
+  return (
+    <>
+      <span className="pv-entry-quote">“{entry.text}”</span>
+      <span className="pv-entry-person">
+        <EntryImage src={entry.avatarUrl} shape="face" fallback={initialsOf(entry.author)} />
+        <span>
+          <span className="pv-entry-name">{entry.author}</span>
+          <span className="pv-entry-meta">
+            {[entry.role, entry.organization].filter(Boolean).join(', ') || labelFor(RELATIONSHIP_LABELS, entry.relationship)}
+          </span>
+        </span>
+        {entry.featured ? <Tag tone="accent">Featured</Tag> : null}
+      </span>
     </>
   );
 }
@@ -40,11 +59,8 @@ export function TestimonialsSection() {
       empty={{ title: 'No testimonials yet', reason: `When a visitor asks what it is like to work with ${who}, your agent can answer in someone else’s words.` }}
       items={profile.testimonials}
       nameOf={(entry) => entry.author}
-      columns={[
-        { header: 'Quote', cell: (entry) => <ClipText text={entry.text} /> },
-        { header: 'Relationship', secondary: true, cell: (entry) => labelFor(RELATIONSHIP_LABELS, entry.relationship) },
-        { header: 'Featured', secondary: true, cell: (entry) => (entry.featured ? 'Yes' : '—') },
-      ]}
+      layout="cards"
+      renderEntry={(entry) => <TestimonialEntry entry={entry} />}
       makeEmpty={emptyTestimonial}
       problemsOf={testimonialProblems}
       renderFields={(fields) => <TestimonialFields {...fields} />}

@@ -1,5 +1,5 @@
 import type { MediaEntryDto } from '@typings/profileApi';
-import { InputField, Segmented } from '@shared-components/ui';
+import { Icon, InputField, Segmented } from '@shared-components/ui';
 import { ImageField } from '@shared-components/forms/ImageField';
 import { UrlField } from '@shared-components/forms/UrlField';
 import { entityCopy, sectionLabel } from '@app/lib/profile/entityCopy';
@@ -8,7 +8,7 @@ import { labelFor, MEDIA_TYPE_LABELS, toOptions } from '@app/lib/profile/options
 import { mediaProblems } from '@app/lib/profile/validation';
 import { CollectionEditor, type EntryFieldsProps } from '../components/CollectionEditor';
 import { useDashboard } from '../lib/context';
-import { ClipText, Thumbnail } from './ProofParts';
+import { EntryImage } from './ProofParts';
 
 const TYPE_OPTIONS = toOptions(MEDIA_TYPE_LABELS);
 
@@ -35,6 +35,16 @@ function MediaFields({ value, update, problems }: EntryFieldsProps<MediaEntryDto
   );
 }
 
+function MediaEntry({ entry }: { entry: MediaEntryDto }) {
+  return (
+    <>
+      <EntryImage src={entry.type === 'image' ? entry.url : null} shape="cover" fallback={<Icon name={entry.type === 'video' ? 'play' : 'image'} size="lg" />} />
+      <span className="pv-entry-name">{entry.caption || `Untitled ${entry.type}`}</span>
+      <span className="pv-entry-meta">{[labelFor(MEDIA_TYPE_LABELS, entry.type), entry.category].filter(Boolean).join(' · ')}</span>
+    </>
+  );
+}
+
 /** The gallery: uploaded images and links to videos. */
 export function MediaSection() {
   const { profile, save, saveWithUndo } = useDashboard();
@@ -51,11 +61,8 @@ export function MediaSection() {
       items={profile.media}
       // Blank only while there is nothing to name, so a new entry is titled as new.
       nameOf={(entry) => entry.caption || (entry.url ? `Untitled ${entry.type}` : '')}
-      columns={[
-        { header: 'Preview', cell: (entry) => <Thumbnail src={entry.type === 'image' ? entry.url : ''} label={labelFor(MEDIA_TYPE_LABELS, entry.type)} /> },
-        { header: 'Type', cell: (entry) => labelFor(MEDIA_TYPE_LABELS, entry.type) },
-        { header: 'Category', secondary: true, cell: (entry) => <ClipText text={entry.category} /> },
-      ]}
+      layout="cards"
+      renderEntry={(entry) => <MediaEntry entry={entry} />}
       makeEmpty={emptyMedia}
       problemsOf={mediaProblems}
       renderFields={(fields) => <MediaFields {...fields} />}

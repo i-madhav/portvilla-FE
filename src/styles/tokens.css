@@ -361,10 +361,16 @@
   --pv-hairline: 1px;
   --pv-rule: 2px;           /* the active tab underline, focus ring width */
 
-  --pv-sidebar: 220px;       /* the owner's ink sidebar (UI v2) */
+  --pv-sidebar: 232px;       /* the owner's ink sidebar (UI v2) */
   --pv-sidebar-drawer: 280px;/* the same sidebar as a drawer under 1024px */
   --pv-topbar: 56px;
-  --pv-subnav: 212px;       /* a workspace's list of pages */
+  --pv-visitor: 390px;      /* the phone a visitor's page is previewed at, … */
+  --pv-visitor-tall: 780px;
+  --pv-visitor-zoom: 0.72;  /* … and how much of its size is shown */
+  --pv-when: 160px;         /* the date column of a dated entry */
+  --pv-entry-min: 280px;    /* auto-fit track floor for a list's cards */
+  --pv-import-box: 420px;   /* the prompt, and the box its answer goes in */
+  --pv-id-cover: 132px;     /* the cover band on the identity page */
   --pv-side-panel: 380px;   /* the editor beside a list */
   --pv-inset: 20px;         /* shell padding and overlay insets, one measure */
   --pv-view: 1180px;
@@ -376,6 +382,7 @@
   --pv-drawer: 440px;
   --pv-modal: 440px;
   --pv-table-min: 760px;
+  --pv-option-min: 200px;   /* auto-fit track floor for option cards side by side */
   --pv-field-min: 180px;    /* auto-fit track floor for side-by-side fields */
   --pv-auth: 448px;         /* the account card */
   --pv-onboarding: 672px;   /* the setup column */

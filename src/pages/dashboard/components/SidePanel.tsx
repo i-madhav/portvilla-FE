@@ -10,8 +10,8 @@ interface SidePanelProps {
 }
 
 /**
- * The editor beside a list. With room for both it sits next to the list and
- * blocks nothing, so the owner can move from row to row; without, it is the
+ * The editor beside a list. With room for both it is a column at the
+ * screen's edge and blocks nothing, so the owner can move from row to row; without, it is the
  * shared drawer. Mount it only while something is open.
  */
 export function SidePanel({ title, onClose, children, footer }: SidePanelProps) {
@@ -21,7 +21,7 @@ export function SidePanel({ title, onClose, children, footer }: SidePanelProps) 
 
   // Focus moves in once, on opening. Selecting another row keeps focus on the
   // row, so arrowing or clicking through a list is not interrupted.
-  useEffect(() => { if (beside) ref.current?.focus(); }, [beside]);
+  useEffect(() => { if (beside) ref.current?.focus({ preventScroll: true }); }, [beside]);
 
   if (!beside) return <Drawer open onClose={onClose} title={title} footer={footer}>{children}</Drawer>;
 

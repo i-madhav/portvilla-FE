@@ -1,53 +1,52 @@
 import type { EntityType, ProfileDataResponseDto, ProfileSection } from '@typings/profileApi';
 import type { SlideTemplate } from '@typings/slides';
 import { sectionLabel } from '@app/lib/profile/entityCopy';
-import type { Completeness } from '../hooks/useProfileCompleteness';
 
 // ─── The Knowledge workspace, as data ────────────────────────────────────────
-// Every profile section is one page, plus `preview`, the deck they produce. The
-// ids are the API's section names, so a slide, a checklist item and a URL all
-// name a page the same way and no mapping between them can go stale.
+// Every profile section is one page, plus two that work across all of them:
+// `import`, which fills them from a codebase, and `preview`, the deck they
+// produce. The ids are the API's section names, so a slide, a checklist item and
+// a URL all name a page the same way and no mapping between them can go stale.
 
-export type KnowledgeSectionId = ProfileSection | 'preview';
+export type KnowledgeSectionId = ProfileSection | 'import' | 'preview';
 
-const SECTION_ORDER: readonly ProfileSection[] = [
-  'identity', 'capabilities', 'timeline', 'works', 'social',
-  'offerings', 'metrics', 'testimonials', 'team', 'content', 'media',
+/** The order a visitor's questions come in: who, what, prove it, what next. */
+export const KNOWLEDGE_GROUPS: readonly { title: string; sections: readonly ProfileSection[] }[] = [
+  { title: 'The introduction', sections: ['identity', 'timeline', 'team'] },
+  { title: 'What you do', sections: ['capabilities', 'works', 'offerings'] },
+  { title: 'The proof', sections: ['metrics', 'testimonials', 'content', 'media'] },
+  { title: 'The next step', sections: ['social'] },
 ];
-
-export const DEFAULT_KNOWLEDGE_SECTION: KnowledgeSectionId = 'identity';
 
 /** Addresses from before each section had its own page. */
 export const MOVED_SECTIONS: Readonly<Record<string, KnowledgeSectionId>> = { more: 'offerings', displays: 'preview' };
 
-/**
- * The sections this profile has. A person has no team page, unless one was
- * saved while the profile was a company: saved knowledge is never hidden,
- * because the agent still answers from it.
- */
-export function sectionsFor(profile: ProfileDataResponseDto): ProfileSection[] {
-  return SECTION_ORDER.filter((section) => section !== 'team' || hasTeam(profile.identity.entityType) || profile.team.length > 0);
-}
-
 const hasTeam = (entityType: EntityType): boolean => entityType === 'company' || entityType === 'organization';
 
-export interface KnowledgeSection {
-  id: KnowledgeSectionId;
-  label: string;
-  /** Saved entries; undefined for pages that are not lists. */
-  count?: number;
-  needsAttention: boolean;
+/**
+ * The groups with the sections this profile has. A person has no team page,
+ * unless one was saved while the profile was a company: saved knowledge is never
+ * hidden, because the agent still answers from it.
+ */
+export const groupsFor = (profile: ProfileDataResponseDto) =>
+  KNOWLEDGE_GROUPS.map(({ title, sections }) => ({
+    title,
+    sections: sections.filter((section) => section !== 'team' || hasTeam(profile.identity.entityType) || profile.team.length > 0),
+  }));
+
+export const sectionsFor = (profile: ProfileDataResponseDto): ProfileSection[] =>
+  groupsFor(profile).flatMap((group) => group.sections);
+
+/** Saved entries; undefined for the one section that is not a list. */
+export function entryCount(profile: ProfileDataResponseDto, section: ProfileSection): number | undefined {
+  if (section === 'identity') return undefined;
+  return section === 'social' ? profile.social.links.length : profile[section].length;
 }
 
-export function knowledgeSections(profile: ProfileDataResponseDto, completeness: Completeness): KnowledgeSection[] {
-  const incomplete = new Set(completeness.items.filter((item) => !item.done).map((item) => item.target));
-  const pages = sectionsFor(profile).map((section): KnowledgeSection => ({
-    id: section,
-    label: sectionLabel(section, profile.identity.entityType),
-    count: section === 'identity' ? undefined : section === 'social' ? profile.social.links.length : profile[section].length,
-    needsAttention: incomplete.has(section),
-  }));
-  return [...pages, { id: 'preview', label: 'Slide preview', needsAttention: false }];
+const PAGE_LABELS = { import: 'Fill from your code', preview: 'Slide preview' } as const;
+
+export function knowledgeLabel(id: KnowledgeSectionId, entityType: EntityType): string {
+  return id === 'import' || id === 'preview' ? PAGE_LABELS[id] : sectionLabel(id, entityType);
 }
 
 const SECTION_BY_TEMPLATE: Record<SlideTemplate, ProfileSection> = {
@@ -70,10 +69,13 @@ export function sectionForTemplate(template: string): ProfileSection | null {
   return Object.hasOwn(SECTION_BY_TEMPLATE, template) ? SECTION_BY_TEMPLATE[template as SlideTemplate] : null;
 }
 
-function isEmptyForTheDeck(profile: ProfileDataResponseDto, section: ProfileSection): boolean {
+/** Nothing saved here that a slide or an answer could be made from. */
+export function isSectionEmpty(profile: ProfileDataResponseDto, section: ProfileSection): boolean {
   switch (section) {
-    case 'identity':
-      return false; // the name alone projects the identity slide
+    case 'identity': {
+      const { tagline, bio, about } = profile.identity;
+      return ![tagline, bio, about].some((text) => text?.trim());
+    }
     case 'media':
       return !profile.media.some((entry) => entry.type === 'image'); // videos are not projected
     case 'social':
@@ -83,7 +85,7 @@ function isEmptyForTheDeck(profile: ProfileDataResponseDto, section: ProfileSect
   }
 }
 
-/** Sections this profile has that would add a slide if filled in. */
+/** Sections this profile has that would add a slide if filled in. The name alone makes the identity slide. */
 export function deckGaps(profile: ProfileDataResponseDto): ProfileSection[] {
-  return sectionsFor(profile).filter((section) => isEmptyForTheDeck(profile, section));
+  return sectionsFor(profile).filter((section) => section !== 'identity' && isSectionEmpty(profile, section));
 }

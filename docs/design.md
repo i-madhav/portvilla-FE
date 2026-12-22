@@ -912,6 +912,21 @@ are in `vh`/`vw`. Gaps inside a place still come from the spacing tokens.
 set by `lib/orbEngine.ts`; `:hover` sticks after a tap. `--pv-near`, `--pv-lx` and
 `--pv-ly` say how near the orb is and where.
 
+## Amendments for the owner's screens (2026-12-22)
+
+Rules for the dashboard, from [`decisions/2026-12-22-knowledge-as-questions.md`](decisions/2026-12-22-knowledge-as-questions.md).
+
+**O1 · One ink band.** A Knowledge section opens with one ink plane holding the
+visitor's question and what the agent knows. It is the only one on a page, and
+nothing else in the content goes on ink except the import prompt.
+
+**O2 · Entries are drawn as what they are.** `.pv-entries` has three layouts:
+`cards`, `rows` and `story` (dated). Stand-ins for missing pictures are neutral,
+never violet: violet stays for focus, selection and progress.
+
+**O3 · Cards for choices that need explaining.** `OptionCards` when each option
+needs a line; `Segmented` when the labels say it all.
+
 ## Change log
 
 | Date | Change |
@@ -923,3 +938,4 @@ set by `lib/orbEngine.ts`; `:hover` sticks after a tap. `--pv-near`, `--pv-lx` a
 | 2026-12-06 | UI v2 Phase 1: the animated ground, the rail and the stage card are gone; the owner's screens use `AppShell` (ink sidebar, top bar, drawer under 1024px). §3.2, §8.2, §11 and §12 updated; the app density keeps touch-sized controls under `(pointer: coarse)`. |
 | 2026-12-08 | Landing v1 (launch 1.6): amendments L1–L3 (Newsreader for landing headlines, landing-only tokens, the scroll-driven intro); the old landing sequence's exceptions removed from §2.3, §12, §16 and §17. |
 | 2026-12-22 | The visitor's page is the valley at night (decision `2026-12-22-visitor-orb.md`): amendments V1–V3; the two-pane public page of 2026-09-27 and its tokens removed. |
+| 2026-12-22 | Knowledge as questions, workspace pages in the sidebar (decision `2026-12-22-knowledge-as-questions.md`): amendments O1–O3; sidebar 232px; the subnav and its token removed. |

@@ -1,5 +1,5 @@
 import type { ContentEntryDto } from '@typings/profileApi';
-import { CheckboxField, InputField, TextareaField } from '@shared-components/ui';
+import { CheckboxField, Icon, InputField, Tag, TextareaField } from '@shared-components/ui';
 import { ImageField } from '@shared-components/forms/ImageField';
 import { UrlField } from '@shared-components/forms/UrlField';
 import { sectionLabel } from '@app/lib/profile/entityCopy';
@@ -10,7 +10,7 @@ import { formatMonth } from '@app/lib/format';
 import { CollectionEditor, type EntryFieldsProps } from '../components/CollectionEditor';
 import { useDashboard } from '../lib/context';
 import { TagsField } from '@shared-components/forms/TagsField';
-import { EnumField } from './ProofParts';
+import { EntryImage, EnumField } from './ProofParts';
 
 function ContentFields({ value, update, problems }: EntryFieldsProps<ContentEntryDto>) {
   return (
@@ -25,6 +25,20 @@ function ContentFields({ value, update, problems }: EntryFieldsProps<ContentEntr
       <ImageField label="Thumbnail" optional kind="featureImage" shape="wide" value={value.thumbnailUrl} onChange={(thumbnailUrl) => update({ thumbnailUrl })} />
       <TagsField label="Tags" values={value.tags} onChange={(tags) => update({ tags })} />
       <CheckboxField label="Feature this" checked={value.featured} onChange={(event) => update({ featured: event.target.checked })} />
+    </>
+  );
+}
+
+function ContentEntry({ entry }: { entry: ContentEntryDto }) {
+  return (
+    <>
+      <EntryImage src={entry.thumbnailUrl} shape="thumb" fallback={<Icon name={entry.type === 'video' || entry.type === 'talk' ? 'play' : 'file'} />} />
+      <span className="pv-entry-main">
+        <span className="pv-entry-name">{entry.title}</span>
+        <span className="pv-entry-text">{entry.description || entry.url}</span>
+      </span>
+      {entry.featured ? <Tag tone="accent">Featured</Tag> : null}
+      <span className="pv-entry-meta">{[labelFor(CONTENT_TYPE_LABELS, entry.type), entry.date && formatMonth(entry.date)].filter(Boolean).join(' · ')}</span>
     </>
   );
 }
@@ -49,11 +63,8 @@ export function ContentSection() {
       }}
       items={profile.content}
       nameOf={(entry) => entry.title}
-      columns={[
-        { header: 'Type', cell: (entry) => labelFor(CONTENT_TYPE_LABELS, entry.type) },
-        { header: 'Date', secondary: true, numeric: true, cell: (entry) => (entry.date ? formatMonth(entry.date) : '—') },
-        { header: 'Featured', secondary: true, cell: (entry) => (entry.featured ? 'Yes' : '—') },
-      ]}
+      layout="rows"
+      renderEntry={(entry) => <ContentEntry entry={entry} />}
       makeEmpty={emptyContent}
       problemsOf={contentProblems}
       renderFields={(fields) => <ContentFields {...fields} />}

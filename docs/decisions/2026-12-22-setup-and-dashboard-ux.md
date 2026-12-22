@@ -1,6 +1,6 @@
 # Setup and dashboard: make them operable
 
-**Status:** built on `feat/ui-v2-setup-dashboard` (2026-12-22), not merged · **Builds on:** UI v2 phases 0–1
+**Status:** built on `feat/ui-v2-setup-dashboard` (2026-12-22), not merged · **Builds on:** UI v2 phases 0–1 · **Changed by:** `2026-12-22-knowledge-as-questions.md` (decisions 4 and 5: how lists look, where the pages are listed)
 
 ## Problem
 

@@ -501,6 +501,7 @@ textarea.pv-field { resize: vertical; min-height: calc(var(--pv-control-lg) * 2)
 .pv-option input { flex: none; width: var(--pv-box); height: var(--pv-box); margin: var(--pv-s-2) 0 0; accent-color: var(--pv-accent); }
 .pv-option-copy { display: grid; gap: var(--pv-s-2); }
 .pv-options { display: grid; gap: var(--pv-s-8); }
+.pv-options[data-layout='cards'] { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pv-option-min)), 1fr)); }
 
 /* Notices sit beside the thing they describe. */
 .pv-notice {

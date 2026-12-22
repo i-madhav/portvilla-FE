@@ -46,6 +46,7 @@ export type IconName =
   | 'share'
   | 'sort'
   | 'spark'
+  | 'terminal'
   | 'transcript'
   | 'trash'
   | 'trending'
@@ -93,6 +94,7 @@ const paths: Record<IconName, ReactElement> = {
   share: <><circle cx="18" cy="5.5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="18.5" r="2.5" /><path d="m8.3 10.9 7.4-4.3M8.3 13.1l7.4 4.3" /></>,
   sort: <path d="M12 5v14m0 0-5-5m5 5 5-5" />,
   spark: <path d="M12 3.5 13.9 9a2 2 0 0 0 1.2 1.2l5.4 1.9-5.4 1.9A2 2 0 0 0 13.9 15L12 20.5 10.1 15a2 2 0 0 0-1.2-1.2L3.5 12l5.4-1.9A2 2 0 0 0 10.1 9Z" />,
+  terminal: <><rect x="3" y="4.5" width="18" height="15" rx="2.5" /><path d="m7 9.5 3 2.5-3 2.5M12.5 15H17" /></>,
   transcript: <><rect x="3.5" y="4" width="17" height="16" rx="2.5" /><path d="M7.5 9h9M7.5 12.5h9M7.5 16h5" /></>,
   trash: <><path d="M4.5 6.5h15M9.5 6.5V4.8a1.8 1.8 0 0 1 1.8-1.8h1.4a1.8 1.8 0 0 1 1.8 1.8v1.7" /><path d="M6.5 6.5 7.4 19a2 2 0 0 0 2 1.9h5.2a2 2 0 0 0 2-1.9l.9-12.5" /></>,
   trending: <><path d="M3.5 16.5 9 11l3.5 3.5L20.5 6.5" /><path d="M15.5 6.5h5v5" /></>,

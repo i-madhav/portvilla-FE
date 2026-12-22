@@ -1,3 +1,4 @@
+import type { CapabilityEntryDto } from '@typings/profileApi';
 import { ChipInput } from '@shared-components/forms/ChipInput';
 import { CapabilityFields } from '@shared-components/profile-fields/CapabilityFields';
 import { emptyCapability } from '@app/lib/profile/entryFactories';
@@ -6,6 +7,22 @@ import { PROFICIENCY_LABELS } from '@app/lib/profile/options';
 import { capabilityProblems, MAX_ENTRIES } from '@app/lib/profile/validation';
 import { CollectionEditor } from '../components/CollectionEditor';
 import { useDashboard } from '../lib/context';
+
+function CapabilityEntry({ entry }: { entry: CapabilityEntryDto }) {
+  const years = entry.yearsOfExperience;
+  const facts = [
+    entry.proficiency ? PROFICIENCY_LABELS[entry.proficiency] : null,
+    years ? `${years} ${years === 1 ? 'year' : 'years'}` : null,
+    entry.category,
+  ].filter(Boolean).join(' · ');
+  return (
+    <>
+      <span className="pv-entry-name">{entry.name}</span>
+      {facts ? <span className="pv-entry-meta">{facts}</span> : null}
+      {entry.description ? <span className="pv-entry-text">{entry.description}</span> : null}
+    </>
+  );
+}
 
 /** What the agent can speak to. Names go in fast; level and detail are edited per row. */
 export function CapabilitiesSection() {
@@ -45,11 +62,8 @@ export function CapabilitiesSection() {
       )}
       items={items}
       nameOf={(entry) => entry.name}
-      columns={[
-        { header: 'Level', secondary: true, cell: (entry) => (entry.proficiency ? PROFICIENCY_LABELS[entry.proficiency] : '—') },
-        { header: 'Years', secondary: true, numeric: true, cell: (entry) => entry.yearsOfExperience ?? '—' },
-        { header: 'Category', secondary: true, cell: (entry) => entry.category || '—' },
-      ]}
+      layout="cards"
+      renderEntry={(entry) => <CapabilityEntry entry={entry} />}
       makeEmpty={() => emptyCapability()}
       problemsOf={capabilityProblems}
       renderFields={({ value, update, problems }) => (

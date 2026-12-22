@@ -5,7 +5,6 @@ import { emptyMetric } from '@app/lib/profile/entryFactories';
 import { metricProblems } from '@app/lib/profile/validation';
 import { CollectionEditor, type EntryFieldsProps } from '../components/CollectionEditor';
 import { useDashboard } from '../lib/context';
-import { ClipText } from './ProofParts';
 
 /** The number and what it counts, in the order a visitor hears them. */
 const spoken = (entry: MetricEntryDto) => [entry.value, entry.label].filter(Boolean).join(' ');
@@ -19,6 +18,16 @@ function MetricFields({ value, update, problems }: EntryFieldsProps<MetricEntryD
       </div>
       <TextareaField label="Context" optional rows={3} hint="Over what period, compared with what." value={value.description ?? ''} onChange={(event) => update({ description: event.target.value || null })} />
       <InputField label="Category" optional value={value.category ?? ''} onChange={(event) => update({ category: event.target.value || null })} />
+    </>
+  );
+}
+
+function MetricEntry({ entry }: { entry: MetricEntryDto }) {
+  return (
+    <>
+      <span className="pv-entry-figure">{entry.value}</span>
+      <span className="pv-entry-name">{entry.label}</span>
+      {entry.description ? <span className="pv-entry-text">{entry.description}</span> : null}
     </>
   );
 }
@@ -38,10 +47,8 @@ export function MetricsSection() {
       empty={{ title: 'No numbers yet', reason: `A real figure, like users served or time saved, lets your agent back up what it says about ${whose}.` }}
       items={profile.metrics}
       nameOf={spoken}
-      columns={[
-        { header: 'Context', secondary: true, cell: (entry) => <ClipText text={entry.description} /> },
-        { header: 'Category', secondary: true, cell: (entry) => entry.category || '—' },
-      ]}
+      layout="cards"
+      renderEntry={(entry) => <MetricEntry entry={entry} />}
       makeEmpty={emptyMetric}
       problemsOf={metricProblems}
       renderFields={(fields) => <MetricFields {...fields} />}

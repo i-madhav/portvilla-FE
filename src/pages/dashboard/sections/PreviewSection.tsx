@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useGenerateProfile, useProfilePreview } from '@api-hooks/profile/useProfileHooks';
 import { Button, ButtonLink, EmptyState, ErrorState, Modal, Notice, SectionHead, Skeleton } from '@shared-components/ui';
 import type {
-  GeneratedSection, PreviewSlideDto, ProfileDataResponseDto, ProfileDraftResponseDto, UpdateProfilePayload,
+  GeneratedSection, PreviewSlideDto, ProfileDraftResponseDto,
 } from '@typings/profileApi';
-import { acceptPayload, generationErrorMessage } from '@app/lib/profile/draft';
+import { acceptPayload, beforeSaving, generationErrorMessage } from '@app/lib/profile/draft';
 import { sectionLabel } from '@app/lib/profile/entityCopy';
 import { ROUTES } from '@routes/index';
 import { DeckPlayer } from '../../public-profile/slides/deck/DeckPlayer';
@@ -46,22 +47,6 @@ function useDraftRun(onDone: (draft: PendingDraft) => void) {
   };
 }
 
-/** What `payload` is about to overwrite, so that Undo can put it back. */
-function beforeAccept(profile: ProfileDataResponseDto, payload: UpdateProfilePayload): UpdateProfilePayload {
-  const { identity, social, brief, ...lists } = payload;
-  const previous: Record<string, unknown> = {};
-  for (const section of Object.keys(lists) as (keyof typeof lists)[]) previous[section] = profile[section];
-  // Identity merges field by field: a field that was empty has to be cleared, not left out.
-  if (identity) {
-    previous.identity = Object.fromEntries(
-      (Object.keys(identity) as (keyof typeof identity)[]).map((field) => [field, profile.identity[field] ?? null]),
-    );
-  }
-  if (social) previous.social = profile.social;
-  if (brief) previous.brief = { text: profile.brief.text };
-  return previous as UpdateProfilePayload;
-}
-
 function DeckSkeleton() {
   return (
     <div className="pv-deck" role="status" aria-label="Loading your slides">
@@ -81,7 +66,7 @@ export function PreviewSection() {
   const [draft, setDraft] = useState<PendingDraft | null>(null);
   // `null` until the owner edits it, so it follows the saved description.
   const [edited, setEdited] = useState<string | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(Boolean((useLocation().state as { draft?: boolean } | null)?.draft));
   const [accepting, setAccepting] = useState(false);
   const [discarding, setDiscarding] = useState(false);
 
@@ -114,7 +99,7 @@ export function PreviewSection() {
   const accept = async (sections: GeneratedSection[]) => {
     if (!draft) return;
     const payload = acceptPayload(draft.result.draft, sections, draft.description);
-    const previous = beforeAccept(profile, payload);
+    const previous = beforeSaving(profile, payload);
     setAccepting(true);
     const saved = await commit(payload);
     setAccepting(false);

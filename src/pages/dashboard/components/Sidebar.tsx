@@ -1,9 +1,22 @@
-import type { Ref } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { useId, useState, type Ref } from 'react';
+import { Link, NavLink, matchPath, useLocation } from 'react-router-dom';
+import { cx } from '@app/lib/ui/cx';
 import { Brand, Button, Icon, IconButton, Skeleton, type IconName } from '@shared-components/ui';
 import type { ProfileVisibility } from '@typings/profileApi';
 import { useClipboard } from '@app/hooks/useClipboard';
 import { MarkImage } from './MarkImage';
+
+/** One page of a workspace. */
+export interface NavChild {
+  to: string;
+  label: string;
+  /** How many entries the page holds; omitted where counting means nothing. */
+  count?: number;
+  /** Something the agent needs is missing here. */
+  needsAttention?: boolean;
+  /** The first of a run that belongs together: set apart by space. */
+  startsGroup?: boolean;
+}
 
 export interface NavItem {
   /** Absolute path: the top bar matches it against the location for its title. */
@@ -12,6 +25,8 @@ export interface NavItem {
   icon: IconName;
   /** Items needing attention; omitted when there is nothing to count. */
   count?: number;
+  /** The workspace's own pages, listed under it. */
+  children?: NavChild[];
 }
 
 export interface ShellAccount {
@@ -36,8 +51,8 @@ interface SidebarProps {
 }
 
 /**
- * The owner's ink sidebar (UI v2 board B): brand, the workspaces with their
- * counts, and a footer with the agent's status, its link and the account.
+ * The owner's ink sidebar (UI v2 board B): brand, the workspaces with
+ * their pages, and a footer with the agent's status, its link and the account.
  * Under 1024px the same element slides in as a drawer.
  */
 export function Sidebar({ items, account, onLogout, dialog, open }: SidebarProps) {
@@ -58,23 +73,71 @@ export function Sidebar({ items, account, onLogout, dialog, open }: SidebarProps
       </div>
 
       <nav className="pv-side-nav" aria-label="Workspaces">
-        {items.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            className="pv-side-item pv-focusable"
-            aria-label={item.count ? `${item.label}, ${item.count} need attention` : undefined}
-          >
-            <Icon name={item.icon} />
-            <span className="pv-truncate">{item.label}</span>
-            {item.count ? <span className="pv-side-count" aria-hidden="true">{item.count}</span> : null}
-          </NavLink>
-        ))}
+        {items.map((item) => <Workspace key={item.to} item={item} />)}
       </nav>
 
       <div className="pv-side-foot">
         {account ? <AccountFooter account={account} onLogout={onLogout} /> : <Skeleton height={96} />}
       </div>
+    </div>
+  );
+}
+
+/**
+ * A workspace and, under it, its pages. The one the owner is in is open; the
+ * chevron opens or closes any of them without leaving the page.
+ */
+function Workspace({ item }: { item: NavItem }) {
+  const { pathname } = useLocation();
+  const inside = matchPath({ path: item.to, end: false }, pathname) !== null;
+  /** What the chevron last said; null follows the page. */
+  const [toggled, setToggled] = useState<boolean | null>(null);
+  const listId = useId();
+  const open = Boolean(item.children) && (toggled ?? inside);
+
+  return (
+    <div className="pv-side-workspace">
+      <div className="pv-side-row" data-inside={inside}>
+        <NavLink
+          to={item.to}
+          end={Boolean(item.children)}
+          className="pv-side-item pv-focusable"
+          aria-label={item.count ? `${item.label}, ${item.count} need attention` : undefined}
+          onClick={() => setToggled(null)}
+        >
+          <Icon name={item.icon} />
+          <span className="pv-truncate">{item.label}</span>
+          {item.count ? <span className="pv-side-count" aria-hidden="true">{item.count}</span> : null}
+        </NavLink>
+        {item.children ? (
+          <IconButton
+            className="pv-side-toggle"
+            label={`${open ? 'Hide' : 'Show'} ${item.label} pages`}
+            name={open ? 'chevron-down' : 'chevron-right'}
+            size="sm"
+            aria-expanded={open}
+            aria-controls={open ? listId : undefined}
+            onClick={() => setToggled(!open)}
+          />
+        ) : null}
+      </div>
+      {open ? (
+        <ul className="pv-side-pages" id={listId}>
+          {item.children?.map((page) => (
+            <li key={page.to} className={cx(page.startsGroup && 'pv-side-group')}>
+              <NavLink
+                to={page.to}
+                className="pv-side-page pv-focusable"
+                aria-label={`${page.label}${page.count !== undefined ? `, ${page.count}` : ''}${page.needsAttention ? ', needs attention' : ''}`}
+              >
+                <span className="pv-truncate">{page.label}</span>
+                {page.needsAttention ? <span className="pv-side-dot" aria-hidden="true" /> : null}
+                {page.count !== undefined ? <span className="pv-side-held" aria-hidden="true">{page.count}</span> : null}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }
