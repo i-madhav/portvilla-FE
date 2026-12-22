@@ -39,7 +39,12 @@ function besideSpot(el: HTMLElement, radius: number, width: number): Point {
   const middle = box.top + box.height / 2;
   switch (el.dataset.beside) {
     case 'on': return { x: box.left + box.width / 2, y: middle };
-    case 'above': return { x: box.left + box.width / 2, y: Math.max(box.top - radius * 1.1, radius + 6) };
+    case 'above': {
+      // On a second row, above is on top of someone else's words; below them all is clear.
+      const rows = el.closest('ul')?.getBoundingClientRect();
+      const y = rows && box.top - rows.top > radius ? rows.bottom + radius * 1.2 : Math.max(box.top - radius * 1.1, radius + 6);
+      return { x: box.left + box.width / 2, y };
+    }
     case 'corner': return { x: Math.min(box.right, width - radius - 6), y: box.top + radius * 0.4 };
     default: return { x: Math.min(box.right + radius * 1.5, width - radius - 6), y: middle };
   }

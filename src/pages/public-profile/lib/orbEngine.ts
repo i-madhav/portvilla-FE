@@ -191,12 +191,18 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
     return best;
   };
 
+  /** Where the mouse was last known to be, so a thing that arrives under a still one is not taken for a choice. */
+  const mouse = { x: NaN, y: NaN };
+  const follow = (event: PointerEvent) => { mouse.x = event.clientX; mouse.y = event.clientY; };
   /** A mouse wakes what it is over. Not `:hover`: after a tap that sticks to whatever is there next. */
   const pointAt = (event: PointerEvent) => {
     if (orb.held || event.pointerType !== 'mouse') return;
+    if (event.clientX === mouse.x && event.clientY === mouse.y) { wake(null); return; }
     wake(event.target instanceof Element ? event.target.closest<HTMLElement>('[data-target]') : null);
   };
   root.addEventListener('pointerover', pointAt);
+  root.addEventListener('pointermove', follow);
+  root.addEventListener('pointerup', follow);
 
   let last = 0;
   let time = 0;
@@ -346,6 +352,8 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
       observer.disconnect();
       if (press) window.clearTimeout(press.timer);
       root.removeEventListener('pointerover', pointAt);
+      root.removeEventListener('pointermove', follow);
+      root.removeEventListener('pointerup', follow);
       listeners.forEach(([type, listener]) => handle.removeEventListener(type, listener));
       drawOrb?.dispose();
       valley?.dispose();
