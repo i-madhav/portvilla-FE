@@ -123,3 +123,12 @@
 @media (prefers-reduced-motion: reduce) {
   .pv-presence { transition-duration: 1ms; }
 }
+
+/* ── entries in a card ──────────────────────────────────────────────────── */
+
+.pv-entries { display: grid; }
+.pv-entry { display: grid; gap: var(--pv-s-4); padding: var(--pv-s-12) 0; border-bottom: var(--pv-hairline) solid var(--pv-border); }
+.pv-entry:first-child { padding-top: 0; }
+.pv-entry:last-child { padding-bottom: 0; border-bottom: 0; }
+.pv-entry-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--pv-s-8); }
+.pv-entry .pv-chips { margin-top: var(--pv-s-4); }

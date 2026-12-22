@@ -13,6 +13,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, toast.action ? 9_000 : 5_000);
+    return id;
   }, []);
 
   const dismissToast = useCallback((id: string) => {

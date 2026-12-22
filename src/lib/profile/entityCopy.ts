@@ -14,6 +14,8 @@ export interface EntityCopy {
   capabilities: string;
   /** Singular for one capability: "skill", "feature", "capability". */
   capability: string;
+  /** Its plural, in prose: "skills", "features", "capabilities". */
+  capabilityPlural: string;
   timeline: string;
   works: string;
   /** The verb phrase for adding one work item. */
@@ -22,19 +24,19 @@ export interface EntityCopy {
 
 const ENTITY_COPY: Record<EntityType, EntityCopy> = {
   individual: {
-    noun: 'individual', article: 'an', identity: 'About you', capabilities: 'Expertise', capability: 'skill',
+    noun: 'individual', article: 'an', identity: 'About you', capabilities: 'Expertise', capability: 'skill', capabilityPlural: 'skills',
     timeline: 'Experience', works: 'Work', addWork: 'Add a project or work sample',
   },
   company: {
-    noun: 'company', article: 'a', identity: 'Company profile', capabilities: 'Capabilities', capability: 'capability',
+    noun: 'company', article: 'a', identity: 'Company profile', capabilities: 'Capabilities', capability: 'capability', capabilityPlural: 'capabilities',
     timeline: 'Milestones', works: 'Products & case studies', addWork: 'Add a product or case study',
   },
   product: {
-    noun: 'product', article: 'a', identity: 'Product profile', capabilities: 'Features', capability: 'feature',
+    noun: 'product', article: 'a', identity: 'Product profile', capabilities: 'Features', capability: 'feature', capabilityPlural: 'features',
     timeline: 'Releases', works: 'Stories & use cases', addWork: 'Add a product story',
   },
   organization: {
-    noun: 'organization', article: 'an', identity: 'Organization', capabilities: 'Capabilities', capability: 'capability',
+    noun: 'organization', article: 'an', identity: 'Organization', capabilities: 'Capabilities', capability: 'capability', capabilityPlural: 'capabilities',
     timeline: 'Milestones', works: 'Work & initiatives', addWork: 'Add a project or initiative',
   },
 };

@@ -68,3 +68,110 @@
 .dx-spec-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pv-s-8); }
 .dx-spec-label { width: var(--pv-s-64); }
 .dx-spec-ink { margin-top: var(--pv-s-16); padding: var(--pv-pad-card); border-radius: var(--pv-r-card); background: var(--pv-surface-ink); }
+
+/* ── setup card — the one ink surface inside the paper card ──────────────── */
+
+.pv-setup { position: relative; z-index: 1; padding: var(--pv-s-24); color: var(--pv-fg-on-ink-2); }
+.pv-setup-head { display: flex; align-items: center; justify-content: space-between; gap: var(--pv-s-16); margin-bottom: var(--pv-s-20); }
+.pv-setup-progress { display: flex; align-items: center; gap: var(--pv-s-8); color: var(--pv-fg-on-ink-2); font-size: var(--pv-text-xs); }
+.pv-setup-list { display: grid; gap: var(--pv-s-4); max-width: var(--pv-measure-list); }
+
+.pv-setup-row {
+  display: flex;
+  align-items: center;
+  gap: var(--pv-s-12);
+  width: 100%;
+  min-height: var(--pv-control-lg);
+  padding: var(--pv-s-8) var(--pv-s-12);
+  border-radius: var(--pv-r-tile);
+  color: var(--pv-fg-on-ink);
+  text-align: left;
+  transition: background var(--pv-t-micro) var(--pv-ease-hover);
+}
+
+.pv-setup-row:hover { background: var(--pv-fill-on-ink); }
+.pv-setup-row:active { background: var(--pv-fill-on-ink-strong); }
+.pv-setup-row[data-done='true'] { color: var(--pv-fg-on-ink-3); cursor: default; }
+.pv-setup-row[data-done='true']:hover { background: transparent; }
+
+.pv-setup-check { display: grid; flex: none; place-items: center; width: var(--pv-check); height: var(--pv-check); border: var(--pv-hairline) solid var(--pv-border-on-ink); border-radius: var(--pv-r-pill); }
+.pv-setup-row[data-done='true'] .pv-setup-check { border-color: transparent; background: var(--pv-fg-on-ink); color: var(--pv-fg); }
+/* The open step is the only citron on the card, so the eye finds it first. */
+.pv-setup-row[data-done='false'] .pv-setup-check { border-color: var(--pv-live); background: var(--pv-live-tint); color: var(--pv-live); }
+
+.pv-setup-label { flex: 1; min-width: 0; font-size: var(--pv-text-md); }
+.pv-setup-row[data-done='true'] .pv-setup-label { text-decoration: line-through; text-decoration-color: var(--pv-fg-on-ink-3); }
+
+.pv-setup-chevron { flex: none; color: var(--pv-fg-on-ink-3); transition: transform var(--pv-t-micro) var(--pv-ease-hover), color var(--pv-t-micro) var(--pv-ease-hover); }
+.pv-setup-row:hover .pv-setup-chevron { transform: translate3d(var(--pv-s-2), 0, 0); color: var(--pv-fg-on-ink); }
+
+.pv-setup-art { position: absolute; top: 50%; right: 0; width: var(--pv-art); height: var(--pv-art); transform: translate3d(18%, -50%, 0); pointer-events: none; }
+
+/* ── agent card: mark and name outdented above the card ──────────────────── */
+
+.pv-agent + .pv-agent { margin-top: var(--pv-s-32); }
+.pv-agent-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pv-s-12); margin-bottom: var(--pv-s-12); padding-left: var(--pv-s-4); }
+
+.pv-agent-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--pv-control-sm);
+  height: var(--pv-control-sm);
+  overflow: hidden;
+  border-radius: var(--pv-r-sm);
+  background: var(--pv-surface-ink);
+  color: var(--pv-fg-inverse);
+  font-size: var(--pv-text-md);
+  font-weight: var(--pv-weight-bold);
+  letter-spacing: var(--pv-track-tight);
+}
+
+.pv-agent-mark img { width: 100%; height: 100%; object-fit: cover; }
+.pv-agent-name { flex: 1; min-width: 0; color: var(--pv-fg); font-size: var(--pv-text-lg); font-weight: var(--pv-weight-semibold); letter-spacing: var(--pv-track-tight); }
+.pv-agent-body { display: flex; align-items: flex-start; gap: var(--pv-s-20); padding: var(--pv-s-20); }
+.pv-agent-copy { flex: 1; min-width: 0; display: grid; gap: var(--pv-s-12); }
+
+.pv-agent-expand {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--pv-control-md);
+  height: var(--pv-control-md);
+  border: var(--pv-hairline) solid var(--pv-border-strong);
+  border-radius: var(--pv-r-control);
+  color: var(--pv-fg-3);
+  transition:
+    background var(--pv-t-micro) var(--pv-ease-hover),
+    color var(--pv-t-micro) var(--pv-ease-hover),
+    border-color var(--pv-t-micro) var(--pv-ease-hover);
+}
+
+.pv-agent-expand:hover { border-color: var(--pv-accent); background: var(--pv-accent-tint); color: var(--pv-accent); }
+.pv-agent-expand:active { background: var(--pv-violet-18); }
+.pv-agent-expand svg { transition: transform var(--pv-t-quick) var(--pv-ease-enter); }
+.pv-agent-expand[aria-expanded='true'] svg { transform: rotate(180deg); }
+
+.pv-agent-detail { margin: 0 var(--pv-s-20) var(--pv-s-20); padding-top: var(--pv-s-20); border-top: var(--pv-hairline) solid var(--pv-border); animation: pv-reveal var(--pv-t-enter) var(--pv-ease-enter); }
+
+@media (max-width: 1023px) {
+  .pv-setup-art { opacity: var(--pv-opacity-art); }
+}
+
+@media (max-width: 639px) {
+  .pv-setup { padding: var(--pv-s-16); }
+  .pv-setup-art { display: none; }
+  .pv-agent-body { flex-direction: column; padding: var(--pv-s-16); }
+  .pv-agent-expand { align-self: flex-end; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-agent-detail { animation: none; }
+
+  .pv-setup-row,
+  .pv-setup-chevron,
+  .pv-agent-expand,
+  .pv-agent-expand svg { transition-duration: 1ms; transition-delay: 0ms; }
+
+  .pv-setup-row:hover .pv-setup-chevron { transform: none; }
+}

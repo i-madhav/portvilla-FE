@@ -1,5 +1,8 @@
 import type { RouteObject } from 'react-router-dom';
 
+// First, so the paths exist before any page below loads.
+export { ROUTES, type RoutePath } from './paths';
+
 import { authRoutes } from './auth.routes';
 import { publicRoutes } from './publicRoutes';
 import { onboardingRoutes } from './onboarding.routes';
@@ -29,23 +32,3 @@ export const routes: RouteObject[] = [
 
 // Export individual route modules for testing or specific use cases
 export { authRoutes, publicRoutes, onboardingRoutes, dashboardRoutes, publicProfileRoutes };
-
-// Route configuration constants
-export const ROUTES = {
-  HOME: '/',
-  NOT_FOUND: '*',
-  LOGIN: '/login',
-  SIGNUP: '/signup',
-  FORGOT_PASSWORD: '/forgot-password',
-  RESET_PASSWORD: '/reset-password',
-  VERIFY_EMAIL: '/verify-email',
-  ONBOARDING: '/onboarding',
-  DASHBOARD: '/dashboard',
-  OVERVIEW: '/dashboard/overview',
-  KNOWLEDGE: '/dashboard/knowledge',
-  AGENT: '/dashboard/agent',
-  /** Old address of the agent page; redirects to `AGENT` so bookmarks keep working. */
-  CONFIGURATION: '/dashboard/configuration',
-} as const;
-
-export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];

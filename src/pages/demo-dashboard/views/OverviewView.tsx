@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { Starburst } from '@pages/dashboard/components/Starburst';
+import { Starburst } from '../components/Starburst';
 import {
   Icon, Button, Chip, DetailItem, Tag, EmptyState, MetricRow, Panel, ProgressRing,
   SectionHead, Skeleton, SpectrumFrame, type MetricSpec,

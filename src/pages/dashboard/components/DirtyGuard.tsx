@@ -64,7 +64,7 @@ export function DirtyGuard({ children }: { children: ReactNode }) {
           </>
         }
       >
-        <p className="pv-body">These are not saved yet, because something required is missing:</p>
+        <p className="pv-body">You will lose this if you leave now:</p>
         <ul className="pv-unsaved">{[...dirtyIds].map((id) => <li key={id}>{id}</li>)}</ul>
       </Modal>
     </DirtyContext.Provider>

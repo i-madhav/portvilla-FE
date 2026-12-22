@@ -280,6 +280,8 @@
 
 .pv-segment button:hover { color: var(--pv-fg); }
 .pv-segment button[aria-pressed='true'] { background: var(--pv-surface-raised); box-shadow: var(--pv-shadow-card); color: var(--pv-fg); }
+/* Last, or the selected shadow hides the focus ring. */
+.pv-segment button:focus-visible { box-shadow: 0 0 0 var(--pv-rule) var(--pv-canvas), 0 0 0 calc(var(--pv-rule) * 2) var(--pv-accent); }
 
 .pv-tabs { display: flex; gap: var(--pv-s-24); border-bottom: var(--pv-hairline) solid var(--pv-border); }
 
@@ -535,6 +537,9 @@ textarea.pv-field { resize: vertical; min-height: calc(var(--pv-control-lg) * 2)
 .pv-repeat-body { display: grid; gap: var(--pv-s-16); }
 
 /* A folded entry is one line; the whole line opens it. */
+/* A short entry has no heading line: its tools sit beside the fields. */
+.pv-repeat-item[data-plain='true'] { grid-template-columns: minmax(0, 1fr) auto; }
+.pv-repeat-item[data-plain='true'] .pv-repeat-tools { order: 1; align-self: start; }
 .pv-repeat-item[data-folded='true'] { padding-block: var(--pv-s-8); }
 .pv-repeat-item[data-problem='true'] { border-color: var(--pv-border-accent); }
 .pv-repeat-summary { display: flex; flex: 1; align-items: center; gap: var(--pv-s-8); min-width: 0; min-height: var(--pv-control-md); border-radius: var(--pv-r-xs); text-align: left; }
@@ -562,27 +567,6 @@ textarea.pv-field { resize: vertical; min-height: calc(var(--pv-control-lg) * 2)
 }
 
 .pv-repeat-add:hover { border-color: var(--pv-accent); color: var(--pv-accent); }
-
-.pv-chipinput {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--pv-s-8);
-  min-height: var(--pv-control-lg);
-  padding: var(--pv-s-8) var(--pv-s-12);
-  border: var(--pv-hairline) solid var(--pv-border-strong);
-  border-radius: var(--pv-r-field);
-  background: var(--pv-field);
-  cursor: text;
-  transition:
-    border-color var(--pv-t-micro) var(--pv-ease-hover),
-    box-shadow var(--pv-t-micro) var(--pv-ease-hover);
-}
-
-.pv-chipinput:focus-within { border-color: var(--pv-accent); box-shadow: 0 0 0 var(--pv-s-4) var(--pv-accent-tint); }
-.pv-chipinput > input { flex: 1 1 var(--pv-field-min); min-width: 0; padding: var(--pv-s-4) 0; border: 0; background: transparent; color: var(--pv-fg); font-size: var(--pv-text-field); outline: none; }
-.pv-chipinput > input::placeholder { color: var(--pv-fg-4); }
-.pv-suggest { display: flex; flex-wrap: wrap; gap: var(--pv-s-8); margin-top: var(--pv-s-12); }
 
 /* ── image field ─────────────────────────────────────────────────────────── */
 
@@ -937,6 +921,9 @@ a.pv-chip:hover { border-color: var(--pv-border-accent); color: var(--pv-fg); }
 }
 
 .pv-modal-body { display: grid; gap: var(--pv-s-20); padding: var(--pv-s-24); }
+/* Wide enough to work in, and never taller than the screen. */
+.pv-modal[data-size='wide'] { display: flex; flex-direction: column; width: min(calc(var(--pv-modal) * 2.4), 100%); max-height: calc(100dvh - var(--pv-s-32)); }
+.pv-modal[data-size='wide'] .pv-modal-body { min-height: 0; overflow-y: auto; }
 .pv-modal-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--pv-s-8); padding: var(--pv-s-16) var(--pv-s-24); border-top: var(--pv-hairline) solid var(--pv-border); }
 
 .pv-toasts {
@@ -1082,7 +1069,8 @@ a.pv-chip:hover { border-color: var(--pv-border-accent); color: var(--pv-fg); }
   .pv-tab { flex: none; }
   .pv-table-wrap { display: none; }
   .pv-card-list { display: grid; gap: var(--pv-s-12); }
-  .pv-toasts { bottom: var(--pv-s-16); }
+  /* At the top: the bottom edge belongs to a panel's own buttons. */
+  .pv-toasts { top: var(--pv-s-16); bottom: auto; }
 }
 
 @keyframes pv-slide-up {
@@ -1112,7 +1100,6 @@ a.pv-chip:hover { border-color: var(--pv-border-accent); color: var(--pv-fg); }
   .pv-input,
   .pv-field,
   .pv-field-group,
-  .pv-chipinput,
   .pv-option,
   .pv-repeat-add,
   .pv-segment button,

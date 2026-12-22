@@ -20,6 +20,12 @@ export interface DashboardContext {
    */
   saveWithUndo: (message: string, edits: Edits, previous: Edits) => void;
   /**
+   * Offer Undo for something already saved, when putting it back takes more than
+   * saving `previous`. One Undo is offered at a time, and editing what `previous`
+   * covers withdraws it.
+   */
+  offerUndo: (message: string, previous: Edits, restore: () => void) => void;
+  /**
    * Save now and learn whether it worked. Only for edits that are not finished
    * until the owner says so: a password, an accepted draft.
    */

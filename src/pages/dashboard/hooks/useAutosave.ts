@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useUpdateProfile } from '@api-hooks/profile/useProfileHooks';
 import type { ProfileDataResponseDto } from '@typings/profileApi';
-import { applyEdits, mergeEdits, type Edits } from '../lib/autosave';
+import { applyEdits, mergeEdits, withoutEdits, type Edits } from '../lib/autosave';
 
 /** Long enough to gather a typed word, short enough to feel immediate. */
 const DEBOUNCE_MS = 700;
@@ -81,21 +81,34 @@ export function useAutosave(server: ProfileDataResponseDto | null): Autosave {
     });
   }, [enqueue, send, setQueue]);
 
-  const save = useCallback((edits: Edits) => {
-    setQueue(mergeEdits(queue.current, edits));
+  /** Send the queue after a pause. */
+  const schedule = useCallback(() => {
     setStatus({ state: 'saving' });
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => void flush(), DEBOUNCE_MS);
-  }, [flush, setQueue]);
+  }, [flush]);
+
+  const save = useCallback((edits: Edits) => {
+    setQueue(mergeEdits(queue.current, edits));
+    schedule();
+  }, [schedule, setQueue]);
 
   const commit = useCallback((edits: Edits) => enqueue(async () => {
+    // An older queued edit of the same thing — one that failed and waits for
+    // Retry — must not go out after this and undo it: a page just protected
+    // would turn public again.
+    const before = queue.current;
+    setQueue(withoutEdits(before, edits));
     try {
       await send(edits);
     } catch (error) {
+      setQueue(before && queue.current ? mergeEdits(before, queue.current) : before ?? queue.current);
       setStatus({ state: 'idle' });
       throw error;
+    } finally {
+      if (queue.current) schedule();
     }
-  }), [enqueue, send]);
+  }), [enqueue, schedule, send, setQueue]);
 
   const hasUnsaved = queued !== null || sending !== null;
 

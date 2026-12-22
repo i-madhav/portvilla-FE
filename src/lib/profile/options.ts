@@ -54,10 +54,11 @@ export const VISIBILITY_OPTIONS: readonly Option<ProfileVisibility>[] = [
   { value: 'private', label: 'Private' },
 ];
 
+/** What a visitor gets. The API gives a password-protected profile no voice agent, so it says so. */
 export const VISIBILITY_COPY: Record<ProfileVisibility, string> = {
-  public: 'Anyone with the link can find your profile and talk to the agent.',
-  protected: 'Visitors enter a password you share before the agent answers.',
-  private: 'Nobody but you. The agent stops answering the moment this is saved.',
+  public: 'Anyone with the link sees your page and can talk to your agent.',
+  protected: 'Visitors type your password to see your page. Voice calls don’t work while it is protected.',
+  private: 'Visitors get “not found”, and so do you. Nobody can call your agent.',
 };
 
 export const TIMELINE_CATEGORY_LABELS: Record<TimelineCategory, string> = {
@@ -258,6 +259,11 @@ export const DESCRIBE_GUIDANCE: Record<EntityType, readonly string[]> = {
 export const SOCIAL_PLATFORMS = [
   'github', 'linkedin', 'x', 'website', 'dribbble', 'behance', 'youtube', 'instagram', 'other',
 ] as const;
+
+/** Names their owners spell a particular way; the rest are capitalised as they are. */
+const PLATFORM_NAMES: Partial<Record<string, string>> = { github: 'GitHub', linkedin: 'LinkedIn', youtube: 'YouTube' };
+
+export const platformLabel = (platform: string): string => PLATFORM_NAMES[platform] ?? titleCase(platform);
 
 /** "product_launch" → "Product launch"; used for enum values shown raw. */
 export const titleCase = (value: string): string =>

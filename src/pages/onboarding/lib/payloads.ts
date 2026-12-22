@@ -1,3 +1,4 @@
+import { MAX_DESCRIPTION_LENGTH } from '@typings/profileApi';
 import type { CreateProfilePayload, IdentityDto, ProfileVisibility, UpdateProfilePayload } from '@typings/profileApi';
 import { orNull } from '@app/lib/ui/formHelpers';
 import type { IdentityStepData, OnboardingData } from './onboardingData';
@@ -19,10 +20,14 @@ function identityPayload(i: IdentityStepData): IdentityDto {
   };
 }
 
-/** An empty description says nothing: omit the key rather than write a blank. */
+/**
+ * An empty description says nothing, so the key is omitted rather than written
+ * blank. So is one over the limit: on the manual path it is only left over from
+ * Describe, and must not stop the essentials from saving.
+ */
 function briefPayload(d: OnboardingData): UpdateProfilePayload['brief'] {
   const text = orNull(d.description);
-  return text ? { text } : undefined;
+  return text && text.length <= MAX_DESCRIPTION_LENGTH ? { text } : undefined;
 }
 
 export function buildCreatePayload(d: OnboardingData): CreateProfilePayload {

@@ -3,7 +3,6 @@ import { matchPath, useLocation } from 'react-router-dom';
 import { ButtonAnchor, IconButton } from '@shared-components/ui';
 import { useDialog } from '@app/hooks/useDialog';
 import { useMediaQuery } from '@app/hooks/useMediaQuery';
-import { TopbarSlotContext } from '../lib/topbar';
 import { Sidebar, type NavItem, type ShellAccount } from './Sidebar';
 
 const NARROW = '(max-width: 1023px)';
@@ -29,7 +28,6 @@ export function AppShell({ items, account, onLogout, busy = false, status, child
   const { pathname } = useLocation();
   const narrow = useMediaQuery(NARROW);
   const [open, setOpen] = useState(false);
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setOpen(false), []);
   const drawer = narrow && open;
   const dialogRef = useDialog(drawer, close);
@@ -61,8 +59,7 @@ export function AppShell({ items, account, onLogout, busy = false, status, child
           <h1 className="pv-topbar-title pv-truncate">{title}</h1>
           {status}
           <span className="pv-spacer" />
-          <div className="pv-topbar-actions" ref={setSlot} />
-          {account ? (
+          {account && account.visibility !== 'private' ? (
             <ButtonAnchor size="sm" iconEnd="external" href={account.url} target="_blank" rel="noopener noreferrer">
               View page
             </ButtonAnchor>
@@ -70,7 +67,7 @@ export function AppShell({ items, account, onLogout, busy = false, status, child
         </header>
         {/* The only scroll region: the sidebar and top bar never move. */}
         <main className="pv-app-content" id="pv-content" tabIndex={-1} aria-busy={busy || undefined}>
-          <TopbarSlotContext.Provider value={slot}>{children}</TopbarSlotContext.Provider>
+          {children}
         </main>
       </div>
     </div>

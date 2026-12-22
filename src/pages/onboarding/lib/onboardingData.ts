@@ -1,6 +1,7 @@
 import type {
   CapabilityEntryDto,
   EntityType,
+  ProfileDataResponseDto,
   ProfileDraftResponseDto,
   ProfileVisibility,
   ResumeSuggestionsDto,
@@ -92,5 +93,19 @@ export function mergeResume(data: OnboardingData, found: ResumeSuggestionsDto): 
     timeline: [...data.timeline, ...timeline],
     works: [...data.works, ...works],
     fromResume: { capabilities: capabilities.length, timeline: timeline.length, works: works.length },
+  };
+}
+
+/**
+ * The ids the server gave new entries, copied onto the draft after a save.
+ * Without them a second Continue would send the same entries as new ones.
+ */
+export function adoptSavedKeys(data: OnboardingData, saved: ProfileDataResponseDto): Partial<OnboardingData> {
+  const adopt = <T extends { key?: string }>(mine: T[], theirs: { key?: string }[]): T[] =>
+    mine.length === theirs.length ? mine.map((entry, index) => (entry.key ? entry : { ...entry, key: theirs[index].key })) : mine;
+  return {
+    capabilities: adopt(data.capabilities, saved.capabilities),
+    timeline: adopt(data.timeline, saved.timeline),
+    works: adopt(data.works, saved.works),
   };
 }

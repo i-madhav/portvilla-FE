@@ -66,7 +66,7 @@ export function useProfileCompleteness(profile: ProfileDataResponseDto | null): 
       },
       {
         id: 'skills',
-        label: `Add at least 3 ${copy.capability}s`,
+        label: `Add at least 3 ${copy.capabilityPlural}`,
         rationale: 'These are the concrete strengths your agent can speak to.',
         done: profile.capabilities.length >= 3,
         target: 'capabilities',
@@ -92,9 +92,10 @@ export function useProfileCompleteness(profile: ProfileDataResponseDto | null): 
       },
       {
         id: 'contact',
-        label: 'Add a way to reach you',
+        label: 'Add a link or booking page',
         rationale: 'A visitor convinced by your agent needs somewhere to go next.',
-        done: profile.social.links.length > 0 || !!profile.social.email,
+        // Email and phone never reach visitors, so they do not count.
+        done: profile.social.links.length > 0 || Boolean(profile.social.calendarUrl),
         target: 'social',
         weight: 75,
       },

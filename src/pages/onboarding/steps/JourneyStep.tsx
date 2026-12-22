@@ -34,6 +34,7 @@ export function JourneyStep({ flow }: StepProps) {
         itemNoun="entry"
         emptyHint="Nothing here yet. Your agent can only talk about dates and places you add."
         summary={(entry) => ({ title: entry.label, meta: [entry.organization, entry.date && formatMonth(entry.date)].filter(Boolean).join(' · ') })}
+        showProblems={flow.problem !== null}
         problemOf={(entry) => Object.values(timelineProblems(entry))[0] ?? null}
         renderItem={(entry, update) => (
           <TimelineFields value={entry} update={update} problems={flow.problem ? timelineProblems(entry) : {}} entityType={entityType} />

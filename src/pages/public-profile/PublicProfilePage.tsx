@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ROUTES } from '@routes/index';
 import { Avatar, Brand, Button, ButtonAnchor, ButtonLink, Chip, Icon, InputField, Notice, Panel, Skeleton, StatusPage } from '@shared-components/ui';
 import type { PublicProfileDto } from '@typings/profileApi';
+import { platformLabel } from '@app/lib/profile/options';
 import { mediaUrl } from '@app/lib/media/mediaUrl';
 import './public-profile.css';
 import { usePublicProfile } from './hooks/usePublicProfile';
@@ -222,7 +223,7 @@ function ProfileView({ profile, username }: { profile: PublicProfileDto; usernam
               ) : null}
               {profile.social.links.map((link, index) => (
                 <ButtonAnchor key={`${link.platform}-${index}`} iconEnd="external" href={link.url} target="_blank" rel="noopener noreferrer">
-                  {link.label || link.platform}
+                  {link.label || platformLabel(link.platform)}
                 </ButtonAnchor>
               ))}
             </div>

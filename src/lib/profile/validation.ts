@@ -18,6 +18,9 @@ import type { SocialLink } from './entryFactories';
 // this entry be saved, and if not, which field needs what". No screen filters
 // rows silently: an entry with problems stays on screen and says so.
 
+/** The API's limit for every list on a profile. */
+export const MAX_ENTRIES = 100;
+
 /** One message per field that needs attention. Empty when the entry may be saved. */
 export type Problems<T> = Partial<Record<keyof T, string>>;
 
@@ -117,7 +120,9 @@ export const contentProblems = (entry: ContentEntryDto): Problems<ContentEntryDt
 });
 
 export const mediaProblems = (entry: MediaEntryDto): Problems<MediaEntryDto> => collect({
-  url: missing(entry.url, 'Upload an image'),
+  url: entry.type === 'image'
+    ? missing(entry.url, 'Upload an image')
+    : missing(entry.url, 'Add the video link') ?? urlProblem(entry.url),
 });
 
 export const socialLinkProblems = (entry: SocialLink): Problems<SocialLink> => collect({

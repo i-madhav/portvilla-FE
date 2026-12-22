@@ -39,7 +39,7 @@ export function DemoDashboardLayout() {
   return (
     <AppShell
       items={items}
-      account={{ name: 'Ilaria Rossi', handle: 'portvilla.in/ilaria', image: null, url: '/ilaria', isLive: true }}
+      account={{ name: 'Ilaria Rossi', handle: 'portvilla.in/ilaria', image: null, url: '/ilaria', visibility: 'public', accessPath: `${BASE}/access` }}
       onLogout={() => undefined}
     >
       <Outlet />

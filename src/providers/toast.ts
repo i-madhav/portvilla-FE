@@ -11,7 +11,8 @@ export interface Toast {
 
 export interface ToastContextValue {
   toasts: Toast[];
-  showToast: (toast: Omit<Toast, 'id'>) => void;
+  /** Returns the toast's id, for the caller that may have to take it back. */
+  showToast: (toast: Omit<Toast, 'id'>) => string;
   dismissToast: (id: string) => void;
 }
 

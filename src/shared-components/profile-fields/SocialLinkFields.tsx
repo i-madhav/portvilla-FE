@@ -1,10 +1,10 @@
 import { SelectField } from '@shared-components/ui';
 import { UrlField } from '@shared-components/forms/UrlField';
 import type { SocialLink } from '@app/lib/profile/entryFactories';
-import { SOCIAL_PLATFORMS, titleCase } from '@app/lib/profile/options';
+import { SOCIAL_PLATFORMS, platformLabel } from '@app/lib/profile/options';
 import type { EntryFields } from './TimelineFields';
 
-const PLATFORM_OPTIONS = SOCIAL_PLATFORMS.map((platform) => ({ value: platform as string, label: titleCase(platform) }));
+const PLATFORM_OPTIONS = SOCIAL_PLATFORMS.map((platform) => ({ value: platform as string, label: platformLabel(platform) }));
 
 export function SocialLinkFields({ value, update, problems }: EntryFields<SocialLink>) {
   return (

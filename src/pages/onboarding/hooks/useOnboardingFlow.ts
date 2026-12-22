@@ -8,7 +8,7 @@ import { isApiError, isCanceled } from '@app/lib/api';
 import type { GeneratedSection, ResumeSuggestionsDto, UpdateProfilePayload } from '@typings/profileApi';
 import { acceptPayload, generationErrorMessage } from '@app/lib/profile/draft';
 import { clearDraft, readDraft, writeDraft } from '../lib/draftStorage';
-import { INITIAL_DATA, mergeResume, type OnboardingData } from '../lib/onboardingData';
+import { INITIAL_DATA, adoptSavedKeys, mergeResume, type OnboardingData } from '../lib/onboardingData';
 import { buildCreatePayload, patchBodyFor } from '../lib/payloads';
 import { stepProblem } from '../lib/stepRules';
 import {
@@ -72,8 +72,8 @@ export interface OnboardingFlow {
 
 const urlFor = (step: OnboardingStep) => `${ROUTES.ONBOARDING}/${step}`;
 
-/** The manual path's lists, checked and sent together when finishing early. */
-const FINISH_ORDER: readonly OnboardingStep[] = ['identity', 'skills', 'journey', 'work', 'contact'];
+/** Everything the manual path saves, checked and sent together at its end. */
+const FINISH_ORDER: readonly OnboardingStep[] = ['account', 'identity', 'skills', 'journey', 'work', 'contact'];
 
 /**
  * The setup wizard's state: one draft, one address per step, one way to save.
@@ -93,7 +93,8 @@ export function useOnboardingFlow(userId: string, hasProfile: boolean): Onboardi
   const [data, setData] = useState<OnboardingData>(restored?.data ?? INITIAL_DATA);
   const [furthest, setFurthest] = useState<OnboardingStep>(restored?.furthest ?? 'account');
   const [profileCreated, setProfileCreated] = useState(hasProfile && (restored?.profileCreated ?? false));
-  const [attempted, setAttempted] = useState(false);
+  /** The step whose problems are being shown: the one Continue or Finish stopped at. */
+  const [attempted, setAttempted] = useState<OnboardingStep | null>(null);
   const [usernameError, setUsernameError] = useState<string | null>(null);
   const [generation, setGeneration] = useState<Generation>({ state: 'idle' });
   const [done, setDone] = useState(false);
@@ -102,10 +103,15 @@ export function useOnboardingFlow(userId: string, hasProfile: boolean): Onboardi
   // it is now, not as it was.
   const latest = useRef(data);
   const abort = useRef<AbortController | null>(null);
+  /** The description being drafted right now; `null` when nothing is. */
+  const draftingFrom = useRef<string | null>(null);
 
   const createMutation = useCreateProfile();
   const updateMutation = useUpdateProfile();
   const generateMutation = useGenerateProfile();
+
+  /** What the server has for visibility; `null` until the profile exists. */
+  const savedVisibility = profileCreated ? saved?.visibility ?? data.visibility : null;
 
   // ── Where we are ──────────────────────────────────────────────────────────
   const steps = stepsFor(path, data.identity.entityType);
@@ -143,7 +149,6 @@ export function useOnboardingFlow(userId: string, hasProfile: boolean): Onboardi
     return firstStepAfterAccount(pathWith(target, path)) === target;
   }
 
-  useEffect(() => { setAttempted(false); }, [step]);
   useEffect(() => { document.querySelector('.pv-split-main')?.scrollIntoView({ block: 'start' }); }, [step, done]);
 
   useEffect(() => {
@@ -168,7 +173,7 @@ export function useOnboardingFlow(userId: string, hasProfile: boolean): Onboardi
     const now = latest.current;
     if (!profileCreated) {
       if (current !== createStepOf(path)) return true; // nothing to save to yet
-      if (stepProblem('account', now, false)) {
+      if (stepProblem('account', now, null)) {
         // After a refresh: the password is never stored, so it is asked again.
         navigate(urlFor('account'));
         showToast({ type: 'info', title: 'Set the access password again', message: 'We never keep it on this device.' });
@@ -192,10 +197,10 @@ export function useOnboardingFlow(userId: string, hasProfile: boolean): Onboardi
       return true;
     }
 
-    const body = patchBodyFor(current, now, saved?.visibility ?? now.visibility);
+    const body = patchBodyFor(current, now, savedVisibility ?? now.visibility);
     if (!body) return true;
     try {
-      await updateMutation.mutateAsync(body);
+      patch(adoptSavedKeys(latest.current, await updateMutation.mutateAsync(body)));
     } catch {
       return false; // toasted; stay so nothing typed is left behind
     }
@@ -204,43 +209,54 @@ export function useOnboardingFlow(userId: string, hasProfile: boolean): Onboardi
   };
 
   const next = async () => {
-    if (stepProblem(step, latest.current, profileCreated)) {
-      setAttempted(true);
+    if (step === steps[steps.length - 1].key) return finish();
+    if (stepProblem(step, latest.current, savedVisibility)) {
+      setAttempted(step);
       return;
     }
     if (!(await persist(step))) return;
     if (step === 'describe') {
       // An unchanged description already has its draft: show it, don't buy another.
-      if (latest.current.generatedFrom === latest.current.description.trim()) open('review', steps);
+      const description = latest.current.description.trim();
+      if (latest.current.generatedFrom === description) open('review', steps);
+      // Browser Back leaves a draft being written: return to it, don't pay twice.
+      else if (draftingFrom.current === description) open('generate', steps);
       else generate();
       return;
     }
-    const index = stepIndex(step, steps);
-    if (index < steps.length - 1) open(steps[index + 1].key, steps);
-    else end();
+    open(steps[stepIndex(step, steps) + 1].key, steps);
   };
 
-  const finish = async () => {
+  /**
+   * Save several steps at once, plus `extra`. The step list lets an owner leave
+   * a step without Continue, so the ends of setup send everything, not only the
+   * step they are on. False when something was not saved.
+   */
+  const saveSteps = async (keys: readonly OnboardingStep[], extra: UpdateProfilePayload = {}): Promise<boolean> => {
     const now = latest.current;
-    const blocked = FINISH_ORDER.find((key) => stepProblem(key, now, profileCreated));
+    const blocked = keys.find((key) => stepProblem(key, now, savedVisibility));
     if (blocked) {
-      if (blocked === step) setAttempted(true);
-      else {
+      setAttempted(blocked);
+      if (blocked !== step) {
         open(blocked, steps);
-        showToast({ type: 'info', title: 'One thing to finish first', message: stepProblem(blocked, now, profileCreated) ?? '' });
+        showToast({ type: 'info', title: 'One thing to finish first', message: stepProblem(blocked, now, savedVisibility) ?? '' });
       }
-      return;
+      return false;
     }
-    const body = FINISH_ORDER.reduce<UpdateProfilePayload>(
-      (all, key) => ({ ...all, ...patchBodyFor(key, now, now.visibility) }),
-      {},
+    const body = keys.reduce<UpdateProfilePayload>(
+      (all, key) => ({ ...all, ...patchBodyFor(key, now, savedVisibility ?? now.visibility) }),
+      extra,
     );
     try {
       await updateMutation.mutateAsync(body);
+      return true;
     } catch {
-      return;
+      return false; // toasted; nothing is cleared, so nothing is lost
     }
-    end();
+  };
+
+  const finish = async () => {
+    if (await saveSteps(FINISH_ORDER)) end();
   };
 
   const end = () => {
@@ -259,18 +275,21 @@ export function useOnboardingFlow(userId: string, hasProfile: boolean): Onboardi
     const controller = new AbortController();
     abort.current = controller;
     const description = latest.current.description.trim();
+    draftingFrom.current = description;
     patch({ generated: null, generatedFrom: null });
     setGeneration({ state: 'running', startedAt: Date.now() });
     open('generate', steps);
     generateMutation.mutateAsync({ description, signal: controller.signal })
       .then((result) => {
         if (abort.current !== controller) return;
+        draftingFrom.current = null;
         patch({ generated: result, generatedFrom: description });
         setGeneration({ state: 'idle' });
         setFurthest('review');
       })
       .catch((error: unknown) => {
         if (abort.current !== controller || isCanceled(error)) return;
+        draftingFrom.current = null;
         setGeneration({ state: 'failed', message: generationErrorMessage(error) });
       });
   };
@@ -278,6 +297,7 @@ export function useOnboardingFlow(userId: string, hasProfile: boolean): Onboardi
   const cancelGeneration = () => {
     abort.current?.abort();
     abort.current = null;
+    draftingFrom.current = null;
     setGeneration({ state: 'idle' });
     navigate(urlFor('describe'));
   };
@@ -296,11 +316,7 @@ export function useOnboardingFlow(userId: string, hasProfile: boolean): Onboardi
   const acceptDraft = async (sections: GeneratedSection[], then: 'done' | 'edit') => {
     const { generated, generatedFrom } = latest.current;
     if (!generated) return;
-    try {
-      await updateMutation.mutateAsync(acceptPayload(generated.draft, sections, generatedFrom ?? ''));
-    } catch {
-      return; // toasted; the review stays up so nothing is lost
-    }
+    if (!(await saveSteps(['account'], acceptPayload(generated.draft, sections, generatedFrom ?? '')))) return;
     if (then === 'edit') leave(ROUTES.KNOWLEDGE);
     else end();
   };
@@ -316,7 +332,7 @@ export function useOnboardingFlow(userId: string, hasProfile: boolean): Onboardi
     busy: createMutation.isPending || updateMutation.isPending,
     done,
     patch,
-    problem: attempted ? stepProblem(step, data, profileCreated) : null,
+    problem: attempted === step ? stepProblem(step, data, savedVisibility) : null,
     usernameError,
     next,
     back: previous ? () => navigate(urlFor(previous)) : null,

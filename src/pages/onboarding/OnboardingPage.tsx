@@ -11,6 +11,7 @@ import { SetupAside } from './components/SetupAside';
 import { StepProgress } from './components/StepProgress';
 import type { StepProps } from './components/StepForm';
 import { useOnboardingFlow } from './hooks/useOnboardingFlow';
+import { readDraft } from './lib/draftStorage';
 import { stepIndex, type OnboardingStep } from './lib/steps';
 import { AccountStep } from './steps/AccountStep';
 import { ContactStep } from './steps/ContactStep';
@@ -72,14 +73,20 @@ export function OnboardingPage() {
   return <Setup key={userId} userId={userId} hasProfile={query.data !== undefined} />;
 }
 
+/**
+ * A profile that this browser's draft did not create means setup is over, here
+ * or on another device. Decided once, on arrival, and before the flow starts:
+ * the profile this visit creates must not look like one, and the flow would
+ * write a blank draft that keeps the owner in setup for good.
+ */
 function Setup({ userId, hasProfile }: { userId: string; hasProfile: boolean }) {
-  const flow = useOnboardingFlow(userId, hasProfile);
-  // A profile from before this visit that this setup did not create means setup
-  // is over, here or on another device. Decided once, on arrival: the profile
-  // this visit creates must not look like one.
-  const [over] = useState(hasProfile && !flow.profileCreated);
+  const [over] = useState(() => hasProfile && !readDraft(userId)?.profileCreated);
+  return over ? <Navigate to={ROUTES.DASHBOARD} replace /> : <SetupFlow userId={userId} hasProfile={hasProfile} />;
+}
 
-  if (over) return <Navigate to={ROUTES.DASHBOARD} replace />;
+function SetupFlow({ userId, hasProfile }: { userId: string; hasProfile: boolean }) {
+  const flow = useOnboardingFlow(userId, hasProfile);
+
   if (flow.done) return <DoneStep flow={flow} />;
 
   const Step = STEPS[flow.step];

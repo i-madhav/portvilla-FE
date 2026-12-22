@@ -1,6 +1,7 @@
 import type { Ref } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { Brand, Button, Icon, IconButton, Skeleton, type IconName } from '@shared-components/ui';
+import type { ProfileVisibility } from '@typings/profileApi';
 import { useClipboard } from '@app/hooks/useClipboard';
 import { MarkImage } from './MarkImage';
 
@@ -19,7 +20,9 @@ export interface ShellAccount {
   image: string | null;
   /** The visitor view, opened in a new tab. */
   url: string;
-  isLive: boolean;
+  visibility: ProfileVisibility;
+  /** Where visibility is changed; the status line links there. */
+  accessPath: string;
 }
 
 interface SidebarProps {
@@ -76,25 +79,28 @@ export function Sidebar({ items, account, onLogout, dialog, open }: SidebarProps
   );
 }
 
+const STATUS: Record<ProfileVisibility, string> = {
+  public: 'Agent is live',
+  protected: 'Password on, calls off',
+  private: 'Page is private',
+};
+
 function AccountFooter({ account, onLogout }: { account: ShellAccount; onLogout: () => void }) {
   const { copied, copy } = useClipboard();
   const initial = (account.name || account.handle || '?').charAt(0).toUpperCase();
 
   return (
     <>
-      <div className="pv-side-status">
-        <span className="pv-status-dot" data-live={account.isLive ? 'true' : 'false'} aria-hidden="true" />
-        <span className="pv-truncate">{account.isLive ? 'Agent is live' : 'Agent is private'}</span>
-      </div>
-      <Button
-        size="sm"
-        icon={copied ? 'check' : 'copy'}
-        disabled={!account.isLive}
-        title={account.isLive ? undefined : 'Make the agent shareable to copy its link'}
-        onClick={() => void copy(account.url, 'Copy your agent link:')}
-      >
-        {copied ? 'Link copied' : 'Copy link'}
-      </Button>
+      <Link className="pv-side-status pv-focusable" to={account.accessPath} title="Change who can open it">
+        <span className="pv-status-dot" data-live={account.visibility === 'public' ? 'true' : 'false'} aria-hidden="true" />
+        <span className="pv-truncate">{STATUS[account.visibility]}</span>
+      </Link>
+      {/* A private page opens for nobody, so there is no link worth handing out. */}
+      {account.visibility !== 'private' ? (
+        <Button size="sm" icon={copied ? 'check' : 'copy'} onClick={() => void copy(account.url, 'Copy your agent link:')}>
+          {copied ? 'Link copied' : 'Copy link'}
+        </Button>
+      ) : null}
       <div className="pv-side-account">
         <a
           className="pv-side-profile pv-focusable"

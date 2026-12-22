@@ -311,7 +311,7 @@ export function useUploadResume() {
       queryClient.invalidateQueries({ queryKey: profileKeys.preview() });
     },
     onError: (error) => {
-      onMutationError(error, 'Resume upload failed');
+      onMutationError(error, null); // the step says so beside a retry
     },
   });
 }

@@ -1,6 +1,6 @@
 import { isDescriptionReady } from '@app/lib/profile/draft';
-import { emailProblem, hasProblems, socialLinkProblems, timelineProblems, urlProblem, workProblems } from '@app/lib/profile/validation';
-import { validateUsername } from '@typings/profileApi';
+import { MAX_ENTRIES, emailProblem, hasProblems, socialLinkProblems, timelineProblems, urlProblem, workProblems } from '@app/lib/profile/validation';
+import { MAX_DESCRIPTION_LENGTH, validateUsername, type ProfileVisibility } from '@typings/profileApi';
 import type { OnboardingData } from './onboardingData';
 import type { OnboardingStep } from './steps';
 
@@ -10,24 +10,31 @@ import type { OnboardingStep } from './steps';
 
 export const MIN_ACCESS_PASSWORD = 6;
 
-/** Why the step cannot be saved yet, in one sentence; `null` when it can. */
-export function stepProblem(step: OnboardingStep, d: OnboardingData, profileCreated: boolean): string | null {
+/** Left empty, the password of an already protected profile stays as it is. */
+const keepsPassword = (d: OnboardingData, savedVisibility: ProfileVisibility | null): boolean =>
+  savedVisibility === 'protected' && !d.protectedPassword;
+
+/**
+ * Why the step cannot be saved yet, in one sentence; `null` when it can.
+ * `savedVisibility` is `null` until the profile exists.
+ */
+export function stepProblem(step: OnboardingStep, d: OnboardingData, savedVisibility: ProfileVisibility | null): string | null {
   switch (step) {
     case 'account':
       // Whether it is taken is the server's answer, so the step itself checks that.
-      if (!profileCreated && !validateUsername(d.username).valid) return 'Choose an address for your agent.';
-      if (d.visibility === 'protected' && !profileCreated && d.protectedPassword.length < MIN_ACCESS_PASSWORD) {
+      if (savedVisibility === null && !validateUsername(d.username).valid) return 'Choose an address for your agent.';
+      if (d.visibility === 'protected' && !keepsPassword(d, savedVisibility) && d.protectedPassword.length < MIN_ACCESS_PASSWORD) {
         return `Set an access password of at least ${MIN_ACCESS_PASSWORD} characters.`;
-      }
-      if (d.protectedPassword && d.protectedPassword.length < MIN_ACCESS_PASSWORD) {
-        return `The access password needs at least ${MIN_ACCESS_PASSWORD} characters.`;
       }
       return null;
     case 'describe':
       if (!d.identity.name.trim()) return 'Add a name.';
+      if (d.description.trim().length > MAX_DESCRIPTION_LENGTH) return 'Shorten the description to continue.';
       return isDescriptionReady(d.description) ? null : 'Write a little more: about three sentences at least.';
     case 'identity':
       return d.identity.name.trim() ? null : 'Add a name.';
+    case 'skills':
+      return d.capabilities.length > MAX_ENTRIES ? `Keep ${MAX_ENTRIES} at most. Remove ${d.capabilities.length - MAX_ENTRIES} to continue.` : null;
     case 'journey':
       return d.timeline.some((entry) => hasProblems(timelineProblems(entry))) ? 'Some entries need a detail. Fill them in, or remove them.' : null;
     case 'work':

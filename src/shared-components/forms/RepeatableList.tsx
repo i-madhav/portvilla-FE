@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Button, Icon, IconButton } from '@shared-components/ui';
 
 interface RepeatableListProps<T> {
@@ -20,6 +20,8 @@ interface RepeatableListProps<T> {
   summary?: (item: T) => { title: string; meta?: string };
   /** What is wrong with an entry, shown on its folded line. */
   problemOf?: (item: T) => string | null;
+  /** Turns true when the owner tried to go on: opens the first entry with a problem and moves there. */
+  showProblems?: boolean;
 }
 
 /**
@@ -27,14 +29,38 @@ interface RepeatableListProps<T> {
  * until the next change, because a stray click used to take the text with it.
  */
 export function RepeatableList<T>({
-  items, onChange, makeEmpty, addLabel, emptyHint, renderItem, itemNoun = 'entry', reorderable = false, maxItems, summary, problemOf,
+  items, onChange, makeEmpty, addLabel, emptyHint, renderItem, itemNoun = 'entry', reorderable = false, maxItems, summary, problemOf, showProblems = false,
 }: RepeatableListProps<T>) {
   const listId = useId();
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [removed, setRemoved] = useState<{ item: T; index: number } | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const firstProblem = problemOf ? items.findIndex((item) => problemOf(item) !== null) : -1;
+
+  const seekProblem = useRef(false);
+
+  useEffect(() => {
+    if (!showProblems || firstProblem < 0) return;
+    seekProblem.current = true;
+    setOpenIndex(firstProblem);
+    // Only the attempt matters: following `firstProblem` would jump to the next
+    // entry the moment this one is fixed, mid-typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showProblems]);
+
+  // Runs after every render, so it looks once the entry's fields exist.
+  useEffect(() => {
+    if (!seekProblem.current) return;
+    const field = listRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (!field) return;
+    seekProblem.current = false;
+    field.focus();
+  });
+
   const canAdd = maxItems === undefined || items.length < maxItems;
 
   const updateAt = (index: number, patch: Partial<T>) => {
+    seekProblem.current = false;
     setRemoved(null);
     onChange(items.map((item, current) => (current === index ? { ...item, ...patch } : item)));
   };
@@ -71,7 +97,7 @@ export function RepeatableList<T>({
   };
 
   return (
-    <div className="pv-repeat">
+    <div className="pv-repeat" ref={listRef}>
       {items.length === 0 && emptyHint && !removed ? <p className="pv-small">{emptyHint}</p> : null}
 
       {items.map((item, index) => {
@@ -81,7 +107,7 @@ export function RepeatableList<T>({
         const problem = problemOf?.(item) ?? null;
         const bodyId = `${listId}-${index}`;
         return (
-          <div key={index} className="pv-repeat-item" data-folded={line && !open ? 'true' : undefined} data-problem={problem ? 'true' : undefined}>
+          <div key={index} className="pv-repeat-item" data-folded={line && !open ? 'true' : undefined} data-plain={line ? undefined : 'true'} data-problem={problem ? 'true' : undefined}>
             <div className="pv-repeat-tools">
               {line ? (
                 <button type="button" className="pv-repeat-summary pv-focusable" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpenIndex(open ? null : index)}>

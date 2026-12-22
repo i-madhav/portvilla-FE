@@ -85,7 +85,6 @@ button.pv-steps-item:hover .pv-steps-label { text-decoration: underline; }
 }
 
 .pv-generate > svg { color: var(--pv-accent); }
-.pv-generate-steps { display: grid; gap: var(--pv-s-8); max-width: var(--pv-measure-prose); text-align: left; }
 
 @media (min-width: 640px) {
   .pv-onboarding-card { padding: var(--pv-s-32); }
@@ -104,4 +103,126 @@ button.pv-steps-item:hover .pv-steps-label { text-decoration: underline; }
 
 @media (prefers-reduced-motion: reduce) {
   .pv-dropzone { transition-duration: 1ms; }
+}
+
+/* ── Account step ────────────────────────────────────────────────────────── */
+
+.pv-account-status { display: flex; align-items: flex-start; gap: var(--pv-s-4); overflow-wrap: anywhere; }
+.pv-account-status > svg { flex: none; color: var(--pv-accent); }
+
+/* Set for good: reads as a value, not a box to type in. */
+.pv-account-fixed { background: var(--pv-surface-sunken); }
+
+/* ── Describe step ───────────────────────────────────────────────────────── */
+
+.pv-describe-manual { display: grid; justify-items: center; text-align: center; }
+
+/* ── Generate step ───────────────────────────────────────────────────────── */
+
+/* Focused only so the new state is read out; it is not a control, so no ring. */
+.pv-generate-head:focus { outline: none; }
+
+/* ── Identity step ───────────────────────────────────────────────────────── */
+
+.pv-more { border: var(--pv-hairline) solid var(--pv-border); border-radius: var(--pv-r-field); }
+
+.pv-more-summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: var(--pv-s-12);
+  min-height: var(--pv-control-lg);
+  padding: var(--pv-s-12) var(--pv-s-16);
+  border-radius: var(--pv-r-field);
+  list-style: none;
+  cursor: pointer;
+}
+
+.pv-more-summary::-webkit-details-marker { display: none; }
+.pv-more-title { font-weight: var(--pv-weight-semibold); }
+.pv-more-summary > svg { grid-area: 1 / 2 / span 2; }
+.pv-more[open] > .pv-more-summary > svg { transform: rotate(180deg); }
+.pv-more-body { padding: var(--pv-s-8) var(--pv-s-16) var(--pv-s-16); }
+
+/* ── Resume step ─────────────────────────────────────────────────────────── */
+
+.pv-resume-result { display: grid; gap: var(--pv-s-8); }
+.pv-resume-name { max-width: 100%; overflow-wrap: anywhere; }
+.pv-resume-result,
+.pv-resume-choices { min-width: 0; max-width: 100%; }
+.pv-resume-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--pv-s-8); }
+
+/* ── Skills step ─────────────────────────────────────────────────────────── */
+
+/* The skills list: one chip each; the open one takes its own row with its fields. */
+.pv-skills { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pv-s-8); min-width: 0; }
+.pv-skills-list { display: flex; flex-wrap: wrap; gap: var(--pv-s-8); }
+.pv-skill { min-width: 0; max-width: 100%; }
+.pv-skill[data-open] { display: grid; grid-template-columns: minmax(0, 1fr); flex-basis: 100%; gap: var(--pv-s-8); justify-items: start; }
+
+.pv-skill-chip {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  padding-right: var(--pv-s-4);
+  border: var(--pv-hairline) solid var(--pv-border-strong);
+  border-radius: var(--pv-r-tag);
+  background: var(--pv-field);
+}
+
+.pv-skill[data-open] .pv-skill-chip { border-color: var(--pv-accent); background: var(--pv-accent-tint); }
+.pv-skill-open { display: flex; min-width: 0; flex-wrap: wrap; min-height: var(--pv-control-md); align-items: center; column-gap: var(--pv-s-8); padding: var(--pv-s-4) var(--pv-s-8) var(--pv-s-4) var(--pv-s-12); border-radius: var(--pv-r-tag); color: var(--pv-fg); font-size: var(--pv-text-ui); text-align: left; }
+.pv-skill-open > span { max-width: 100%; }
+.pv-skill-detail { color: var(--pv-fg-3); font-size: var(--pv-text-xs); }
+.pv-skill-chip .pv-icon-btn { flex: none; }
+
+.pv-skill-panel {
+  display: grid;
+  justify-self: stretch;
+  gap: var(--pv-s-12);
+  padding: var(--pv-s-16);
+  border: var(--pv-hairline) solid var(--pv-border);
+  border-radius: var(--pv-r-field);
+  background: var(--pv-surface-raised);
+}
+
+@media (pointer: coarse) {
+  .pv-skill-open { min-height: var(--pv-control-lg); }
+  .pv-skill-chip .pv-icon-btn { min-width: var(--pv-control-lg); min-height: var(--pv-control-lg); }
+}
+
+/* ── Done step ───────────────────────────────────────────────────────────── */
+
+/* The end of setup: the link, then what is still worth adding. */
+.pv-done-head { justify-items: start; overflow-wrap: anywhere; }
+
+.pv-done-link {
+  display: grid;
+  gap: var(--pv-s-8);
+  padding: var(--pv-s-16);
+  border: var(--pv-hairline) solid var(--pv-border);
+  border-radius: var(--pv-r-field);
+  background: var(--pv-surface-sunken);
+}
+
+.pv-done-url { overflow-wrap: anywhere; user-select: all; }
+.pv-done-actions { display: flex; flex-wrap: wrap; gap: var(--pv-s-8); }
+.pv-done-access { display: inline-flex; align-items: center; justify-self: start; min-height: var(--pv-control-lg); }
+
+.pv-done-next { display: grid; gap: var(--pv-s-8); margin-top: var(--pv-s-24); }
+
+.pv-done-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pv-s-12);
+  min-height: var(--pv-control-lg);
+  border-bottom: var(--pv-hairline) solid var(--pv-border);
+}
+
+.pv-done-step:hover span { text-decoration: underline; }
+.pv-done-next + .pv-step-actions { margin-top: var(--pv-s-24); border-top: 0; padding-top: 0; }
+
+@media (max-width: 639px) {
+  .pv-done-actions > * { flex: 1 0 100%; }
 }

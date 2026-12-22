@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAppDispatch, useAppSelector } from '@stores/store';
@@ -17,6 +17,7 @@ import { SaveIndicator } from './components/SaveIndicator';
 import type { ShellAccount } from './components/Sidebar';
 import { useAutosave } from './hooks/useAutosave';
 import { useProfileCompleteness } from './hooks/useProfileCompleteness';
+import { touches, type Edits } from './lib/autosave';
 import type { DashboardContext } from './lib/context';
 import type { KnowledgeSectionId } from './lib/knowledgeSections';
 import { buildNavItems } from './lib/navItems';
@@ -30,12 +31,12 @@ export function DashboardLayout() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const queryClient = useQueryClient();
-  const { showToast } = useToast();
+  const { showToast, dismissToast } = useToast();
   const { accessToken } = useAppSelector((state) => state.auth);
   const query = useOwnProfileQuery(Boolean(accessToken));
   const saved = useAppSelector((state) => state.profile.data);
   const autosave = useAutosave(saved);
-  const { profile, save, commit: send, flush } = autosave;
+  const { profile, save: queueSave, commit: send, flush } = autosave;
   const completeness = useProfileCompleteness(profile);
 
   // Only "there is no profile" means setup was never done. Any other failure is
@@ -46,20 +47,42 @@ export function DashboardLayout() {
     if (noProfile) navigate(ROUTES.ONBOARDING, { replace: true });
   }, [noProfile, navigate]);
 
+  // The one Undo on offer. It holds the old value of what it would restore, so
+  // it goes away as soon as that is edited again: pressing it then would undo
+  // the later edit too.
+  const undo = useRef<{ toast: string; previous: Edits } | null>(null);
+  const withdrawUndo = useCallback((edits?: Edits) => {
+    if (!undo.current || (edits && !touches(undo.current.previous, edits))) return;
+    dismissToast(undo.current.toast);
+    undo.current = null;
+  }, [dismissToast]);
+
+  const save = useCallback<DashboardContext['save']>((edits) => {
+    withdrawUndo(edits);
+    queueSave(edits);
+  }, [queueSave, withdrawUndo]);
+
+  const offerUndo = useCallback<DashboardContext['offerUndo']>((message, previous, restore) => {
+    withdrawUndo();
+    const toast = showToast({ type: 'info', title: message, message: '', action: { label: 'Undo', onAction: restore } });
+    undo.current = { toast, previous };
+  }, [showToast, withdrawUndo]);
+
   const saveWithUndo = useCallback<DashboardContext['saveWithUndo']>((message, edits, previous) => {
-    save(edits);
-    showToast({ type: 'info', title: message, message: '', action: { label: 'Undo', onAction: () => save(previous) } });
-  }, [save, showToast]);
+    queueSave(edits);
+    offerUndo(message, previous, () => queueSave(previous));
+  }, [offerUndo, queueSave]);
 
   const commit = useCallback<DashboardContext['commit']>(async (edits) => {
     try {
       await send(edits);
+      withdrawUndo(edits);
       return true;
     } catch (error) {
       showToast({ type: 'error', title: 'Couldn’t save that', message: (error as Error).message });
       return false;
     }
-  }, [send, showToast]);
+  }, [send, showToast, withdrawUndo]);
 
   const jumpToKnowledge = useCallback((section: KnowledgeSectionId) => navigate(`${ROUTES.KNOWLEDGE}/${section}`), [navigate]);
 
@@ -98,11 +121,12 @@ export function DashboardLayout() {
     handle: publicProfileLabel(profile.username),
     image: profile.identity.primaryImage,
     url: publicProfileUrl(profile.username),
-    isLive: profile.visibility !== 'private',
+    visibility: profile.visibility,
+    accessPath: `${ROUTES.AGENT}/access`,
   };
 
   const context: DashboardContext = {
-    profile, completeness, enabled: Boolean(accessToken), save, saveWithUndo, commit, jumpToKnowledge,
+    profile, completeness, enabled: Boolean(accessToken), save, saveWithUndo, offerUndo, commit, jumpToKnowledge,
   };
 
   return (
