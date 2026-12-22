@@ -38,6 +38,7 @@
   --pv-c-moss-rgb: 77 124 15;         /* theme `moss.DEFAULT`     #4D7C0F     */
   --pv-c-lavender-rgb: 221 214 254;   /* landing dawn light only  #DDD6FE     */
   --pv-c-violet-night-rgb: 59 26 120; /* landing ground only      #3B1A78     */
+  --pv-c-night-rgb: 12 10 22;         /* the visitor page's sky   #0C0A16     */
 
   --pv-c-black: rgb(var(--pv-c-black-rgb));
   --pv-c-ink: rgb(var(--pv-c-ink-rgb));
@@ -184,7 +185,7 @@
   /* ══ 4 · TYPOGRAPHY ════════════════════════════════════════════════════ */
   /* Three families, all loaded by the app's own `@import` (src/index.css). */
   --pv-font-sans: 'Bricolage Grotesque', system-ui, sans-serif;
-  --pv-font-serif: 'Newsreader', Georgia, serif; /* landing display headlines only (launch 1.6, L1) */
+  --pv-font-serif: 'Newsreader', Georgia, serif; /* landing headlines and everything the orb shows or says */
   --pv-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --pv-font-inter: 'Inter', system-ui, sans-serif;
   /* Roles. Headings always speak in the brand face; running UI text follows
@@ -212,6 +213,15 @@
   --pv-text-numeral: clamp(72px, 8.9vw, 128px);
   --pv-text-wordmark: clamp(96px, 20.8vw, 300px);
 
+  /* The visitor page: words standing in the night. Names and figures are set by
+     their length (`--pv-chars`), so these are the captions and labels. */
+  --pv-text-say: clamp(22px, 2.3vw, 36px);
+  --pv-text-aside: clamp(19px, 1.8vw, 27px);
+  --pv-text-star: clamp(38px, 4.2vw, 66px);
+  --pv-text-star-label: clamp(17px, 1.6vw, 25px);
+  --pv-track-say: -0.02em;
+  --pv-track-star: -0.05em;
+
   /* Type ROLES. Components read these, not the steps above, wherever the
      size should follow the density. Expressive values here; the app values
      are in the `[data-density='app']` block at the end of this file. */
@@ -228,7 +238,8 @@
   --pv-title-section: var(--pv-text-xl);    /* a card or section heading   */
   --pv-track-title: var(--pv-track-display);
 
-  /* Four weights. Hierarchy is carried by weight before size. */
+  /* Hierarchy is carried by weight before size. */
+  --pv-weight-light: 300;      /* the serif, at display sizes in the night */
   --pv-weight-regular: 400;
   --pv-weight-medium: 500;
   --pv-weight-semibold: 600;
@@ -303,6 +314,8 @@
   --pv-t-quick: 200ms;      /* state changes              */
   --pv-t-enter: 280ms;      /* entrances, drawer, collapse */
   --pv-t-settle: 420ms;     /* the marker slide, rail stagger */
+  --pv-t-word: 95ms;        /* between two words the orb says */
+  --pv-t-scene: 900ms;      /* something coming up out of the night */
   --pv-t-stagger: 40ms;     /* between staggered siblings */
 
   --pv-t-spin: 900ms;
@@ -369,9 +382,6 @@
   --pv-profile: 736px;      /* the public profile column */
   --pv-avatar-lg: 64px;     /* profile image on the public page */
   --pv-avatar-sm: 40px;     /* an avatar in a byline: a testimonial's author */
-  --pv-cover: 160px;        /* public profile cover image */
-  --pv-presence: 40px;      /* the agent's presence disc, docked */
-  --pv-presence-lg: 80px;   /* the presence disc, centred */
   --pv-slide-image: 144px;  /* cover image inside a slide */
   --pv-shot-focus: 320px;   /* the cover band while a screenshot is shown whole for a hotspot */
   --pv-kv-label: 112px;     /* key column in read-only key/value rows */
@@ -384,12 +394,9 @@
   --pv-filmstrip-item: 176px; /* one slide on the owner's deck filmstrip */
   --pv-onboarding-wide: 816px; /* the onboarding review step: the public column plus the card's padding */
   --pv-split-aside: 400px;  /* the ink panel's floor in the split shell (auth, onboarding) at ≥1024px */
-  --pv-profile-info: 440px; /* the public page's reading column beside the agent's stage at ≥1024px */
-  --pv-profile-info-min: 340px;
   --pv-present-zoom-md: 1.25; /* Present mode's enlargement on a laptop screen */
   --pv-present-zoom-lg: 1.5;  /* …and on a large display or projector */
 
-  --pv-z-shell: 1;
   --pv-z-overlay: 4;
   --pv-z-dialog: 5;
   --pv-z-toast: 6;

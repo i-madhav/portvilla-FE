@@ -1,4 +1,4 @@
-import { ORB2D_FRAG, ORB2D_VERT } from '@app/lib/orb/orb2dShaders';
+import { ORB2D_FRAG, ORB2D_VERT } from './orb2dShaders';
 
 /*
  * The orb's shaders were written for three.js, which declares these for them.

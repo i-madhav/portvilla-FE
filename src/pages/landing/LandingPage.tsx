@@ -4,6 +4,7 @@ import { useOrbState } from '@app/hooks/useOrbState';
 import { useLiveKitSession } from '@app/hooks/useLiveKitSession';
 import { useMediaQuery } from '@app/hooks/useMediaQuery';
 import { useReducedMotion } from '@app/hooks/useReducedMotion';
+import { useSerif } from '@app/hooks/useSerif';
 import { IntroStage } from './components/IntroStage';
 import { useCardStack } from './hooks/useCardStack';
 import { NAV, SECTIONS, VOICE } from './lib/copy';
@@ -13,10 +14,6 @@ import { FeatureTabs } from './sections/FeatureTabs';
 import { Footer } from './sections/Footer';
 import { HowItWorks } from './sections/HowItWorks';
 import './landing.css';
-
-/* Newsreader sets the landing's display headlines only (launch 1.6, L1), so it loads here, not globally. */
-const SERIF_ID = 'pv-font-serif';
-const SERIF_HREF = 'https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap';
 
 /* Phones get the hero without the intro (landing/mockup/LandingPhone.dc.html). */
 const PHONE_QUERY = '(max-width: 767px)';
@@ -50,11 +47,7 @@ export default function LandingPage() {
   const [pending, setPending] = useState(false);
   const [notReady, setNotReady] = useState(false);
 
-  useEffect(() => {
-    if (document.getElementById(SERIF_ID)) return;
-    const link = Object.assign(document.createElement('link'), { id: SERIF_ID, rel: 'stylesheet', href: SERIF_HREF });
-    document.head.appendChild(link);
-  }, []);
+  useSerif();
 
   const { canTalk, talk: enableMic } = voice;
   useEffect(() => {

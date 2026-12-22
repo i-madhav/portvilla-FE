@@ -3,7 +3,7 @@ import { Brand, Button } from '@app/shared-components/ui';
 import type { OrbHandle } from '@app/hooks/useOrbState';
 import { useIntroProgress } from '../hooks/useIntroProgress';
 import { ACTIONS_Y, FRAME, HEAD, HERO, ORB, introFrame, type HeroPlace } from '../lib/introFrame';
-import { DISC_RATIO } from '../lib/orbRenderer';
+import { DISC_RATIO } from '@app/lib/orb/orbRenderer';
 import { emptyValley, move, paintValley, sizeValley } from '../lib/valley';
 import { HEADLINE, NAV } from '../lib/copy';
 import { AgentOrb } from './AgentOrb';

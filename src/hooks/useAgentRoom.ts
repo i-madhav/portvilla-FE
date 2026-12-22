@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Room, RoomEvent, Track } from 'livekit-client';
+import { Room, RoomEvent, RpcError, Track } from 'livekit-client';
 import type { Participant, RemoteParticipant, RemoteTrack } from 'livekit-client';
 import { UI_COMMAND_TOPIC, parseUiCommand } from '@app/lib/livekit/uiCommands';
 import {
@@ -10,6 +10,21 @@ import {
   type ScreenState,
 } from '@app/lib/livekit/screenState';
 
+/** LiveKit's topic for live transcriptions, the agent's and the visitor's. */
+const TRANSCRIPTION_TOPIC = 'lk.transcription';
+
+/** The agent's own word on where it is. Absent until its session has started. */
+const AGENT_STATE = 'lk.agent.state';
+
+/** Hold-to-talk, as RPC methods the agent registers (`portvilla-agent/agent/core/push_to_talk.py`). */
+const TURN = { start: 'start_turn', end: 'end_turn' } as const;
+/** The last words are still in the air when the visitor lets go. */
+const LAST_WORDS_MS = 180;
+/** An agent without those methods ends a turn by hearing silence, so it is given some. */
+const SILENCE_TAIL_MS = 1000;
+
+const pause = (ms: number) => new Promise((done) => window.setTimeout(done, ms));
+
 const LIVEKIT_URL = import.meta.env.VITE_LIVEKIT_URL ?? 'wss://portvilla-crjwmpba.livekit.cloud';
 
 /** Where the room is. `reconnecting` keeps everything on screen while LiveKit recovers. */
@@ -17,6 +32,12 @@ export type AgentConnection = 'idle' | 'connecting' | 'live' | 'reconnecting';
 
 /** What the visitor should understand the agent to be doing right now. */
 export type AgentActivity = 'waiting' | 'listening' | 'speaking';
+
+/** What is being said right now, as text. One line at a time: the newest replaces the last. */
+export interface Transcript {
+  who: 'agent' | 'visitor';
+  text: string;
+}
 
 export interface AgentRoom {
   connection: AgentConnection;
@@ -29,6 +50,8 @@ export interface AgentRoom {
   micBlocked: boolean;
   /** The visitor's microphone is published: the agent can hear them. */
   micOn: boolean;
+  /** The live caption, or null before anyone has spoken. */
+  transcript: Transcript | null;
   /** 0–1, updated per animation frame. A ref so the indicator never re-renders the page. */
   amplitudeRef: React.MutableRefObject<number>;
   /**
@@ -36,8 +59,16 @@ export interface AgentRoom {
    * `mic: false` joins listen-only, for a page that asks first (decision 0009).
    */
   connect: (token: string, options?: { mic?: boolean }) => Promise<void>;
+  /** Resolves true once the agent is in the room and able to hear, false after `timeoutMs`. */
+  whenAgentReady: (timeoutMs: number) => Promise<boolean>;
   /** Turn the microphone on in a live room. Call it from the visitor's tap. */
   enableMic: () => void;
+  /**
+   * Hold-to-talk: open the microphone and take the turn, or close it and hand the
+   * turn over. The microphone is released, not just muted, so the browser's own
+   * recording light goes out. Resolves once the change has reached the agent.
+   */
+  setTalking: (talking: boolean) => Promise<void>;
   disconnect: () => void;
 }
 
@@ -59,6 +90,7 @@ export function useAgentRoom(options: { amplitudeRef?: React.MutableRefObject<nu
   const [screen, setScreen] = useState<ScreenState>(INITIAL_SCREEN);
   const [micBlocked, setMicBlocked] = useState(false);
   const [micOn, setMicOn] = useState(false);
+  const [transcript, setTranscript] = useState<Transcript | null>(null);
 
   const ownAmplitudeRef = useRef(0);
   const amplitudeRef = options.amplitudeRef ?? ownAmplitudeRef;
@@ -67,6 +99,10 @@ export function useAgentRoom(options: { amplitudeRef?: React.MutableRefObject<nu
   const audioElRef = useRef<HTMLAudioElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const rafRef = useRef(0);
+  /** Whether this agent takes turns by RPC; null until it has been asked. */
+  const turnsRef = useRef<boolean | null>(null);
+  /** Bumped by every press and release, so a slow one cannot undo the next. */
+  const talkRef = useRef(0);
 
   const stopAudio = useCallback(() => {
     cancelAnimationFrame(rafRef.current);
@@ -85,6 +121,8 @@ export function useAgentRoom(options: { amplitudeRef?: React.MutableRefObject<nu
     setScreen(INITIAL_SCREEN);
     setMicBlocked(false);
     setMicOn(false);
+    setTranscript(null);
+    turnsRef.current = null;
   }, [stopAudio]);
 
   const disconnect = useCallback(() => {
@@ -119,10 +157,67 @@ export function useAgentRoom(options: { amplitudeRef?: React.MutableRefObject<nu
     publishMic(room, false);
   }, [publishMic]);
 
+  const whenAgentReady = useCallback(async (timeoutMs: number) => {
+    const room = roomRef.current;
+    const giveUp = performance.now() + timeoutMs;
+    while (room && roomRef.current === room && performance.now() < giveUp) {
+      const agent = [...room.remoteParticipants.values()].find((p) => p.isAgent);
+      const state = agent?.attributes[AGENT_STATE];
+      if (state && state !== 'initializing') return true;
+      await pause(80);
+    }
+    return false;
+  }, []);
+
+  /** Tells the agent whose turn it is. False when it does not take turns that way. */
+  const callTurn = useCallback(async (room: Room, method: string): Promise<boolean> => {
+    if (turnsRef.current === false) return false;
+    const agent = [...room.remoteParticipants.values()].find((p) => p.isAgent);
+    if (!agent) return false;
+    try {
+      await room.localParticipant.performRpc({ destinationIdentity: agent.identity, method, payload: '', responseTimeout: 3000 });
+      turnsRef.current = true;
+      return true;
+    } catch (err) {
+      // A lost reply says nothing about what the agent can do; only this does.
+      if (err instanceof RpcError && err.code === RpcError.ErrorCode.UNSUPPORTED_METHOD) turnsRef.current = false;
+      return false;
+    }
+  }, []);
+
+  const setTalking = useCallback(async (talking: boolean) => {
+    const room = roomRef.current;
+    if (!room) return;
+    const mine = ++talkRef.current;
+    const current = () => roomRef.current === room && talkRef.current === mine;
+    try {
+      if (talking) {
+        setTranscript(null);
+        void room.startAudio().catch(() => {});
+        await callTurn(room, TURN.start);
+        if (!current()) return;
+        await room.localParticipant.setMicrophoneEnabled(true);
+        // Let go while the microphone was opening: close it again.
+        if (!current() && roomRef.current === room) await room.localParticipant.setMicrophoneEnabled(false);
+        else setMicOn(true);
+      } else {
+        await pause(turnsRef.current ? LAST_WORDS_MS : SILENCE_TAIL_MS);
+        if (!current()) return;
+        await room.localParticipant.setMicrophoneEnabled(false);
+        setMicOn(false);
+        await callTurn(room, TURN.end);
+      }
+    } catch (err) {
+      if (!current()) return;
+      console.warn('[agent-room] microphone unavailable', err);
+      setMicBlocked(true);
+    }
+  }, [callTurn]);
+
   const connect = useCallback(
     async (token: string, { mic = true }: { mic?: boolean } = {}) => {
       if (roomRef.current) return;
-      const room = new Room();
+      const room = new Room({ publishDefaults: { stopMicTrackOnMute: true } });
       roomRef.current = room;
       const current = () => roomRef.current === room;
       setConnection('connecting');
@@ -187,6 +282,18 @@ export function useAgentRoom(options: { amplitudeRef?: React.MutableRefObject<nu
           if (current()) reset();
         });
 
+      room.registerTextStreamHandler(TRANSCRIPTION_TOPIC, (reader, { identity }) => {
+        const who = identity === room.localParticipant.identity ? 'visitor' : 'agent';
+        void (async () => {
+          let text = '';
+          for await (const chunk of reader) {
+            if (!current()) return;
+            text += chunk;
+            if (text.trim()) setTranscript({ who, text });
+          }
+        })().catch(() => {}); // a stream cut by a disconnect: the caption just stops
+      });
+
       // Started alongside the connection, with LiveKit's pre-connect buffer, so
       // the first words reach the agent.
       if (mic) publishMic(room, true);
@@ -207,5 +314,5 @@ export function useAgentRoom(options: { amplitudeRef?: React.MutableRefObject<nu
     [amplitudeRef, publishMic, reset, stopAudio],
   );
 
-  return { connection, activity, screen, micBlocked, micOn, amplitudeRef, connect, enableMic, disconnect };
+  return { connection, activity, screen, micBlocked, micOn, transcript, amplitudeRef, connect, whenAgentReady, enableMic, setTalking, disconnect };
 }

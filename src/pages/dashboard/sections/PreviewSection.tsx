@@ -153,7 +153,7 @@ export function PreviewSection() {
       {!draft && !empty ? (
         <SectionHead
           title={slides ? `${slides.length} ${slides.length === 1 ? 'slide' : 'slides'}` : 'Slides'}
-          description="What your agent shows visitors while it talks, made from your saved sections."
+          description="What your agent can open for a visitor, made from your saved sections. Your page shows it in its own way: use View page to see it there."
           action={
             <div className="pv-preview-actions">
               {slides && preview.isFetching ? <p className="pv-small" role="status">Updating…</p> : null}

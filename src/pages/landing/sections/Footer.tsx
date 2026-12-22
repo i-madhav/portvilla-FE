@@ -2,7 +2,7 @@ import { Brand, ButtonLink, Chip } from '@app/shared-components/ui';
 import { AgentOrb } from '../components/AgentOrb';
 import { useOrbMode } from '../hooks/useOrbMode';
 import { FOOTER, NAV, SECTIONS } from '../lib/copy';
-import { LAYERS } from '../lib/valley';
+import { LAYERS } from '@app/lib/valley/layers';
 
 /* The orb rising between the hills, speaking for a sample owner. */
 const ORB_SIZE = 454;

@@ -894,6 +894,24 @@ rules. `src/shared-components/ui/` is the primitive set it composes. The demo at
 `src/pages/demo-dashboard/` now uses the same primitives and stylesheet; read it
 for the Conversations and Access views only.
 
+## Amendments for the visitor's page (2026-12-22)
+
+Accepted with the owner's "Yes, build it"; the decision is
+`docs/decisions/2026-12-22-visitor-orb.md`. They apply to `src/pages/public-profile/`
+and nowhere else.
+
+**V1 · Set in Newsreader.** The page is the landing's world, so all of it but the
+fine print is `--pv-font-serif`, in 300 at display sizes (`--pv-weight-light`).
+`useSerif` loads it there and on the landing only.
+
+**V2 · Type by length, places by share of the screen.** A place is composed, not
+scrolled. Names and figures are sized from their length (`--pv-chars`), and insets
+are in `vh`/`vw`. Gaps inside a place still come from the spacing tokens.
+
+**V3 · Light, not hover.** What the orb or a mouse is over carries `data-over`,
+set by `lib/orbEngine.ts`; `:hover` sticks after a tap. `--pv-near`, `--pv-lx` and
+`--pv-ly` say how near the orb is and where.
+
 ## Change log
 
 | Date | Change |
@@ -904,3 +922,4 @@ for the Conversations and Access views only.
 | 2026-12-06 | UI v2 Phase 0 (`docs/plan/ui-v2`): two densities through role tokens (§4.4), Inter for app UI text (§4.1), four button tiers and the `danger` modifier, `Tag`, the table spec (§10.1), §6 pill narrowed to round things, new §16 greps. |
 | 2026-12-06 | UI v2 Phase 1: the animated ground, the rail and the stage card are gone; the owner's screens use `AppShell` (ink sidebar, top bar, drawer under 1024px). §3.2, §8.2, §11 and §12 updated; the app density keeps touch-sized controls under `(pointer: coarse)`. |
 | 2026-12-08 | Landing v1 (launch 1.6): amendments L1–L3 (Newsreader for landing headlines, landing-only tokens, the scroll-driven intro); the old landing sequence's exceptions removed from §2.3, §12, §16 and §17. |
+| 2026-12-22 | The visitor's page is the valley at night (decision `2026-12-22-visitor-orb.md`): amendments V1–V3; the two-pane public page of 2026-09-27 and its tokens removed. |
