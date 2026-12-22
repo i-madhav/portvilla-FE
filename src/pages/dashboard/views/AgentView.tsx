@@ -6,14 +6,14 @@ import { VisibilityPanel } from '../components/VisibilityPanel';
 import { AgentConfigSection } from '../sections/AgentConfigSection';
 import { AgentStackSection } from '../sections/agent-stack/AgentStackSection';
 
-/** Configuration — who can reach the agent, how it speaks, and what it runs on. */
-export function ConfigurationView() {
+/** Agent — who can reach the agent, how it speaks, and what it runs on. */
+export function AgentView() {
   const { profile, save } = useDashboard();
 
   return (
     <div className="pv-view">
       <PageHead
-        eyebrow="Configuration"
+        eyebrow="Agent"
         title="Who can reach your agent, and how it speaks."
         lede="Access changes apply the moment you save. Style, voice and model changes affect the next conversation; live ones finish as they are."
       />

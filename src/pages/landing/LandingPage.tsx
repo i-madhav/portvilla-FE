@@ -105,7 +105,7 @@ export default function LandingPage() {
             <nav className="pv-landing-links" aria-label="Sections">
               {SECTIONS.map((s) => <a key={s.id} href={`#${s.id}`} className="pv-focusable">{s.label}</a>)}
             </nav>
-            <ButtonLink to="/login" variant="ghost">{NAV.signIn}</ButtonLink>
+            <ButtonLink to="/login" variant="tertiary">{NAV.signIn}</ButtonLink>
             <ButtonLink to="/signup" variant="primary" className="pv-landing-header-create">{NAV.create}</ButtonLink>
           </>
         }

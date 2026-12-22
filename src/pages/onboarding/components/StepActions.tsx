@@ -27,7 +27,7 @@ export function StepActions({
       </div>
       {disabled && disabledHint ? <p className="pv-small">{disabledHint}</p> : null}
       {onFinishNow ? (
-        <Button variant="ghost" onClick={onFinishNow} disabled={busy}>Finish setup — I’ll add the rest later</Button>
+        <Button variant="tertiary" onClick={onFinishNow} disabled={busy}>Finish setup — I’ll add the rest later</Button>
       ) : null}
     </div>
   );

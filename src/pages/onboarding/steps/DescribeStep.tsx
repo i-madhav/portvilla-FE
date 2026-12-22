@@ -87,7 +87,7 @@ export function DescribeStep({ initial, busy, onContinue, onManual }: DescribeSt
         disabledHint={!hasName ? 'Add a name to continue.' : 'Write a little more to continue — about three sentences at least.'}
       />
 
-      <Button variant="ghost" className="pv-step-switch" onClick={() => onManual(values)} disabled={busy}>
+      <Button variant="tertiary" className="pv-step-switch" onClick={() => onManual(values)} disabled={busy}>
         I’d rather fill it in step by step
       </Button>
     </form>

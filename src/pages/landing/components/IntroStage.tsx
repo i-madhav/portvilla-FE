@@ -262,7 +262,7 @@ export function IntroStage({ orb, onAwake, nav, actions, still, compact, childre
           {/* Before the nav in the tab order: the first stop after the logo. */}
           {still || compact ? null : (
             <span className="pv-intro-skip" ref={skipRef}>
-              <Button variant="ghost" onClick={skipToHero}>{NAV.skip}</Button>
+              <Button variant="tertiary" onClick={skipToHero}>{NAV.skip}</Button>
             </span>
           )}
           <div className="pv-landing-header-actions" ref={navRef} onFocusCapture={skipOnFocus}>

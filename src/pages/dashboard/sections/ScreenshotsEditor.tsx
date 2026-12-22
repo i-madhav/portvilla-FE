@@ -78,7 +78,7 @@ export function ScreenshotsEditor({ screenshots, onChange }: {
           <>
             <Button onClick={() => setPending(null)}>Keep it</Button>
             <Button
-              variant="danger"
+              danger
               onClick={() => {
                 if (pending) setImage(pending.index, pending.url);
                 setPending(null);

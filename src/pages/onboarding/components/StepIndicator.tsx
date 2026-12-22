@@ -17,7 +17,7 @@ export function StepIndicator({ currentIndex, total, label, onBack }: StepIndica
   return (
     <div className="pv-step-indicator" data-back={onBack ? 'true' : 'false'}>
       <div className="pv-step-indicator-row">
-        {onBack ? <Button variant="ghost" icon="chevron-left" onClick={onBack}>Back</Button> : <span />}
+        {onBack ? <Button variant="tertiary" icon="chevron-left" onClick={onBack}>Back</Button> : <span />}
         <p className="pv-small pv-tabular pv-step-indicator-count">
           Step {currentIndex + 1} of {total} · <span className="pv-strong">{label}</span>
         </p>

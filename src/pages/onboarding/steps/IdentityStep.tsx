@@ -80,7 +80,7 @@ export function IdentityStep({ initial, onContinue, onDescribeInstead, busy }: I
       />
 
       <div>
-        <Button variant="ghost" icon={expanded ? 'chevron-up' : 'chevron-down'} onClick={() => setExpanded((v) => !v)} aria-expanded={expanded}>
+        <Button variant="tertiary" icon={expanded ? 'chevron-up' : 'chevron-down'} onClick={() => setExpanded((v) => !v)} aria-expanded={expanded}>
           {expanded ? 'Fewer details' : 'Add location, industry, availability'}
         </Button>
       </div>
@@ -103,7 +103,7 @@ export function IdentityStep({ initial, onContinue, onDescribeInstead, busy }: I
           agent's knowledge record. Visibility may still be private. */}
       <p className="pv-small pv-step-note">Your agent’s knowledge record starts here. Every later step saves as you go.</p>
 
-      <Button variant="ghost" className="pv-step-switch" onClick={() => onDescribeInstead(data)} disabled={busy}>
+      <Button variant="tertiary" className="pv-step-switch" onClick={() => onDescribeInstead(data)} disabled={busy}>
         Describe it in one go instead
       </Button>
     </form>

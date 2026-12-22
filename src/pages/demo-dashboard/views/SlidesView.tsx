@@ -52,7 +52,7 @@ export function SlidesView() {
 
         <div className="pv-chips" role="group" aria-label="Jump to a template">
           {SLIDE_FIXTURES.map((fixture, i) => (
-            <Button key={fixture.slideId} variant="ghost" aria-pressed={i === index} onClick={() => setIndex(i)}>
+            <Button key={fixture.slideId} variant="tertiary" aria-pressed={i === index} onClick={() => setIndex(i)}>
               {fixture.template}
             </Button>
           ))}
@@ -61,7 +61,7 @@ export function SlidesView() {
         <SectionHead level="h2" eyebrow="Pointing" title="Focus inside a slide" description="What the agent lights when it names one thing on screen." />
         <div className="pv-chips" role="group" aria-label="Focus target">
           {FOCUS_FIXTURES.map((fixture, i) => (
-            <Button key={fixture.label} variant="ghost" aria-pressed={i === focusIndex} onClick={() => setFocusIndex(i)}>
+            <Button key={fixture.label} variant="tertiary" aria-pressed={i === focusIndex} onClick={() => setFocusIndex(i)}>
               {fixture.label}
             </Button>
           ))}

@@ -38,7 +38,7 @@
 .pv-step-actions { display: grid; gap: var(--pv-s-16); margin-top: var(--pv-s-32); }
 .pv-step-actions-row { display: flex; flex-wrap: wrap; gap: var(--pv-s-8); }
 .pv-step-actions-row > .pv-btn:first-child { flex: 1 1 var(--pv-wrap); }
-.pv-step-actions .pv-btn[data-variant='ghost'] { justify-self: center; }
+.pv-step-actions .pv-btn[data-variant='tertiary'] { justify-self: center; }
 
 /* The resume drop zone. */
 .pv-dropzone {

@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import type { ProfileDataResponseDto, SessionActivityDto } from '@typings/profileApi';
-import { Button, Chip, DetailItem, Icon, MetricRow, Panel, Skeleton, type MetricSpec } from '@shared-components/ui';
+import { Button, Chip, DetailItem, Icon, MetricRow, Panel, Skeleton, Tag, type MetricSpec } from '@shared-components/ui';
 import { formatCompact, formatDelta, formatDuration, formatLongDate } from '@app/lib/format';
 import { DEPTH_LABELS, TONE_LABELS, VERBOSITY_LABELS, VISIBILITY_OPTIONS } from '@app/lib/profile/options';
 import { useAgentStackCatalog } from '@api-hooks/profile/useProfileHooks';
@@ -74,7 +74,7 @@ export function AgentCard({ profile, activity, activityLoading, onConfigure }: A
           <MarkImage src={profile.identity.primaryImage} fallback={initial} />
         </span>
         <h3 className="pv-agent-name pv-truncate" title={persona.agentName}>{persona.agentName}</h3>
-        <Chip icon={isLive ? 'mic' : 'lock'} tone={isLive ? 'live' : 'muted'}>{isLive ? 'Live' : 'Private'}</Chip>
+        <Tag tone={isLive ? 'live' : 'neutral'}>{isLive ? 'Live' : 'Private'}</Tag>
       </div>
 
       <Panel padded={false} interactive>

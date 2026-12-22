@@ -3,13 +3,13 @@ import { ProtectedRoute } from '@shared-components/routes/ProtectedRoute';
 import { DashboardLayout } from '@pages/dashboard/DashboardLayout';
 import { OverviewView } from '@pages/dashboard/views/OverviewView';
 import { KnowledgeView } from '@pages/dashboard/views/KnowledgeView';
-import { ConfigurationView } from '@pages/dashboard/views/ConfigurationView';
+import { AgentView } from '@pages/dashboard/views/AgentView';
 import { DEFAULT_KNOWLEDGE_SECTION } from '@pages/dashboard/lib/knowledgeSections';
 
 /**
  * Dashboard routes — the authenticated home. Each workspace is its own path so
  * it can be linked, bookmarked and reached with the Back button; the shared
- * shell (profile fetch, rail, unsaved-changes guard) lives in DashboardLayout.
+ * shell (profile fetch, sidebar, unsaved-changes guard) lives in DashboardLayout.
  * Users without a profile are bounced to onboarding by the layout itself.
  */
 export const dashboardRoutes: RouteObject[] = [
@@ -30,7 +30,9 @@ export const dashboardRoutes: RouteObject[] = [
           { path: ':section', element: <KnowledgeView /> },
         ],
       },
-      { path: 'configuration', element: <ConfigurationView /> },
+      { path: 'agent', element: <AgentView /> },
+      // Renamed in UI v2 Phase 1; old bookmarks land on the new page.
+      { path: 'configuration', element: <Navigate to="../agent" replace /> },
     ],
   },
 ];

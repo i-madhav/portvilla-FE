@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Chip, EmptyState, Notice, Panel, SectionHead } from '@shared-components/ui';
+import { Button, EmptyState, Notice, Panel, SectionHead, Tag } from '@shared-components/ui';
 import type { EntityType, GeneratedSection, PreviewSlideDto, ProfileDraftResponseDto, ProfileSection } from '@typings/profileApi';
 import { useGenerateProfile, useProfilePreview } from '@api-hooks/profile/useProfileHooks';
 import { sectionLabel } from '@app/lib/profile/entityCopy';
@@ -96,9 +96,9 @@ export function DisplayPreviews({ profile, save, onEditSource }: DisplayPreviews
         action={
           pending ? null : (
             <div className="pv-displays-actions">
-              <Chip icon="check" tone={slides.length > 0 ? 'accent' : 'default'}>
+              <Tag tone={slides.length > 0 ? 'accent' : 'neutral'}>
                 <span className="pv-tabular">{slides.length}</span> slide{slides.length === 1 ? '' : 's'}
-              </Chip>
+              </Tag>
               <Button icon="spark" loading={generate.isPending} onClick={openDrawer}>
                 {savedBrief ? 'Regenerate from your description' : 'Draft from a description'}
               </Button>
@@ -117,7 +117,7 @@ export function DisplayPreviews({ profile, save, onEditSource }: DisplayPreviews
             secondaryActions={
               <>
                 <Button icon="refresh" loading={generate.isPending} onClick={openDrawer}>Regenerate</Button>
-                <Button variant="ghost" onClick={() => setPending(null)} disabled={accepting}>Discard draft</Button>
+                <Button variant="tertiary" onClick={() => setPending(null)} disabled={accepting}>Discard draft</Button>
               </>
             }
           />
@@ -131,7 +131,7 @@ export function DisplayPreviews({ profile, save, onEditSource }: DisplayPreviews
                 icon="plus"
                 title="Nothing to show yet"
                 reason="Draft your sections from a description, or add them by hand, and your agent will have something to display."
-                action={<Button variant="primary" icon="spark" onClick={openDrawer}>Draft from a description</Button>}
+                action={<Button variant="action" icon="spark" onClick={openDrawer}>Draft from a description</Button>}
               />
             ) : null}
 
@@ -142,7 +142,7 @@ export function DisplayPreviews({ profile, save, onEditSource }: DisplayPreviews
                 Not yet part of the story: {gaps.map((section) => sectionLabel(section, entityType)).join(', ')}. Each one
                 becomes a slide the moment you add to it.{' '}
                 {gapTabs.map((tab) => (
-                  <Button key={tab} variant="ghost" icon="plus" onClick={() => onEditSource(tab)}>
+                  <Button key={tab} variant="tertiary" icon="plus" onClick={() => onEditSource(tab)}>
                     Add {gapLabel(tab, gaps, entityType)}
                   </Button>
                 ))}

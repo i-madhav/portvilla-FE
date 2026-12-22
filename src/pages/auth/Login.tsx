@@ -62,8 +62,8 @@ export function Login() {
       footer={<>No account yet? <Link className="pv-link pv-focusable" to={ROUTES.SIGNUP}>Create one</Link></>}
     >
       <div className="pv-auth-switch" role="group" aria-label="Sign-in method">
-        <Button variant={tab === 'password' ? 'primary' : 'ghost'} aria-pressed={tab === 'password'} onClick={() => setTab('password')}>Password</Button>
-        <Button variant={tab === 'otp' ? 'primary' : 'ghost'} aria-pressed={tab === 'otp'} onClick={() => setTab('otp')}>Email code</Button>
+        <Button variant={tab === 'password' ? 'primary' : 'tertiary'} aria-pressed={tab === 'password'} onClick={() => setTab('password')}>Password</Button>
+        <Button variant={tab === 'otp' ? 'primary' : 'tertiary'} aria-pressed={tab === 'otp'} onClick={() => setTab('otp')}>Email code</Button>
       </div>
 
       {tab === 'password' ? (
@@ -86,7 +86,7 @@ export function Login() {
           <InputField label="Login code" type="text" required inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))} placeholder="123456" autoFocus />
           {error ? <Notice tone="error">{error}</Notice> : null}
           <Button type="submit" variant="primary" size="lg" fullWidth loading={isLoading}>Sign in</Button>
-          <Button variant="ghost" fullWidth onClick={() => setOtpStep('request')}>Use a different email</Button>
+          <Button variant="tertiary" fullWidth onClick={() => setOtpStep('request')}>Use a different email</Button>
         </form>
       )}
     </AuthShell>

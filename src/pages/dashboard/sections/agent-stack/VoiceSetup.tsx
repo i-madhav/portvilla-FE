@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { CatalogPreset } from '@typings/profileApi';
-import { Button, Chip, Icon, Notice, Panel } from '@shared-components/ui';
+import { Button, Icon, Notice, Panel, Tag } from '@shared-components/ui';
 import { useDirtyReporter } from '../../hooks/useDirtyReporter';
 import { findPreset, languageLabel, presetPreviewUrl } from '../../lib/agentStack';
 import type { StackCardProps } from './types';
@@ -88,7 +88,7 @@ function ModeTile({ value, current, selected, icon, title, body, onSelect }: {
       <span className="pv-option-copy">
         <span className="pv-mode-tile-title">
           <span className="pv-body pv-strong">{title}</span>
-          {current ? <Chip tone="live" icon="check">Current</Chip> : null}
+          {current ? <Tag tone="success">Current</Tag> : null}
         </span>
         <span className="pv-small">{body}</span>
       </span>
@@ -149,7 +149,7 @@ function CharacterPicker({ stack, catalog, save, savedPreset }: StackCardProps &
                 <span className="pv-option-copy">
                   <span className="pv-mode-tile-title">
                     <span className="pv-body pv-strong">{option.label}</span>
-                    {isCurrent ? <Chip tone="live" icon="check">Current</Chip> : null}
+                    {isCurrent ? <Tag tone="success">Current</Tag> : null}
                   </span>
                   <span className="pv-small">{option.tagline}</span>
                 </span>

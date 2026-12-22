@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react';
-
-const QUERY = '(prefers-reduced-motion: reduce)';
+import { useMediaQuery } from './useMediaQuery';
 
 /**
  * The visitor's reduced-motion preference, live.
@@ -10,14 +8,5 @@ const QUERY = '(prefers-reduced-motion: reduce)';
  * where there is no stylesheet to switch it off.
  */
 export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(() => window.matchMedia(QUERY).matches);
-
-  useEffect(() => {
-    const media = window.matchMedia(QUERY);
-    const update = () => setReduced(media.matches);
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
-
-  return reduced;
+  return useMediaQuery('(prefers-reduced-motion: reduce)');
 }

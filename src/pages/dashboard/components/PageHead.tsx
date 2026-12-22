@@ -15,9 +15,8 @@ export function PageHead({ eyebrow, title, lede, loading = false }: PageHeadProp
       {eyebrow ? <p className="pv-eyebrow">{eyebrow}</p> : null}
       {loading ? (
         <>
-          <Skeleton height={38} shape="pill" />
-          <Skeleton width="64%" height={38} shape="pill" />
-          {lede ? <Skeleton width="42%" height={16} shape="pill" /> : null}
+          <Skeleton width="48%" height={24} />
+          {lede ? <Skeleton width="36%" height={14} /> : null}
         </>
       ) : (
         <>

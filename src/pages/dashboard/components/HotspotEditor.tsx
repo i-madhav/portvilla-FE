@@ -152,7 +152,7 @@ export function HotspotEditor({ src, hotspots, onChange, label }: HotspotEditorP
       </div>
 
       {!full ? (
-        <Button variant="ghost" icon="plus" onClick={() => add(DEFAULT_REGION)}>Add a region</Button>
+        <Button variant="tertiary" icon="plus" onClick={() => add(DEFAULT_REGION)}>Add a region</Button>
       ) : null}
 
       {hotspots.length > 0 ? (

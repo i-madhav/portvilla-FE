@@ -49,7 +49,7 @@ export function VoiceStage({ voice, agentName, ownerName, prompts }: VoiceStageP
             puts the matching slide here while it speaks.
           </p>
         </div>
-        <Button variant="primary" size="lg" icon="mic" onClick={start}>Talk to {agentName}</Button>
+        <Button variant="action" size="lg" icon="mic" onClick={start}>Talk to {agentName}</Button>
         <p className="pv-small" role={status === 'idle' ? undefined : 'alert'}>
           {status === 'error'
             ? 'Couldn’t start the conversation. Try again in a moment.'

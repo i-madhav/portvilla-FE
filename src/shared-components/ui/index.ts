@@ -23,3 +23,4 @@ export * from './Skeleton';
 export * from './SplitShell';
 export * from './StatusPage';
 export * from './Tabs';
+export * from './Tag';

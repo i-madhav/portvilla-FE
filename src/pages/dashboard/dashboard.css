@@ -1,305 +1,166 @@
 /* ─────────────────────────────────────────────────────────────────────────────
-   Dashboard — the shell and its views. Every value comes from `tokens.css`;
-   shared primitives are styled in `shared-components/ui/ui.css` and are not
-   restated here.
+   Dashboard — the owner's app frame and its views. Every value comes from
+   `tokens.css`; shared primitives are styled in `shared-components/ui/ui.css`
+   and are not restated here. Everything in this file renders at the app
+   density (AppShell, UI v2), so the role tokens already carry the dense
+   scale.
 
-   Structure, from the signed-off wireframe:
+   Structure (UI v2 board B):
 
-     .pv-root      pure black, full viewport
-       .pv-sand    the animated ground — drifting gradient + moving grain
-       .pv-shell   transparent; NO frame, NO card around everything
-         .pv-rail  the sidebar, sitting directly on the black ground
-         .pv-stage THE card — the one surface on the page, and the only place
-                   dashboard data renders
+     .pv-app            sidebar | main, full viewport
+       .pv-sidebar      the ink column: brand, workspaces, account footer
+       .pv-app-main
+         .pv-topbar     56px, white: workspace title and page actions
+         .pv-app-content the only scroll region; the routed view renders here
 
-   Order: root → ground → shell → rail → stage → page furniture → setup card →
-   agent card → activity → knowledge → configuration → display previews →
-   responsive → motion preferences.
+   Order: frame → sidebar → top bar → page furniture → setup card → agent card
+   → activity → knowledge → agent settings → display previews → responsive →
+   motion preferences.
    ───────────────────────────────────────────────────────────────────────── */
 
-/* ── root ────────────────────────────────────────────────────────────────── */
+/* ── frame ───────────────────────────────────────────────────────────────── */
 
-.pv-root {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  background: var(--pv-ground);
+.pv-app {
+  display: grid;
+  grid-template-columns: var(--pv-sidebar) minmax(0, 1fr);
+  height: 100dvh;
+  background: var(--pv-canvas);
   color: var(--pv-fg);
 }
 
-/* ── the animated ground ─────────────────────────────────────────────────── */
-/* Four gradient fields drift on long unsynchronised periods and two grain
-   layers crawl over them in different directions. The colour comes from the
-   drift; the sand comes from the crawl. */
+.pv-app-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
-.pv-sand { position: absolute; inset: 0; overflow: hidden; background: var(--pv-ground); }
-.pv-sand-drift { position: absolute; inset: -35%; will-change: transform; }
-
-.pv-sand-a {
-  background: radial-gradient(40% 42% at 26% 74%, var(--pv-field-violet), transparent 68%);
-  animation: pv-orbit-a var(--pv-t-orbit-a) linear infinite;
-}
-
-.pv-sand-b {
-  background: radial-gradient(40% 44% at 72% 40%, var(--pv-field-violet-deep), transparent 66%);
-  animation: pv-orbit-b var(--pv-t-orbit-b) linear infinite;
-}
-
-.pv-sand-c {
-  background:
-    radial-gradient(38% 32% at 56% 96%, var(--pv-field-teal), transparent 70%),
-    radial-gradient(20% 18% at 14% 92%, var(--pv-field-citron), transparent 72%);
-  animation: pv-orbit-c var(--pv-t-orbit-c) linear infinite;
-}
-
-/* The `pv-orbit-*` loops live in `styles/base.css`: the slide ground uses them too. */
-
-/* The sand: one 180×180 turbulence tile crawling twice, on different axes and
-   periods. The crawl distances are whole multiples of the tile — anything else
-   lands the pattern out of register at the loop point and snaps. These pixel
-   literals are tied to the tile, not to the layout. */
-.pv-sand-grain {
-  position: absolute;
-  inset: -35%;
-  opacity: var(--pv-opacity-grain);
-  mix-blend-mode: soft-light;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
-  will-change: transform;
-  animation: pv-crawl-a var(--pv-t-crawl-a) linear infinite;
-}
-
-.pv-sand-grain-slow { opacity: var(--pv-opacity-grain-slow); mix-blend-mode: overlay; animation: pv-crawl-b var(--pv-t-crawl-b) linear infinite; }
-
-@keyframes pv-crawl-a { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(360px, 180px, 0); } }
-@keyframes pv-crawl-b { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-360px, 180px, 0); } }
-
-/* The legibility layer: everything the rail prints lives top-left, the bloom is
-   parked low-left, and this scrim holds the top-left near-black wherever the
-   fields drift. Light goes where there is no type. */
-.pv-sand-vignette {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(158deg, var(--pv-scrim-near) 0%, var(--pv-scrim-mid) 18%, var(--pv-scrim-edge) 44%, transparent 62%),
-    radial-gradient(130% 100% at 40% 45%, transparent 34%, var(--pv-scrim-far) 100%);
-}
-
-/* ── shell ───────────────────────────────────────────────────────────────── */
-
-.pv-shell { position: relative; z-index: var(--pv-z-shell); display: flex; height: 100%; padding: var(--pv-inset); }
-
-/* The collapse is a real layout change, not a transform: the stage genuinely
-   reclaims the space, and content must be measured for the width it has. */
-.pv-frame {
-  display: grid;
-  grid-template-columns: var(--pv-rail-collapsed) minmax(0, 1fr);
-  gap: var(--pv-gap);
-  width: 100%;
-  min-width: 0;
+.pv-app-content {
+  flex: 1;
   min-height: 0;
-  transition: grid-template-columns var(--pv-t-enter) var(--pv-ease-enter);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pv-border-strong) transparent;
 }
 
-.pv-frame[data-expanded='true'] { grid-template-columns: var(--pv-rail) minmax(0, 1fr); }
+.pv-app-content:focus { outline: none; }
 
-/* ── rail — on the ground, no surface of its own ─────────────────────────── */
+/* ── sidebar ─────────────────────────────────────────────────────────────── */
 
-.pv-rail {
+.pv-sidebar {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  gap: var(--pv-s-16);
   min-height: 0;
+  padding: var(--pv-s-12);
+  overflow-y: auto;
+  background: var(--pv-surface-ink);
+  color: var(--pv-fg-on-ink-2);
+}
+
+.pv-sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--pv-control-md);
+  padding-left: var(--pv-s-4);
+}
+
+.pv-sidebar-head .pv-wordmark { font-size: var(--pv-text-ui); }
+.pv-sidebar-head .pv-brand { min-height: var(--pv-control-md); }
+
+.pv-side-nav { display: grid; gap: var(--pv-s-2); }
+
+.pv-side-item {
+  display: flex;
+  align-items: center;
   gap: var(--pv-s-8);
-  padding: var(--pv-s-4);
-  overflow: hidden;
+  min-height: var(--pv-control-md);
+  padding: 0 var(--pv-s-8);
+  border-radius: var(--pv-r-control);
   color: var(--pv-fg-on-ink-2);
-}
-
-.pv-rail-head {
-  display: flex;
-  align-items: center;
-  min-height: var(--pv-control-lg);
-  margin-bottom: var(--pv-s-24);
-  padding-left: var(--pv-s-8);
-  animation: pv-rail-in var(--pv-t-settle) var(--pv-ease-enter) backwards;
-}
-
-.pv-nav { position: relative; display: grid; gap: var(--pv-s-4); }
-
-/* One lit element that travels between items. The gradient falls away to the
-   right so the item reads as lit from the icon end, and the glow is the only
-   place in the rail where violet is allowed to bloom. */
-.pv-nav-marker {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  z-index: 0;
-  border-radius: var(--pv-r-tile);
-  background: linear-gradient(100deg, var(--pv-marker-from) 0%, var(--pv-marker-to) 58%, var(--pv-marker-tail) 100%);
-  box-shadow:
-    inset 0 0 0 var(--pv-hairline) var(--pv-border-on-ink-soft),
-    inset 0 var(--pv-hairline) 0 var(--pv-paper-14),
-    var(--pv-marker-glow);
-  pointer-events: none;
-  animation: pv-fade var(--pv-t-settle) var(--pv-ease-enter) calc(var(--pv-t-stagger) * 1.5) backwards;
-}
-
-/* Armed only after the first placement, so it does not slide in from the top
-   on load. The slight overshoot is the point — it settles rather than stops. */
-.pv-nav-marker[data-armed='true'] {
-  transition:
-    transform var(--pv-t-settle) var(--pv-ease-settle),
-    height var(--pv-t-enter) var(--pv-ease-enter);
-}
-
-.pv-nav-item {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--pv-s-12);
-  width: 100%;
-  min-height: var(--pv-control-lg);
-  padding: var(--pv-s-8);
-  overflow: hidden;
-  border-radius: var(--pv-r-tile);
-  color: var(--pv-fg-on-ink-2);
-  text-align: left;
+  font-size: var(--pv-text-ui);
+  font-weight: var(--pv-weight-medium);
   text-decoration: none;
-  white-space: nowrap;
   transition:
     background var(--pv-t-micro) var(--pv-ease-hover),
     color var(--pv-t-micro) var(--pv-ease-hover);
 }
 
-.pv-nav .pv-nav-item { animation: pv-rail-in var(--pv-t-settle) var(--pv-ease-enter) backwards; }
-.pv-nav-item:hover { background: var(--pv-fill-on-ink); color: var(--pv-fg-on-ink); }
-.pv-nav-item:active { background: var(--pv-fill-on-ink-strong); }
-.pv-nav-item[aria-current='page'] { color: var(--pv-fg-on-ink); }
+.pv-side-item > svg { flex: none; color: var(--pv-fg-on-ink-3); }
+.pv-side-item:hover { background: var(--pv-fill-on-ink); color: var(--pv-fg-on-ink); }
+.pv-side-item[aria-current='page'] { background: var(--pv-fill-on-ink-strong); color: var(--pv-fg-on-ink); }
+.pv-side-item[aria-current='page'] > svg { color: var(--pv-fg-on-ink); }
 
-.pv-nav .pv-nav-item:nth-of-type(1) { animation-delay: calc(var(--pv-t-stagger) * 1.5); }
-.pv-nav .pv-nav-item:nth-of-type(2) { animation-delay: calc(var(--pv-t-stagger) * 2.5); }
-.pv-nav .pv-nav-item:nth-of-type(3) { animation-delay: calc(var(--pv-t-stagger) * 3.5); }
-.pv-nav .pv-nav-item:nth-of-type(4) { animation-delay: calc(var(--pv-t-stagger) * 4.5); }
+/* Citron is the "needs you" colour, and it reads on ink as text. */
+.pv-side-count { margin-left: auto; color: var(--pv-live); font-family: var(--pv-font-mono); font-size: var(--pv-text-2xs); font-variant-numeric: tabular-nums; }
 
-@keyframes pv-rail-in {
-  from { opacity: 0; transform: translate3d(calc(var(--pv-s-12) * -1), 0, 0); }
-  to   { opacity: 1; transform: none; }
+.pv-side-foot {
+  display: grid;
+  gap: var(--pv-s-8);
+  margin-top: auto;
+  padding-top: var(--pv-s-12);
+  border-top: var(--pv-hairline) solid var(--pv-border-on-ink);
 }
 
-.pv-nav-icon {
-  position: relative;
+.pv-side-status { display: flex; align-items: center; gap: var(--pv-s-8); padding: 0 var(--pv-s-4); font-size: var(--pv-text-meta); }
+
+.pv-status-dot { flex: none; width: var(--pv-s-8); height: var(--pv-s-8); border-radius: var(--pv-r-pill); background: var(--pv-fg-on-ink-3); }
+.pv-status-dot[data-live='true'] { background: var(--pv-live); box-shadow: 0 0 0 var(--pv-s-4) var(--pv-live-halo); }
+
+.pv-side-account { display: flex; align-items: center; gap: var(--pv-s-4); }
+
+.pv-side-profile {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--pv-s-8);
+  min-width: 0;
+  min-height: var(--pv-control-lg);
+  padding: 0 var(--pv-s-4);
+  border-radius: var(--pv-r-control);
+  text-decoration: none;
+  transition: background var(--pv-t-micro) var(--pv-ease-hover);
+}
+
+.pv-side-profile:hover { background: var(--pv-fill-on-ink); }
+
+.pv-side-avatar {
   display: grid;
   flex: none;
   place-items: center;
   width: var(--pv-chip);
   height: var(--pv-chip);
   overflow: hidden;
-  border: var(--pv-hairline) solid var(--pv-border-on-ink);
-  border-radius: var(--pv-r-sm);
-  background: var(--pv-fill-on-ink-subtle);
-  box-shadow: inset 0 var(--pv-hairline) 0 var(--pv-highlight-on-ink);
-  color: var(--pv-fg-on-ink-3);
-  font-size: var(--pv-text-xs);
+  border-radius: var(--pv-r-control);
+  background: var(--pv-fill-on-ink-strong);
+  color: var(--pv-fg-on-ink);
+  font-size: var(--pv-text-meta);
   font-weight: var(--pv-weight-bold);
-  transition:
-    background var(--pv-t-micro) var(--pv-ease-hover),
-    color var(--pv-t-micro) var(--pv-ease-hover),
-    border-color var(--pv-t-micro) var(--pv-ease-hover);
 }
 
-.pv-nav-icon img { width: 100%; height: 100%; object-fit: cover; }
+.pv-side-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.pv-side-who { display: grid; min-width: 0; }
+.pv-side-name { color: var(--pv-fg-on-ink); font-size: var(--pv-text-ui); font-weight: var(--pv-weight-semibold); line-height: var(--pv-lh-snug); }
+.pv-side-handle { color: var(--pv-fg-on-ink-3); font-family: var(--pv-font-mono); font-size: var(--pv-text-2xs); line-height: var(--pv-lh-snug); }
 
-/* Active state: the icon tile inverts. */
-.pv-nav-item[aria-current='page'] .pv-nav-icon { border-color: transparent; background: var(--pv-fg-on-ink); box-shadow: none; color: var(--pv-ground); }
+/* ── top bar ─────────────────────────────────────────────────────────────── */
 
-/* Collapsed, the count badge is hidden with the rest of the copy — but the
-   signal it carries must not vanish, so the icon takes a citron dot instead. */
-.pv-frame[data-expanded='false'] .pv-nav-item[data-attention='true'] .pv-nav-icon::after {
-  content: '';
-  position: absolute;
-  top: calc(var(--pv-s-4) * -0.75);
-  right: calc(var(--pv-s-4) * -0.75);
-  width: var(--pv-s-8);
-  height: var(--pv-s-8);
-  border-radius: var(--pv-r-pill);
-  background: var(--pv-live);
-  box-shadow: 0 0 0 var(--pv-rule) var(--pv-ground);
+.pv-topbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--pv-s-8);
+  height: var(--pv-topbar);
+  padding: 0 var(--pv-s-24);
+  border-bottom: var(--pv-hairline) solid var(--pv-border);
+  background: var(--pv-surface-raised);
 }
 
-.pv-nav-copy { display: grid; flex: 1; min-width: 0; gap: var(--pv-s-2); }
-.pv-nav-label { overflow: hidden; font-size: var(--pv-text-md); font-weight: var(--pv-weight-semibold); letter-spacing: var(--pv-track-snug); line-height: var(--pv-lh-snug); text-overflow: ellipsis; }
-.pv-nav-desc { overflow: hidden; color: var(--pv-fg-on-ink-3); font-size: var(--pv-text-xs); line-height: var(--pv-lh-snug); text-overflow: ellipsis; }
+.pv-topbar-menu { display: none; }
+.pv-topbar-title { color: var(--pv-fg); font-size: var(--pv-text-ui); font-weight: var(--pv-weight-semibold); }
 
-/* The annotated "slight delay": labels lead out on collapse and trail in on
-   expand, so text never animates against a moving edge in either direction. */
-.pv-rail-fade {
-  transition:
-    opacity var(--pv-t-micro) var(--pv-ease-enter) var(--pv-t-micro),
-    transform var(--pv-t-enter) var(--pv-ease-enter) var(--pv-t-micro);
-}
+/* ── page furniture ──────────────────────────────────────────────────────── */
 
-.pv-frame[data-expanded='false'] .pv-rail-fade {
-  opacity: 0;
-  transform: translate3d(calc(var(--pv-s-8) * -1), 0, 0);
-  transition:
-    opacity var(--pv-t-micro) var(--pv-ease-exit) 0ms,
-    transform var(--pv-t-quick) var(--pv-ease-exit) 0ms;
-  pointer-events: none;
-}
-
-.pv-rail-foot {
-  display: grid;
-  gap: var(--pv-s-4);
-  margin-top: auto;
-  padding-top: var(--pv-s-12);
-  border-top: var(--pv-hairline) solid var(--pv-border-on-ink);
-  animation: pv-rail-in var(--pv-t-settle) var(--pv-ease-enter) calc(var(--pv-t-stagger) * 5.5) backwards;
-}
-
-.pv-rail-toggle { color: var(--pv-fg-on-ink-3); font-size: var(--pv-text-xs); font-weight: var(--pv-weight-semibold); }
-.pv-rail-toggle-icon { display: grid; flex: none; place-items: center; width: var(--pv-chip); height: var(--pv-chip); }
-.pv-rail-toggle-icon svg { transition: transform var(--pv-t-enter) var(--pv-ease-enter); }
-.pv-frame[data-expanded='false'] .pv-rail-toggle-icon svg { transform: rotate(180deg); }
-
-.pv-rail-status { display: flex; align-items: center; gap: var(--pv-s-12); min-height: var(--pv-control-lg); padding: var(--pv-s-8); white-space: nowrap; }
-.pv-live-dot { display: grid; flex: none; place-items: center; width: var(--pv-chip); height: var(--pv-chip); }
-
-.pv-live-dot::after {
-  content: '';
-  width: var(--pv-s-8);
-  height: var(--pv-s-8);
-  border-radius: var(--pv-r-pill);
-  background: var(--pv-fg-on-ink-3);
-}
-
-.pv-live-dot[data-live='true']::after { background: var(--pv-live); animation: pv-pulse var(--pv-t-pulse) var(--pv-ease-hover) infinite; }
-
-@keyframes pv-pulse {
-  0%, 100% { box-shadow: 0 0 0 var(--pv-s-4) var(--pv-live-halo); }
-  50%      { box-shadow: 0 0 0 var(--pv-s-8) var(--pv-live-halo-wide); }
-}
-
-.pv-rail-status-copy { display: grid; gap: var(--pv-s-2); min-width: 0; }
-
-/* ── stage — the one card on the page ────────────────────────────────────── */
-
-.pv-stage {
-  min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  border-radius: var(--pv-r-stage);
-  background: var(--pv-canvas);
-  box-shadow: var(--pv-halo);
-  scrollbar-width: thin;
-  scrollbar-color: var(--pv-border-strong) transparent;
-}
-
-.pv-view { max-width: var(--pv-view); margin: 0 auto; padding: var(--pv-s-48) var(--pv-s-40) var(--pv-s-64); }
-.pv-block + .pv-block { margin-top: var(--pv-s-64); }
-.pv-stack { display: grid; gap: var(--pv-s-20); }
+.pv-view { max-width: var(--pv-view); margin: 0 auto; padding: var(--pv-s-24) var(--pv-s-32) var(--pv-s-48); }
+.pv-block + .pv-block { margin-top: var(--pv-s-32); }
+.pv-stack { display: grid; gap: var(--pv-s-16); }
 .pv-stack-tight { display: grid; gap: var(--pv-s-12); }
 
 /* ── setup card — the one ink surface inside the paper card ──────────────── */
@@ -346,7 +207,7 @@
   min-height: var(--pv-control-md);
   margin-top: var(--pv-s-12);
   padding: 0 var(--pv-s-12);
-  border-radius: var(--pv-r-pill);
+  border-radius: var(--pv-r-control);
   color: var(--pv-fg-on-ink-2);
   font-size: var(--pv-text-xs);
   font-weight: var(--pv-weight-semibold);
@@ -392,7 +253,7 @@
   width: var(--pv-control-md);
   height: var(--pv-control-md);
   border: var(--pv-hairline) solid var(--pv-border-strong);
-  border-radius: var(--pv-r-pill);
+  border-radius: var(--pv-r-control);
   color: var(--pv-fg-3);
   transition:
     background var(--pv-t-micro) var(--pv-ease-hover),
@@ -471,7 +332,7 @@
 
 .pv-stages { display: grid; gap: var(--pv-s-12); padding-top: var(--pv-s-12); border-top: var(--pv-hairline) dashed var(--pv-border-strong); }
 
-/* ── configuration ───────────────────────────────────────────────────────── */
+/* ── agent settings ───────────────────────────────────────────────────────── */
 
 .pv-address {
   display: flex;
@@ -612,53 +473,34 @@
 
 /* ── responsive ──────────────────────────────────────────────────────────── */
 
-@media (min-width: 1440px) {
-  .pv-view { padding: var(--pv-s-64) var(--pv-s-48) var(--pv-s-80); }
-}
-
-/* <1024: the rail is icon-only whatever the toggle says, and every two-up grid
-   folds. The card keeps its shape; only its density changes. */
+/* <1024: the sidebar leaves the grid and becomes a drawer behind the top
+   bar's menu button (AppShell traps focus while it is open). */
 @media (max-width: 1023px) {
-  .pv-frame,
-  .pv-frame[data-expanded='true'] { grid-template-columns: var(--pv-rail-collapsed) minmax(0, 1fr); }
-  .pv-rail-fade { opacity: 0; transform: translate3d(calc(var(--pv-s-8) * -1), 0, 0); pointer-events: none; }
-  .pv-nav-item[data-attention='true'] .pv-nav-icon::after {
-    content: '';
-    position: absolute;
-    top: calc(var(--pv-s-4) * -0.75);
-    right: calc(var(--pv-s-4) * -0.75);
-    width: var(--pv-s-8);
-    height: var(--pv-s-8);
-    border-radius: var(--pv-r-pill);
-    background: var(--pv-live);
-    box-shadow: 0 0 0 var(--pv-rule) var(--pv-ground);
+  .pv-app { grid-template-columns: minmax(0, 1fr); }
+  .pv-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: var(--pv-z-dialog);
+    width: min(var(--pv-sidebar-drawer), calc(100% - var(--pv-s-48)));
+    visibility: hidden;
+    transform: translate3d(-100%, 0, 0);
+    transition:
+      transform var(--pv-t-enter) var(--pv-ease-enter),
+      visibility 0ms linear var(--pv-t-enter);
   }
-  .pv-view { padding: var(--pv-s-32) var(--pv-s-24) var(--pv-s-48); }
-  .pv-block + .pv-block { margin-top: var(--pv-s-48); }
+
+  .pv-sidebar[data-open='true'] { visibility: visible; transform: none; transition: transform var(--pv-t-enter) var(--pv-ease-enter); }
+  .pv-topbar { padding: 0 var(--pv-s-16) 0 var(--pv-s-8); }
+  .pv-topbar-menu { display: grid; }
+  .pv-view { padding: var(--pv-s-24) var(--pv-s-24) var(--pv-s-40); }
   .pv-setup-art { opacity: var(--pv-opacity-art); }
   .pv-activity-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* <640: the rail leaves the side entirely and becomes a horizontal bar above
-   the card — a real reflow, not a stack. */
 @media (max-width: 639px) {
-  .pv-frame,
-  .pv-frame[data-expanded='true'] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .pv-rail { flex-direction: row; align-items: center; gap: var(--pv-s-4); padding: 0 var(--pv-s-4); }
-  .pv-rail-head { margin-bottom: 0; padding-left: var(--pv-s-4); }
-  .pv-rail-toggle,
-  .pv-rail-status { display: none; }
-  .pv-nav { grid-auto-flow: column; gap: var(--pv-s-2); }
-  /* The marker spans the nav's width, the wrong axis once the rail is a
-     horizontal bar — the flat active state does the job in four icons. */
-  .pv-nav-marker { display: none; }
-  .pv-nav-item[aria-current='page'] { background: var(--pv-fill-on-ink-strong); box-shadow: inset 0 0 0 var(--pv-hairline) var(--pv-border-on-ink); }
-  .pv-nav-item { width: auto; padding: var(--pv-s-8); }
-  .pv-rail-foot { grid-auto-flow: column; margin: 0 0 0 auto; padding: 0; border-top: 0; }
-  .pv-stage { border-radius: var(--pv-r-card); }
-  .pv-view { padding: var(--pv-s-24) var(--pv-s-16) var(--pv-s-40); }
-  .pv-block + .pv-block { margin-top: var(--pv-s-40); }
-  .pv-lede { font-size: var(--pv-text-md); }
+  .pv-view { padding: var(--pv-s-16) var(--pv-s-16) var(--pv-s-32); }
   .pv-setup { padding: var(--pv-s-16); }
   .pv-setup-art { display: none; }
   .pv-agent-body { flex-direction: column; padding: var(--pv-s-16); }
@@ -669,22 +511,12 @@
 /* ── motion preferences ──────────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
-  .pv-sand-drift,
-  .pv-sand-grain,
-  .pv-nav .pv-nav-item,
-  .pv-nav-marker,
-  .pv-rail-head,
-  .pv-rail-foot,
-  .pv-live-dot[data-live='true']::after,
   .pv-agent-detail { animation: none; }
 
-  .pv-frame,
-  .pv-frame[data-expanded='false'] .pv-rail-fade,
-  .pv-rail-fade,
-  .pv-nav-marker[data-armed='true'],
-  .pv-rail-toggle-icon svg,
-  .pv-nav-item,
-  .pv-nav-icon,
+  .pv-sidebar,
+  .pv-sidebar[data-open='true'],
+  .pv-side-item,
+  .pv-side-profile,
   .pv-setup-row,
   .pv-setup-chevron,
   .pv-setup-toggle,

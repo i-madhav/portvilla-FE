@@ -32,7 +32,7 @@ export function RegenerateDrawer({ onClose, initialDescription, generating, erro
       subtitle="Every section is drafted again. Nothing changes until you accept."
       footer={
         <>
-          <Button variant="primary" icon="spark" loading={generating} disabled={!ready} onClick={() => onGenerate(description)}>
+          <Button variant="action" icon="spark" loading={generating} disabled={!ready} onClick={() => onGenerate(description)}>
             Draft my deck
           </Button>
           <Button onClick={onClose}>Cancel</Button>
