@@ -1,6 +1,6 @@
 # Setup and dashboard: make them operable
 
-**Status:** in progress on `feat/ui-v2-setup-dashboard` · **Builds on:** UI v2 phases 0–1
+**Status:** built on `feat/ui-v2-setup-dashboard` (2026-12-22), not merged · **Builds on:** UI v2 phases 0–1
 
 ## Problem
 
@@ -29,6 +29,14 @@ back to an earlier step except one at a time.
    optional step says "Skip for now"; a filled one cannot be skipped past.
 8. **The address is fixed after creation**, because the API has no rename.
 9. **Drafts belong to an account** and never hold the access password.
+10. **One Undo at a time**, withdrawn when the same section is edited again: it
+    holds the old value, so pressing it later would undo the newer edit too.
+    A change that needs several requests to put back uses `offerUndo`.
+11. **An open entry is found by its key**, never by row number: an Undo shifts
+    rows, and a finished upload must land on the entry it was chosen for.
+12. **Copy says what the backend really does.** Email and phone never reach
+    visitors; a password-protected page has no voice calls; a private one opens
+    for nobody.
 
 ## Contract for screens
 
