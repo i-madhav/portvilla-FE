@@ -480,7 +480,8 @@ export interface UpdateProfilePayload {
   team?: TeamMemberEntryDto[];
   media?: MediaEntryDto[];
   content?: ContentEntryDto[];
-  social?: SocialDto;
+  /** Merged field by field: send only what changed. */
+  social?: Partial<SocialDto>;
   brief?: BriefDto;
   aiSettings?: AiSettingsDto;
   agentPersona?: UpdateAgentPersonaDto;
@@ -791,19 +792,19 @@ export function validateUsername(username: string): UsernameValidationResult {
   const trimmed = username.trim().toLowerCase();
 
   if (trimmed.length < 3) {
-    return { valid: false, reason: 'Username must be at least 3 characters.' };
+    return { valid: false, reason: 'The address must be at least 3 characters.' };
   }
   if (trimmed.length > 30) {
-    return { valid: false, reason: 'Username must be at most 30 characters.' };
+    return { valid: false, reason: 'The address must be at most 30 characters.' };
   }
   if (!/^[a-z0-9]/.test(trimmed)) {
-    return { valid: false, reason: 'Username must start with a lowercase letter or digit.' };
+    return { valid: false, reason: 'The address must start with a lowercase letter or number.' };
   }
   if (!/[a-z0-9]$/.test(trimmed)) {
-    return { valid: false, reason: 'Username must end with a lowercase letter or digit.' };
+    return { valid: false, reason: 'The address must end with a lowercase letter or number.' };
   }
   if (!USERNAME_REGEX.test(trimmed)) {
-    return { valid: false, reason: 'Username may only contain lowercase letters, digits, and hyphens.' };
+    return { valid: false, reason: 'The address may only contain lowercase letters, numbers, and hyphens.' };
   }
   if (RESERVED_USERNAMES.has(trimmed)) {
     return { valid: false, reason: 'This username is reserved and cannot be used.' };
@@ -819,7 +820,10 @@ export function validateUsername(username: string): UsernameValidationResult {
 export function sanitiseUsernameInput(value: string): string {
   return value
     .toLowerCase()
+    .replace(/[\s_.]+/g, '-')       // "jane doe" and "jane_doe" mean "jane-doe"
     .replace(/[^a-z0-9-]/g, '')    // strip invalid chars
-    .replace(/^-+/, '')             // strip leading hyphens
-    .replace(/-+$/, '');            // strip trailing hyphens
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+/, '');            // strip leading hyphens
+  // A trailing hyphen stays: this runs on every keystroke, and "jane-" is how
+  // everyone types "jane-doe". `validateUsername` reports one left at the end.
 }

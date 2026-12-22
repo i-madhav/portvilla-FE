@@ -99,6 +99,22 @@ export function acceptPayload(
   return payload;
 }
 
+/** What `payload` is about to overwrite, so that Undo can put it back. */
+export function beforeSaving(profile: ProfileDataResponseDto, payload: UpdateProfilePayload): UpdateProfilePayload {
+  const { identity, social, brief, ...lists } = payload;
+  const previous: Record<string, unknown> = {};
+  for (const section of Object.keys(lists) as (keyof typeof lists)[]) previous[section] = profile[section];
+  // Identity merges field by field: a field that was empty has to be cleared, not left out.
+  if (identity) {
+    previous.identity = Object.fromEntries(
+      (Object.keys(identity) as (keyof typeof identity)[]).map((field) => [field, profile.identity[field] ?? null]),
+    );
+  }
+  if (social) previous.social = profile.social;
+  if (brief) previous.brief = { text: profile.brief.text };
+  return previous as UpdateProfilePayload;
+}
+
 /**
  * Whether a description is worth a generation: the API's bounds, measured on
  * the trimmed text the client sends, so padding never gets a button enabled.

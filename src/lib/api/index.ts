@@ -12,6 +12,7 @@ export {
   AuthenticatedApiClient,
   apiClient,
   authClient,
+  refreshAccessToken,
   setUnauthorizedHandler,
   setTokenRefresher,
   type RequestOptions,
@@ -25,7 +26,7 @@ export {
   onSessionEndedElsewhere,
 } from './tokenStore';
 
-export { isTokenExpired } from './jwt';
+export { isTokenExpired, tokenSubject } from './jwt';
 
 export { publicProfileLabel, publicProfileUrl } from './publicProfile';
 

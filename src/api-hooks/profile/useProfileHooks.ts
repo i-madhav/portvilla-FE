@@ -90,8 +90,8 @@ export function useProfilePreview(enabled = true) {
  * {@link useUpdateProfile}, the one write path.
  */
 export function useGenerateProfile() {
-  return useMutation<ProfileDraftResponseDto, Error, GenerateProfilePayload>({
-    mutationFn: (payload) => generateProfileApi(payload),
+  return useMutation<ProfileDraftResponseDto, Error, GenerateProfilePayload & { signal?: AbortSignal }>({
+    mutationFn: ({ signal, ...payload }) => generateProfileApi(payload, signal),
   });
 }
 
@@ -179,13 +179,14 @@ function useMutationCallbacks() {
   );
 
   const onMutationError = useCallback(
-    (error: Error, title: string) => {
+    (error: Error, title: string | null) => {
       dispatch(setMutating(false));
       // A canceled request means the caller moved on — the component unmounted
       // or a newer request superseded this one. Nothing failed, so there is
       // nothing to tell the user about.
       if (isCanceled(error)) return;
       dispatch(setMutationError(error.message));
+      if (title === null) return;
       showToast({
         type: 'error',
         title,
@@ -252,7 +253,7 @@ export function useCreateProfile() {
     onMutate: onMutateStart,
     onSuccess: (data) => {
       onMutationSuccess(data);
-      queryClient.invalidateQueries({ queryKey: profileKeys.own() });
+      queryClient.setQueryData(profileKeys.own(), data);
       queryClient.invalidateQueries({ queryKey: profileKeys.preview() });
     },
     onError: (error) => {
@@ -261,8 +262,18 @@ export function useCreateProfile() {
   });
 }
 
-/** Update the authenticated user's profile (partial update). */
-export function useUpdateProfile() {
+/**
+ * Update the authenticated user's profile (partial update).
+ *
+ * `quiet` leaves the error to the caller: the dashboard's autosave reports it in
+ * the top bar beside a Retry, where a toast would say it twice.
+ *
+ * Success is never toasted. Setup shows it by moving on and the dashboard by its
+ * save status. The response is the whole profile, so it goes straight into the
+ * cache — refetching after every save raced the next one and could put an older
+ * profile back on screen.
+ */
+export function useUpdateProfile({ quiet = false }: { quiet?: boolean } = {}) {
   const { onMutateStart, onMutationSuccess, onMutationError } = useMutationCallbacks();
   const queryClient = useQueryClient();
 
@@ -270,12 +281,12 @@ export function useUpdateProfile() {
     mutationFn: (payload) => updateProfileApi(payload),
     onMutate: onMutateStart,
     onSuccess: (data) => {
-      onMutationSuccess(data, 'Profile updated');
-      queryClient.invalidateQueries({ queryKey: profileKeys.own() });
+      onMutationSuccess(data);
+      queryClient.setQueryData(profileKeys.own(), data);
       queryClient.invalidateQueries({ queryKey: profileKeys.preview() });
     },
     onError: (error) => {
-      onMutationError(error, 'Profile update failed');
+      onMutationError(error, quiet ? null : 'Couldn’t save your changes');
     },
   });
 }
@@ -295,12 +306,12 @@ export function useUploadResume() {
     mutationFn: (file) => uploadResumeApi(file),
     onMutate: onMutateStart,
     onSuccess: (data) => {
-      onMutationSuccess(data.profile, 'Resume uploaded');
-      queryClient.invalidateQueries({ queryKey: profileKeys.own() });
+      onMutationSuccess(data.profile);
+      queryClient.setQueryData(profileKeys.own(), data.profile);
       queryClient.invalidateQueries({ queryKey: profileKeys.preview() });
     },
     onError: (error) => {
-      onMutationError(error, 'Resume upload failed');
+      onMutationError(error, null); // the step says so beside a retry
     },
   });
 }

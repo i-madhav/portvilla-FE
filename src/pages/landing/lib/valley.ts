@@ -1,13 +1,10 @@
-import { FRAME, LAYER_COUNT, type IntroFrame } from './introFrame';
+import { FRAME, type IntroFrame } from './introFrame';
 
 /*
  * The valley's layers and light, painted from one `introFrame`. The intro
  * paints it every frame; `ValleyScene` paints it once, frozen at a given p.
  * Lengths are frame units times the frame's scale `s` (CSS px per unit).
  */
-
-/* Recoloured scene layers, back to front (launch 1.6, step 1); their paint order is in landing.css. */
-export const LAYERS = Array.from({ length: LAYER_COUNT }, (_, i) => `/scene/l${i + 1}.webp`);
 
 /* Light layers are drawn at this half-size (frame units) and scaled to the glow they show. */
 export const LIGHT_R = 300;

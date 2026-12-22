@@ -5,6 +5,7 @@ import { OverviewView } from './views/OverviewView';
 import { ConversationsView } from './views/ConversationsView';
 import { KnowledgeView } from './views/KnowledgeView';
 import { AccessView } from './views/AccessView';
+import { SpecimenView } from './views/SpecimenView';
 
 // The two modules that import `demo.css` load lazily. These routes mount in
 // dev only (`@routes/index`), and a CSS import reached statically would still
@@ -42,6 +43,7 @@ export const demoDashboardRoutes: RouteObject[] = [
       { path: 'conversations', element: <ConversationsView /> },
       { path: 'knowledge', element: <KnowledgeView /> },
       { path: 'access', element: <AccessView /> },
+      { path: 'specimen', element: <SpecimenView /> },
     ],
   },
   {

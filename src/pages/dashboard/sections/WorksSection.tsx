@@ -1,148 +1,156 @@
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { EntityType, WorkEntryDto } from '@typings/profileApi';
-import { STAGE_SUMMARY_MAX_LENGTH } from '@typings/profileApi';
-import { CheckboxField, Field, InputField, Notice, SelectField, TextareaField } from '@shared-components/ui';
-import { RepeatableList } from '@shared-components/forms/RepeatableList';
-import { ChipInput } from '@shared-components/forms/ChipInput';
+import { CheckboxField, Icon, SelectField, Tag, TextareaField } from '@shared-components/ui';
+import { TagsField } from '@shared-components/forms/TagsField';
 import { ImageField } from '@shared-components/forms/ImageField';
+import { UrlField } from '@shared-components/forms/UrlField';
+import { WorkFields } from '@shared-components/profile-fields/WorkFields';
 import { emptyWork } from '@app/lib/profile/entryFactories';
 import { entityCopy } from '@app/lib/profile/entityCopy';
-import { WORK_STATUS_LABELS, toOptions, workTypesFor } from '@app/lib/profile/options';
-import { arrayToCsv, csvToArray } from '@app/lib/ui/formHelpers';
-import { EditableSection } from '../components/EditableSection';
-import { EditActions } from '../components/EditActions';
-import { EmptyText, Entry, EntryList } from '../components/EntryList';
-import { useSectionForm } from '../hooks/useSectionForm';
-import { isHotspotComplete } from '../lib/hotspots';
+import { WORK_STATUS_LABELS, WORK_TYPE_LABELS, toOptions } from '@app/lib/profile/options';
+import { workProblems } from '@app/lib/profile/validation';
+import { formatMonth, initialsOf } from '@app/lib/format';
+import { adoptKeys } from '../lib/autosave';
+import { CollectionEditor, type EntryFieldsProps } from '../components/CollectionEditor';
+import { useDashboard } from '../lib/context';
+import { EntryImage } from './ProofParts';
 import { ScreenshotsEditor } from './ScreenshotsEditor';
 import { StagesEditor } from './StagesEditor';
-import type { SectionProps } from './types';
 
 const STATUS_OPTIONS = toOptions(WORK_STATUS_LABELS);
 
-export function WorksSection({ profile, save }: SectionProps) {
+const WORDS: Record<EntityType, { noun: string; addLabel: string; description: string }> = {
+  individual: { noun: 'project', addLabel: 'Add project', description: 'Projects and samples your agent can use as examples.' },
+  company: { noun: 'product or case study', addLabel: 'Add product or case study', description: 'What you have built and who it helped.' },
+  product: { noun: 'story', addLabel: 'Add story', description: 'Stories and use cases your agent can tell.' },
+  organization: { noun: 'initiative', addLabel: 'Add initiative', description: 'Projects and initiatives your agent can use as examples.' },
+};
+
+const count = (total: number, one: string, many = `${one}s`) => (total ? `${total} ${total === 1 ? one : many}` : null);
+const imageCount = (work: WorkEntryDto) => (work.coverImage ? 1 : 0) + work.screenshots.filter((shot) => shot.url).length;
+
+function WorkEntry({ work }: { work: WorkEntryDto }) {
+  const holds = [count(imageCount(work), 'image'), count(work.stages.length, 'stage')].filter(Boolean).join(' · ');
+  return (
+    <>
+      <EntryImage src={work.coverImage ?? work.screenshots.find((shot) => shot.url)?.url ?? null} shape="cover" fallback={initialsOf(work.name)} />
+      <span className="pv-entry-top">
+        <span className="pv-entry-name">{work.name}</span>
+        {work.featured ? <Tag tone="accent">Featured</Tag> : null}
+      </span>
+      <span className="pv-entry-text">{work.tagline || work.description || 'No description yet'}</span>
+      {work.highlights[0] ? <span className="pv-entry-point"><Icon name="trending" size="sm" /><span>{work.highlights[0]}</span></span> : null}
+      <span className="pv-entry-meta">{[WORK_TYPE_LABELS[work.type], work.date && formatMonth(work.date), holds].filter(Boolean).join(' · ')}</span>
+    </>
+  );
+}
+
+/** The work itself: the list, and a panel with the basics first and the rest folded away. */
+export function WorksSection() {
+  const { profile, save, saveWithUndo } = useDashboard();
   const entityType = profile.identity.entityType;
-  const copy = entityCopy(entityType);
+  const words = WORDS[entityType];
 
   return (
-    <EditableSection
-      title={copy.works}
-      description="Concrete examples your agent can use to support the story."
-      view={
-        profile.works.length === 0 ? (
-          <EmptyText>No work added yet. Even one strong example gives your agent a lot to work with.</EmptyText>
-        ) : (
-          <EntryList>
-            {profile.works.map((work, index) => (
-              <Entry
-                key={work.key ?? index}
-                title={work.name}
-                meta={work.stages.length > 0
-                  ? `${work.stages.length}-part story · ${work.stages.map((stage) => stage.label).filter(Boolean).join(' → ')}`
-                  : work.tagline ?? undefined}
-                description={work.description}
-                chips={work.technologies}
-                href={work.url}
-              />
-            ))}
-          </EntryList>
-        )
-      }
-      edit={({ done }) => <WorksEdit initial={profile.works} entityType={entityType} save={save} done={done} />}
+    <CollectionEditor
+      title={entityCopy(entityType).works}
+      description={words.description}
+      noun={words.noun}
+      addLabel={words.addLabel}
+      empty={{ title: 'Nothing added yet', reason: 'Even one strong example gives your agent something specific to talk about.' }}
+      items={profile.works}
+      nameOf={(work) => work.name}
+      layout="cards"
+      renderEntry={(work) => <WorkEntry work={work} />}
+      makeEmpty={() => emptyWork(entityType)}
+      problemsOf={workProblems}
+      renderFields={(fields) => <WorkForm {...fields} entityType={entityType} />}
+      onChange={(works) => save({ works })}
+      onChangeWithUndo={(message, works, previous) => saveWithUndo(message, { works }, { works: previous })}
     />
   );
 }
 
-function WorksEdit({ initial, entityType, save, done }: {
-  initial: WorkEntryDto[];
-  entityType: EntityType;
-  save: SectionProps['save'];
-  done: () => void;
-}) {
-  const [items, setItems] = useState<WorkEntryDto[]>(initial);
-  const form = useSectionForm(save, done);
-  const copy = entityCopy(entityType);
-  const types = workTypesFor(entityType);
-  // The API caps a spoken line and rejects the whole PATCH past it. Catching it
-  // here keeps the save from failing with a toast that names nothing.
-  const hasOverlongSummary = items.some((work) => work.stages.some((stage) => stage.summary.length > STAGE_SUMMARY_MAX_LENGTH));
-  // The API now requires a date on every work — a product with no time anchor
-  // isn't narratable as part of an arc. Caught here for the same reason.
-  const hasMissingDate = items.some((work) => work.name.trim().length > 0 && !work.date.trim());
-  // Every hotspot needs a label and a note; the API rejects the PATCH otherwise.
-  const hasIncompleteHotspot = items.some((work) =>
-    work.screenshots.some((shot) => (shot.hotspots ?? []).some((hotspot) => !isHotspotComplete(hotspot))));
+type WorkFormProps = EntryFieldsProps<WorkEntryDto> & { entityType: EntityType };
+
+function WorkForm({ value, update, problems, entityType }: WorkFormProps) {
+  const { profile } = useDashboard();
+  // Stages and screenshots typed just now have no key here until the next edit.
+  // Take the server's before anything is reordered or removed: the editor
+  // matches keys by position, which would give a moved row its neighbour's.
+  const saved = profile.works.find((work) => (value.key ? work.key === value.key : work.name === value.name && work.date === value.date));
+  const stages = adoptKeys(value.stages, saved?.stages);
+  const screenshots = adoptKeys(value.screenshots, saved?.screenshots);
+  const now = workProblems(value);
+  const images = [value.coverImage ? 'cover' : null, count(value.screenshots.length, 'screenshot')].filter(Boolean).join(', ');
+  const details = [
+    value.repoUrl ? 'repository' : null,
+    count(value.technologies.length, 'technology', 'technologies'),
+    count(value.tags.length, 'tag'),
+    count(value.highlights.length, 'highlight'),
+  ].filter(Boolean).join(', ');
 
   return (
-    <form
-      className="pv-form"
-      onSubmit={form.submit(() => ({
-        works: items
-          .filter((work) => work.name.trim().length > 0)
-          // A part with nothing to say is not a part. Dropping it here keeps an
-          // abandoned "add" from becoming a silent gap in the agent's story.
-          .map((work) => ({
-            ...work,
-            stages: work.stages.filter((stage) => stage.label.trim() && stage.summary.trim()),
-            // A screenshot row the owner added but never uploaded to is not a screenshot.
-            screenshots: work.screenshots.filter((shot) => shot.url),
-          })),
-      }))}
-    >
-      <RepeatableList
-        items={items}
-        onChange={setItems}
-        makeEmpty={() => emptyWork(entityType)}
-        addLabel={copy.addWork}
-        itemNoun="work"
-        emptyHint="No work added yet."
-        renderItem={(item, update, index) => (
-          <>
-            <div className="pv-form-row">
-              <SelectField label="Type" options={types} value={item.type} onChange={(type) => update({ type })} />
-              <InputField label="Name" value={item.name} onChange={(event) => update({ name: event.target.value })} />
-            </div>
-            <InputField label="One-liner" optional maxLength={120} value={item.tagline ?? ''} onChange={(event) => update({ tagline: event.target.value || null })} />
-            <TextareaField label="Description" rows={3} value={item.description} onChange={(event) => update({ description: event.target.value })} />
-            <ImageField label="Cover image" optional kind="workImage" shape="wide" value={item.coverImage} onChange={(coverImage) => update({ coverImage })} />
-            <div className="pv-field-chrome">
-              <span className="pv-label">Screenshots <span className="pv-label-optional">optional</span></span>
-              <ScreenshotsEditor screenshots={item.screenshots} onChange={(screenshots) => update({ screenshots })} />
-            </div>
-            <div className="pv-form-row">
-              <InputField label="Link" optional type="url" placeholder="https://…" value={item.url ?? ''} onChange={(event) => update({ url: event.target.value || null })} />
-              <InputField label="Repository" optional type="url" placeholder="https://github.com/…" value={item.repoUrl ?? ''} onChange={(event) => update({ repoUrl: event.target.value || null })} />
-            </div>
-            <Field label="Built with" optional>
-              {() => (
-                <ChipInput ariaLabel={`Technologies for ${item.name || `work ${index + 1}`}`} values={item.technologies} onChange={(technologies) => update({ technologies })} placeholder="TypeScript, Postgres…" />
-              )}
-            </Field>
-            <Field label="Tags" optional>
-              {() => (
-                <ChipInput ariaLabel={`Tags for ${item.name || `work ${index + 1}`}`} values={item.tags} onChange={(tags) => update({ tags })} placeholder="design-system, fintech…" />
-              )}
-            </Field>
-            <InputField label="Highlights" optional hint="Comma-separated. Short, concrete outcomes." placeholder="Shipped in 6 weeks, 10k users in month one" value={arrayToCsv(item.highlights)} onChange={(event) => update({ highlights: csvToArray(event.target.value) })} />
-            <div className="pv-form-row">
-              <SelectField label="Status" options={STATUS_OPTIONS} value={item.status} onChange={(status) => update({ status })} />
-              <InputField
-                label="Date"
-                type="month"
-                value={item.date}
-                error={item.name.trim() && !item.date.trim() ? 'Required — needed to place this on the timeline.' : undefined}
-                onChange={(event) => update({ date: event.target.value })}
-              />
-              <CheckboxField label="Featured" checked={item.featured} onChange={(event) => update({ featured: event.target.checked })} />
-            </div>
-            <StagesEditor stages={item.stages} onChange={(stages) => update({ stages })} workLabel={item.name || `Work ${index + 1}`} />
-          </>
-        )}
-      />
-      {hasIncompleteHotspot ? (
-        <Notice>Give every hotspot a name and a line for your agent before saving — or remove the ones you don’t need.</Notice>
-      ) : null}
-      <EditActions onCancel={done} saving={form.saving} disabled={hasOverlongSummary || hasMissingDate || hasIncompleteHotspot} />
-    </form>
+    <>
+      <WorkFields value={value} update={update} problems={problems} entityType={entityType} />
+
+      <Group title="Images" holds={now.screenshots ? 'needs attention' : images || 'none yet'} problem={problems.screenshots}>
+        <ImageField label="Cover image" optional kind="workImage" shape="wide" value={value.coverImage} onChange={(coverImage) => update({ coverImage })} />
+        <ScreenshotsEditor screenshots={screenshots} onChange={(screenshots) => update({ screenshots })} showProblems={Boolean(problems.screenshots)} />
+      </Group>
+
+      <Group title="Story, stage by stage" holds={now.stages ? 'needs attention' : count(value.stages.length, 'stage') ?? 'none yet'} problem={problems.stages}>
+        <StagesEditor stages={stages} onChange={(stages) => update({ stages })} showProblems={Boolean(problems.stages)} />
+      </Group>
+
+      <Group title="Details" holds={now.repoUrl ? 'needs attention' : details || 'nothing added'} problem={problems.repoUrl}>
+        <div className="pv-form-row">
+          <SelectField label="Status" options={STATUS_OPTIONS} value={value.status} onChange={(status) => update({ status })} />
+          <CheckboxField label="Featured" checked={value.featured} onChange={(event) => update({ featured: event.target.checked })} />
+        </div>
+        <UrlField label="Repository" optional placeholder="https://github.com/…" value={value.repoUrl} error={problems.repoUrl} onChange={(repoUrl) => update({ repoUrl })} />
+        <TagsField label="Built with" values={value.technologies} onChange={(technologies) => update({ technologies })} />
+        <TagsField label="Tags" values={value.tags} onChange={(tags) => update({ tags })} />
+        <HighlightsField highlights={value.highlights} onChange={(highlights) => update({ highlights })} />
+      </Group>
+    </>
+  );
+}
+
+/** A folded part of the form that says on its line how much it holds. */
+function Group({ title, holds, problem, children }: { title: string; holds: string; problem?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => { if (problem) setOpen(true); }, [problem]);
+
+  // Hidden, not unmounted: folding must not cancel an upload.
+  return (
+    <details className="pv-work-group" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary className="pv-focusable">
+        <Icon name="chevron-down" size="sm" />
+        <span className="pv-work-group-title">{title}</span>
+        <span className="pv-work-group-holds">{holds}</span>
+      </summary>
+      <div className="pv-form">{children}</div>
+    </details>
+  );
+}
+
+/** One per line, because an outcome often has a comma in it. */
+function HighlightsField({ highlights, onChange }: { highlights: string[]; onChange: (next: string[]) => void }) {
+  // The box keeps its own text: trimming while typing would eat the new line.
+  const [text, setText] = useState(highlights.join('\n'));
+  return (
+    <TextareaField
+      label="Highlights"
+      optional
+      rows={3}
+      hint="Short, concrete outcomes, one per line."
+      placeholder={'Shipped in 6 weeks\n10k users in month one'}
+      value={text}
+      onChange={(event) => {
+        setText(event.target.value);
+        onChange(event.target.value.split('\n').map((line) => line.trim()).filter(Boolean));
+      }}
+    />
   );
 }

@@ -1,111 +1,121 @@
 import { useState } from 'react';
-import { Button, InputField, SelectField, TextareaField } from '@shared-components/ui';
-import { EntityType as EntityTypeEnum } from '@typings/profileApi';
+import { Button, Icon, InputField, SelectField, TextareaField } from '@shared-components/ui';
+import { entityCopy } from '@app/lib/profile/entityCopy';
+import { IDENTITY_WORDING, limitNote } from '@app/lib/profile/identityWording';
 import { ENTITY_TYPE_LABELS, toOptions } from '@app/lib/profile/options';
 import { StepActions } from '../components/StepActions';
+import { StepForm, type StepProps } from '../components/StepForm';
 import { StepHeader } from '../components/StepHeader';
 import type { IdentityStepData } from '../lib/onboardingData';
 
-interface IdentityStepProps {
-  initial: IdentityStepData;
-  onContinue: (data: IdentityStepData) => void;
-  /** Back to the Describe path, carrying what was typed here. */
-  onDescribeInstead: (data: IdentityStepData) => void;
-  busy: boolean;
-}
 
 const ENTITY_OPTIONS = toOptions(ENTITY_TYPE_LABELS);
+const NAME_ID = 'pv-name';
 
-export function IdentityStep({ initial, onContinue, onDescribeInstead, busy }: IdentityStepProps) {
-  const [data, setData] = useState<IdentityStepData>(initial);
-  // Seven fields at once read as a wall. Only `name` is actually required, so
-  // the rest of the long tail stays folded until asked for.
-  const [expanded, setExpanded] = useState(
-    () => !!(initial.about || initial.location || initial.foundedOrBorn || initial.industry || initial.availability),
-  );
+const withLimit = (hint: string, value: string, max: number): string =>
+  [hint, limitNote(value, max)].filter(Boolean).join(' ');
 
-  const set = <K extends keyof IdentityStepData>(key: K) => (value: IdentityStepData[K]) =>
-    setData((prev) => ({ ...prev, [key]: value }));
+/** Who the agent speaks for. Only the name is required; creates the profile on this path. */
+export function IdentityStep({ flow }: StepProps) {
+  const { data, patch } = flow;
+  const { identity } = data;
+  const wording = IDENTITY_WORDING[identity.entityType];
+  const set = <K extends keyof IdentityStepData>(key: K, value: IdentityStepData[K]) =>
+    patch({ identity: { ...identity, [key]: value } });
 
-  const canContinue = data.name.trim().length > 0 && !busy;
-  const isIndividual = data.entityType === EntityTypeEnum.Individual;
+  const extras = [identity.about, identity.location, identity.foundedOrBorn, identity.industry, identity.availability];
+  const [open, setOpen] = useState(() => extras.some(Boolean));
+  const unnamed = !identity.name.trim();
+
+  const submit = () => {
+    if (unnamed) document.getElementById(NAME_ID)?.focus();
+    void flow.next();
+  };
 
   return (
-    <form
-      className="pv-step-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!canContinue) return;
-        onContinue(data);
-      }}
-    >
+    <StepForm flow={flow} onSubmit={submit}>
       <StepHeader
-        title="Give your agent the essentials"
-        subtitle="Start with the facts it needs to introduce and represent you accurately. You can add depth later."
+        title="The essentials"
+        subtitle="Only the name is needed. You can add or change the rest later."
       />
 
-      <SelectField id="pv-entity" label="This profile is for" options={ENTITY_OPTIONS} value={data.entityType} onChange={set('entityType')} />
+      <SelectField
+        id="pv-entity"
+        label="This profile is for"
+        hint={`Your agent talks about ${identity.entityType === 'individual' ? 'a person' : `${entityCopy(identity.entityType).article} ${entityCopy(identity.entityType).noun}`}.`}
+        options={ENTITY_OPTIONS}
+        value={identity.entityType}
+        onChange={(entityType) => set('entityType', entityType)}
+      />
 
       <InputField
-        id="pv-name"
-        label={isIndividual ? 'Your name' : 'Name'}
+        id={NAME_ID}
+        label={wording.name}
         required
-        value={data.name}
-        onChange={(e) => set('name')(e.target.value)}
-        placeholder={isIndividual ? 'Jane Doe' : 'Acme Corp'}
-        autoFocus
+        hint="Your agent uses this name."
+        error={flow.problem && unnamed ? 'Add a name.' : null}
+        value={identity.name}
+        onChange={(event) => set('name', event.target.value)}
+        placeholder={wording.nameExample}
+        autoFocus={unnamed}
       />
 
       <InputField
         id="pv-tagline"
         label="Tagline"
         optional
-        hint="One line your agent can use to explain what you do."
-        value={data.tagline}
-        onChange={(e) => set('tagline')(e.target.value)}
-        placeholder="Full-stack engineer building developer tools"
+        hint={withLimit('One line. Your agent introduces you with it.', identity.tagline, 120)}
         maxLength={120}
+        value={identity.tagline}
+        onChange={(event) => set('tagline', event.target.value)}
+        placeholder={wording.taglineExample}
       />
 
       <TextareaField
         id="pv-bio"
         label="Short bio"
         optional
-        hint="Your agent uses this to introduce you. A couple of sentences is plenty."
-        value={data.bio}
-        onChange={(e) => set('bio')(e.target.value)}
-        placeholder="I design and build systems that…"
-        rows={3}
+        hint={withLimit('A couple of sentences for your page. Your agent draws on it while About is empty.', identity.bio, 500)}
         maxLength={500}
+        rows={3}
+        value={identity.bio}
+        onChange={(event) => set('bio', event.target.value)}
+        placeholder={wording.bioExample}
       />
 
-      <div>
-        <Button variant="ghost" icon={expanded ? 'chevron-up' : 'chevron-down'} onClick={() => setExpanded((v) => !v)} aria-expanded={expanded}>
-          {expanded ? 'Fewer details' : 'Add location, industry, availability'}
-        </Button>
-      </div>
-
-      {expanded ? (
-        <>
-          <TextareaField id="pv-about" label="About" optional hint="The longer story, if you want one." value={data.about} onChange={(e) => set('about')(e.target.value)} placeholder="Background, what drives you, what you're building…" rows={4} maxLength={2000} />
+      <details className="pv-more" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+        <summary className="pv-more-summary pv-focusable">
+          <span className="pv-more-title">More details, optional</span>
+          <span className="pv-small">About, location, {wording.since.toLowerCase()}, industry, availability</span>
+          <Icon name="chevron-down" />
+        </summary>
+        <div className="pv-step-form pv-more-body">
+          <TextareaField
+            id="pv-about"
+            label="About"
+            optional
+            hint={withLimit('The longer story. Your agent knows it from the start of a call.', identity.about, 2000)}
+            maxLength={2000}
+            rows={4}
+            value={identity.about}
+            onChange={(event) => set('about', event.target.value)}
+            placeholder={wording.aboutExample}
+          />
           <div className="pv-form-row">
-            <InputField id="pv-location" label="Location" optional value={data.location} onChange={(e) => set('location')(e.target.value)} placeholder="Berlin, DE" />
-            <InputField id="pv-industry" label="Industry" optional value={data.industry} onChange={(e) => set('industry')(e.target.value)} placeholder="Fintech" />
-            <InputField id="pv-founded" label={isIndividual ? 'Born' : 'Founded'} optional value={data.foundedOrBorn} onChange={(e) => set('foundedOrBorn')(e.target.value)} placeholder="2019" />
+            <InputField id="pv-location" label="Location" optional hint="Shown on your page." value={identity.location} onChange={(event) => set('location', event.target.value)} placeholder="Berlin, DE" />
+            <InputField id="pv-founded" label={wording.since} optional hint="Shown on your intro slide." value={identity.foundedOrBorn} onChange={(event) => set('foundedOrBorn', event.target.value)} placeholder="2019" />
           </div>
-          <InputField id="pv-availability" label="Availability" optional hint="Shown as a badge on your profile." value={data.availability} onChange={(e) => set('availability')(e.target.value)} placeholder="Open to freelance" />
-        </>
-      ) : null}
+          <InputField id="pv-industry" label="Industry" optional hint="Shown on your page." value={identity.industry} onChange={(event) => set('industry', event.target.value)} placeholder="Fintech" />
+          <InputField id="pv-availability" label="Availability" optional hint="Highlighted on your page." value={identity.availability} onChange={(event) => set('availability', event.target.value)} placeholder={wording.availabilityExample} />
+        </div>
+      </details>
 
-      <StepActions continueLabel="Save core context" disabled={!canContinue} busy={busy} disabledHint="Add your name to continue." />
+      <StepActions flow={flow} allowFinish={flow.profileCreated} />
 
-      {/* The point where this stops being a draft and starts saving to the
-          agent's knowledge record. Visibility may still be private. */}
-      <p className="pv-small pv-step-note">Your agent’s knowledge record starts here. Every later step saves as you go.</p>
-
-      <Button variant="ghost" className="pv-step-switch" onClick={() => onDescribeInstead(data)} disabled={busy}>
-        Describe it in one go instead
+      <Button variant="tertiary" size="lg" className="pv-step-switch" onClick={() => flow.switchPath('generated')} disabled={flow.busy}>
+        Let AI draft it from a description
       </Button>
-    </form>
+      <p className="pv-small pv-step-note">What you’ve typed here is kept.</p>
+    </StepForm>
   );
 }

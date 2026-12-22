@@ -1,70 +1,123 @@
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { SocialDto } from '@typings/profileApi';
-import { InputField, SelectField } from '@shared-components/ui';
+import { InputField } from '@shared-components/ui';
 import { RepeatableList } from '@shared-components/forms/RepeatableList';
+import { UrlField } from '@shared-components/forms/UrlField';
+import { SocialLinkFields } from '@shared-components/profile-fields/SocialLinkFields';
 import { emptySocialLink, type SocialLink } from '@app/lib/profile/entryFactories';
-import { SOCIAL_PLATFORMS, titleCase } from '@app/lib/profile/options';
-import { orNull } from '@app/lib/ui/formHelpers';
+import { emailProblem, normaliseUrl, socialLinkProblems } from '@app/lib/profile/validation';
 import { StepActions } from '../components/StepActions';
+import { StepForm, type StepProps } from '../components/StepForm';
 import { StepHeader } from '../components/StepHeader';
 
-interface ContactStepProps {
-  initial: SocialDto;
-  onSubmit: (social: SocialDto) => void;
-  busy: boolean;
+const PLATFORM_HOSTS: Record<string, string> = {
+  'github.com': 'github',
+  'linkedin.com': 'linkedin',
+  'x.com': 'x',
+  'twitter.com': 'x',
+  'dribbble.com': 'dribbble',
+  'behance.net': 'behance',
+  'youtube.com': 'youtube',
+  'youtu.be': 'youtube',
+  'instagram.com': 'instagram',
+};
+
+function platformOf(url: string): string | undefined {
+  try {
+    const { hostname } = new URL(normaliseUrl(url));
+    return Object.entries(PLATFORM_HOSTS).find(([host]) => hostname === host || hostname.endsWith(`.${host}`))?.[1];
+  } catch {
+    return undefined; // still being typed
+  }
 }
 
-const PLATFORM_OPTIONS = SOCIAL_PLATFORMS.map((platform) => ({ value: platform, label: titleCase(platform) }));
+/** The last step: what the agent hands a visitor who wants the real person. */
+export function ContactStep({ flow }: StepProps) {
+  const { social } = flow.data;
+  const linksLabel = useId();
+  const [emailLeft, setEmailLeft] = useState(false);
+  // Rows whose platform was picked by hand. Keyed by the row object, so removing and undoing keeps it.
+  const picked = useRef(new WeakSet<SocialLink>());
 
-export function ContactStep({ initial, onSubmit, busy }: ContactStepProps) {
-  const [links, setLinks] = useState<SocialLink[]>(initial.links);
-  const [email, setEmail] = useState(initial.email ?? '');
-  const [phone, setPhone] = useState(initial.phone ?? '');
-  const [calendarUrl, setCalendarUrl] = useState(initial.calendarUrl ?? '');
+  const change = (partial: Partial<SocialDto>) => flow.patch({ social: { ...social, ...partial } });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSubmit({
-      links: links.filter((l) => l.url.trim()),
-      email: orNull(email),
-      phone: orNull(phone),
-      calendarUrl: orNull(calendarUrl),
+  /** A pasted link chooses its platform, unless the owner already has. */
+  const changeLinks = (next: SocialLink[]) => {
+    const edited = next.length === social.links.length;
+    change({
+      links: !edited ? next : next.map((link, index) => {
+        const before = social.links[index];
+        if (link === before) return link;
+        if (link.platform !== before.platform || picked.current.has(before)) {
+          picked.current.add(link);
+          return link;
+        }
+        // Only the untouched default, or a platform that came from the old link, may change.
+        const automatic = before.platform === emptySocialLink().platform || before.platform === platformOf(before.url);
+        const platform = automatic ? platformOf(link.url) : undefined;
+        return platform ? { ...link, platform } : link;
+      }),
     });
   };
 
+  // Enter submits without leaving the field, so links are completed here too.
+  const submit = () => {
+    change({
+      calendarUrl: normaliseUrl(social.calendarUrl ?? '') || null,
+      links: social.links.map((link) => ({ ...link, url: normaliseUrl(link.url) })),
+    });
+    void flow.next();
+  };
+
   return (
-    <form className="pv-step-form" onSubmit={handleSubmit}>
+    <StepForm flow={flow} onSubmit={submit}>
       <StepHeader
-        title="How should people reach you?"
-        subtitle="Last one. Your agent points visitors here when they want to talk to the real you."
+        title="How can visitors reach you?"
+        subtitle="Visitors see your booking link and links as buttons, and your agent offers them. Email and phone stay private. Every field is optional."
       />
 
-      <InputField id="pv-email" label="Email" optional type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+      <InputField
+        label="Email"
+        type="email"
+        autoComplete="email"
+        placeholder="you@example.com"
+        hint="Private: only you see it."
+        value={social.email ?? ''}
+        error={emailLeft || flow.problem ? emailProblem(social.email) : null}
+        onChange={(event) => change({ email: event.target.value || null })}
+        onBlur={() => setEmailLeft(true)}
+      />
+      <UrlField
+        label="Booking link"
+        hint="A page where visitors can pick a time, such as Cal.com or Calendly."
+        value={social.calendarUrl}
+        onChange={(calendarUrl) => change({ calendarUrl: calendarUrl || null })}
+      />
+      <InputField
+        label="Phone"
+        type="tel"
+        autoComplete="tel"
+        hint="Private too. Include the country code."
+        value={social.phone ?? ''}
+        onChange={(event) => change({ phone: event.target.value || null })}
+      />
 
-      <div className="pv-form-row">
-        <InputField id="pv-phone" label="Phone" optional type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+49 …" />
-        <InputField id="pv-calendar" label="Booking link" optional type="url" value={calendarUrl} onChange={(e) => setCalendarUrl(e.target.value)} placeholder="https://cal.com/you" />
-      </div>
-
-      <div className="pv-field-chrome">
-        <span className="pv-label">Profiles &amp; links</span>
+      <div className="pv-field-chrome" role="group" aria-labelledby={linksLabel}>
+        <span className="pv-label" id={linksLabel}>Profiles and links</span>
         <RepeatableList
-          items={links}
-          onChange={setLinks}
+          items={social.links}
+          onChange={changeLinks}
           makeEmpty={emptySocialLink}
           addLabel="Add a link"
           itemNoun="link"
-          emptyHint="GitHub, LinkedIn, your site — wherever your work already lives."
-          renderItem={(item, update, index) => (
-            <div className="pv-form-row">
-              <SelectField id={`pv-link-platform-${index}`} label="Platform" options={PLATFORM_OPTIONS} value={item.platform as (typeof SOCIAL_PLATFORMS)[number]} onChange={(platform) => update({ platform })} />
-              <InputField id={`pv-link-url-${index}`} label="URL" type="url" value={item.url} onChange={(e) => update({ url: e.target.value })} placeholder="https://…" />
-            </div>
+          emptyHint="Your website, GitHub, LinkedIn or anywhere else visitors can find you."
+          renderItem={(link, update) => (
+            <SocialLinkFields value={link} update={update} problems={flow.problem ? socialLinkProblems(link) : {}} />
           )}
         />
       </div>
 
-      <StepActions continueLabel="Finish setup" busy={busy} />
-    </form>
+      <StepActions flow={flow} label="Finish setup" />
+    </StepForm>
   );
 }

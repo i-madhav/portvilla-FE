@@ -8,17 +8,12 @@
  * symmetric.
  */
 
+import { CAM_START, layersAt } from '@app/lib/valley/layers';
+
 export const FRAME = { w: 1040, h: 585, cx: 520 } as const;
 
-/** Layer depths and vertical offsets, as the old three.js tunnel placed them. */
-const LAYER_Z = [0, 1.0, 3.6, 3.0, 6.8, 8.4, 10.0];
-const LAYER_Y = [0, -3, -2.5, -0.3, 0, 0, 0];
-export const LAYER_COUNT = LAYER_Z.length;
-
-/** Camera: starts at 18, pushes in by 8.6; a 60° field of view. */
-const CAM_START = 18;
+/** How far the camera pushes in from CAM_START. */
 const CAM_PUSH = 8.6;
-const VIEW_K = 2 * Math.tan(Math.PI / 6);
 
 /** The orb: hidden behind the far ridge → just above centre, growing as it nears. Disc diameters. */
 export const ORB = { y0: 390, y1: 262, d0: 70, d1: 170, d2: 250 } as const;
@@ -87,15 +82,8 @@ export function introFrame(p: number, hero: HeroPlace = HERO): IntroFrame {
 
   const cam = CAM_START - CAM_PUSH * ease(seg(0, 0.55));
   const tilt = 60 * smooth(seg(0.1, 0.5));
-  const layers = LAYER_Z.map((z, i) => {
-    const d = cam - z;
-    if (d < 0.6) return { y: 0, scale: 1, opacity: 0 };
-    return {
-      y: -(LAYER_Y[i] / (VIEW_K * d)) * FRAME.h + tilt,
-      scale: (CAM_START - z) / d,
-      opacity: d < 1.6 ? d - 0.6 : 1,
-    };
-  });
+  const layers = layersAt(cam).map((layer) =>
+    layer.opacity === 0 ? { y: 0, scale: 1, opacity: 0 } : { ...layer, y: layer.y * FRAME.h + tilt });
 
   /* The orb rises straight up the centre line, comes toward you, then settles in the hero. */
   const rise = smooth(seg(0, 0.24));

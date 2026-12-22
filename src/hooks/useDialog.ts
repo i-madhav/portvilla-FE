@@ -32,6 +32,9 @@ function openerOf(active: Element | null): HTMLElement | null {
   return active instanceof HTMLElement ? active : null;
 }
 
+/** Open dialogs, newest last. Only the newest answers the keyboard. */
+const stack: symbol[] = [];
+
 /**
  * The behaviour every dialog owes its user: Escape closes it, focus moves in
  * on open and returns to the opener on close, and Tab stays inside while it is
@@ -53,7 +56,10 @@ export function useDialog(open: boolean, onClose: () => void) {
     opener.current = openerOf(document.activeElement);
     ref.current?.focus();
 
+    const self = Symbol('dialog');
+    stack.push(self);
     const onKeyDown = (event: KeyboardEvent) => {
+      if (stack[stack.length - 1] !== self) return;
       if (event.key === 'Escape') {
         event.stopPropagation();
         close.current();
@@ -76,6 +82,7 @@ export function useDialog(open: boolean, onClose: () => void) {
     document.addEventListener('keydown', onKeyDown, true);
     return () => {
       document.removeEventListener('keydown', onKeyDown, true);
+      stack.splice(stack.indexOf(self), 1);
       opener.current?.focus?.();
     };
   }, [open]);

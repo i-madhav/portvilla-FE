@@ -1,35 +1,43 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useEffect, type ReactNode } from 'react';
 import { useAppDispatch, useAppSelector } from '@stores/store';
 import { clearTokensAndState } from '@stores/authSlice';
-import { isTokenExpired } from '@app/lib/api';
+import { isTokenExpired, refreshAccessToken } from '@app/lib/api';
+import { ROUTES } from '@routes/index';
 
 interface ProtectedRouteProps {
   children?: ReactNode;
 }
 
 /**
- * Protected route — redirects unauthenticated users to the login page.
+ * Protected route — sends signed-out visitors to the login page, which brings
+ * them back here afterwards (`state.from`).
  *
- * A token that is missing *or expired* counts as unauthenticated: this stops an
- * expired token in localStorage from letting the user into a protected page
- * (which would then fire authenticated requests that the server rejects with
- * 401 in a loop).
+ * An expired access token is not signed out while the refresh token is good:
+ * it is exchanged first, and the page waits for that. Rendering before it
+ * finishes would fire requests the server rejects; giving up at once signed
+ * owners out every time they came back to an open tab.
  */
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const dispatch = useAppDispatch();
-  const accessToken = useAppSelector((s) => s.auth.accessToken);
+  const location = useLocation();
+  const { accessToken, refreshToken } = useAppSelector((s) => s.auth);
   const isAuthenticated = !isTokenExpired(accessToken);
+  const canRefresh = !isAuthenticated && !isTokenExpired(refreshToken);
 
-  // Proactively clear a stale/expired token so it isn't reused on the next load.
   useEffect(() => {
-    if (accessToken && !isAuthenticated) {
-      dispatch(clearTokensAndState());
+    if (isAuthenticated) return;
+    if (canRefresh) {
+      // Single-flight: shared with any 401 already refreshing.
+      void refreshAccessToken().then((fresh) => { if (!fresh) dispatch(clearTokensAndState()); });
     }
-  }, [accessToken, isAuthenticated, dispatch]);
+    // Clear a stale token so it isn't reused on the next load.
+    else if (accessToken) dispatch(clearTokensAndState());
+  }, [accessToken, isAuthenticated, canRefresh, dispatch]);
 
+  if (canRefresh) return null;
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={ROUTES.LOGIN} replace state={{ from: `${location.pathname}${location.search}` }} />;
   }
 
   return children ? <>{children}</> : <Outlet />;

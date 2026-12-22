@@ -38,6 +38,7 @@
   --pv-c-moss-rgb: 77 124 15;         /* theme `moss.DEFAULT`     #4D7C0F     */
   --pv-c-lavender-rgb: 221 214 254;   /* landing dawn light only  #DDD6FE     */
   --pv-c-violet-night-rgb: 59 26 120; /* landing ground only      #3B1A78     */
+  --pv-c-night-rgb: 12 10 22;         /* the visitor page's sky   #0C0A16     */
 
   --pv-c-black: rgb(var(--pv-c-black-rgb));
   --pv-c-ink: rgb(var(--pv-c-ink-rgb));
@@ -71,20 +72,14 @@
   --pv-paper-62: rgb(var(--pv-c-paper-rgb) / 0.62);
   --pv-paper-18: rgb(var(--pv-c-paper-rgb) / 0.18);
   --pv-paper-16: rgb(var(--pv-c-paper-rgb) / 0.16);
-  --pv-paper-14: rgb(var(--pv-c-paper-rgb) / 0.14);
   --pv-paper-10: rgb(var(--pv-c-paper-rgb) / 0.1);
-  --pv-paper-06: rgb(var(--pv-c-paper-rgb) / 0.06);
-  --pv-paper-04: rgb(var(--pv-c-paper-rgb) / 0.04);
 
   --pv-white-84: rgb(var(--pv-c-white-rgb) / 0.84);
   --pv-white-76: rgb(var(--pv-c-white-rgb) / 0.76);
 
-  --pv-violet-85: rgb(var(--pv-c-violet-rgb) / 0.85);
-  --pv-violet-62: rgb(var(--pv-c-violet-rgb) / 0.62);
   --pv-violet-50: rgb(var(--pv-c-violet-rgb) / 0.5);
   --pv-violet-45: rgb(var(--pv-c-violet-rgb) / 0.45);
   --pv-violet-28: rgb(var(--pv-c-violet-rgb) / 0.28);
-  --pv-violet-22: rgb(var(--pv-c-violet-rgb) / 0.22);
   --pv-violet-18: rgb(var(--pv-c-violet-rgb) / 0.18);
   --pv-violet-16: rgb(var(--pv-c-violet-rgb) / 0.16);
   --pv-violet-10: rgb(var(--pv-c-violet-rgb) / 0.1);
@@ -94,17 +89,11 @@
 
   --pv-citron-14: rgb(var(--pv-c-citron-rgb) / 0.14);
   --pv-citron-10: rgb(var(--pv-c-citron-rgb) / 0.1);
-  --pv-citron-05: rgb(var(--pv-c-citron-rgb) / 0.05);
 
-  --pv-teal-22: rgb(var(--pv-c-teal-rgb) / 0.22);
   --pv-teal-12: rgb(var(--pv-c-teal-rgb) / 0.12);
   --pv-moss-12: rgb(var(--pv-c-moss-rgb) / 0.12);
 
-  --pv-black-94: rgb(var(--pv-c-black-rgb) / 0.94);
-  --pv-black-82: rgb(var(--pv-c-black-rgb) / 0.82);
-  --pv-black-72: rgb(var(--pv-c-black-rgb) / 0.72);
   --pv-black-50: rgb(var(--pv-c-black-rgb) / 0.5);
-  --pv-black-28: rgb(var(--pv-c-black-rgb) / 0.28);
 
   /* ══ 3 · SEMANTIC ROLES ════════════════════════════════════════════════ */
   /* The demo has two grounds. Anything on the card uses the `on-paper` set;
@@ -139,36 +128,37 @@
   --pv-fg-on-ink-2: var(--pv-paper-82);
   --pv-fg-on-ink-3: var(--pv-paper-62);
   --pv-border-on-ink: var(--pv-paper-18);
-  --pv-border-on-ink-soft: var(--pv-paper-16);
   --pv-fill-on-ink: var(--pv-paper-10);
   --pv-fill-on-ink-strong: var(--pv-paper-16);
-  --pv-fill-on-ink-subtle: var(--pv-paper-04);
-  --pv-highlight-on-ink: var(--pv-paper-10);   /* 1px top edge on raised chips */
 
   /* accent — violet is the action colour on paper, its soft step on ink */
   --pv-accent: var(--pv-c-violet);
   --pv-accent-on-ink: var(--pv-c-violet-soft);
   --pv-accent-tint: var(--pv-violet-10);
   --pv-accent-border: var(--pv-violet-28);
-  --pv-accent-glow: var(--pv-violet-85);
   --pv-link: var(--pv-c-violet-deep);       /* links and schema keys on white */
+  --pv-accent-hover: var(--pv-c-violet-deep);
+  --pv-fg-on-accent: var(--pv-c-white);     /* the action button's label */
 
   /* status — citron is the only "live"/"needs you" colour, and the only place
      a second hue is spent */
   --pv-live: var(--pv-c-citron);
   --pv-live-tint: var(--pv-citron-14);
   --pv-live-halo: var(--pv-citron-10);
-  --pv-live-halo-wide: var(--pv-citron-05);
 
-  /* the animated ground's four fields */
+  /* two more status hues for tags (UI v2): teal for information, moss for
+     success. Both fail as 12px text on white, so a tag carries them as a dot
+     on a tint and keeps its words in ink. */
+  --pv-info: var(--pv-c-teal);
+  --pv-info-tint: var(--pv-teal-12);
+  --pv-success: var(--pv-c-moss);
+  --pv-success-tint: var(--pv-moss-12);
+  --pv-neutral-tint: var(--pv-ink-05);
+
+  /* the split shell's drifting fields (auth, onboarding) */
   --pv-field-violet: var(--pv-violet-50);
   --pv-field-violet-deep: var(--pv-violet-deep-44);
-  --pv-field-teal: var(--pv-teal-22);
-  --pv-field-citron: var(--pv-citron-10);
-  --pv-scrim-near: var(--pv-black-94);
-  --pv-scrim-mid: var(--pv-black-82);
-  --pv-scrim-far: var(--pv-black-72);
-  --pv-scrim-edge: var(--pv-black-28);
+
   --pv-scrim-dialog: var(--pv-black-50);
 
   /* the slide stage — generated art on paper, never above 16% alpha, so the
@@ -192,16 +182,16 @@
   --pv-avatar-tint-b: var(--pv-violet-soft-16);
   --pv-avatar-tint-c: var(--pv-violet-16);
 
-  /* the active nav marker's gradient */
-  --pv-marker-from: var(--pv-violet-62);
-  --pv-marker-to: var(--pv-violet-22);
-  --pv-marker-tail: var(--pv-paper-06);
-
   /* ══ 4 · TYPOGRAPHY ════════════════════════════════════════════════════ */
-  /* Two families, both already loaded by the app's own `@import`. */
+  /* Three families, all loaded by the app's own `@import` (src/index.css). */
   --pv-font-sans: 'Bricolage Grotesque', system-ui, sans-serif;
-  --pv-font-serif: 'Newsreader', Georgia, serif; /* landing display headlines only (launch 1.6, L1) */
+  --pv-font-serif: 'Newsreader', Georgia, serif; /* landing headlines and everything the orb shows or says */
   --pv-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --pv-font-inter: 'Inter', system-ui, sans-serif;
+  /* Roles. Headings always speak in the brand face; running UI text follows
+     the density (Bricolage expressive, Inter in the app — see below). */
+  --pv-font-heading: var(--pv-font-sans);
+  --pv-font-ui: var(--pv-font-sans);
 
   /* Seven steps, ~1.2 ratio. Every piece of text on the screen maps to one of
      these; there are no ad-hoc sizes. 12px is the floor and is reserved for
@@ -223,7 +213,33 @@
   --pv-text-numeral: clamp(72px, 8.9vw, 128px);
   --pv-text-wordmark: clamp(96px, 20.8vw, 300px);
 
-  /* Four weights. Hierarchy is carried by weight before size. */
+  /* The visitor page: words standing in the night. Names and figures are set by
+     their length (`--pv-chars`), so these are the captions and labels. */
+  --pv-text-say: clamp(22px, 2.3vw, 36px);
+  --pv-text-aside: clamp(19px, 1.8vw, 27px);
+  --pv-text-star: clamp(38px, 4.2vw, 66px);
+  --pv-text-star-label: clamp(17px, 1.6vw, 25px);
+  --pv-track-say: -0.02em;
+  --pv-track-star: -0.05em;
+
+  /* Type ROLES. Components read these, not the steps above, wherever the
+     size should follow the density. Expressive values here; the app values
+     are in the `[data-density='app']` block at the end of this file. */
+  --pv-text-ui: var(--pv-text-md);          /* running text, table cells   */
+  --pv-text-meta: var(--pv-text-xs);        /* secondary lines, help text  */
+  --pv-text-lede: var(--pv-text-lg);        /* the line under a page title */
+  --pv-text-label: var(--pv-text-2xs);      /* the name above a field       */
+  --pv-font-label: var(--pv-font-mono);
+  --pv-track-label: var(--pv-track-caps);
+  --pv-case-label: uppercase;
+  --pv-fg-label: var(--pv-fg-3);
+  --pv-pad-field: var(--pv-s-12) var(--pv-s-16);
+  --pv-title-page: var(--pv-text-display);  /* one per view                */
+  --pv-title-section: var(--pv-text-xl);    /* a card or section heading   */
+  --pv-track-title: var(--pv-track-display);
+
+  /* Hierarchy is carried by weight before size. */
+  --pv-weight-light: 300;      /* the serif, at display sizes in the night */
   --pv-weight-regular: 400;
   --pv-weight-medium: 500;
   --pv-weight-semibold: 600;
@@ -275,6 +291,10 @@
   --pv-r-pill: 999px;
   --pv-r-mark-ring: 10px;   /* --pv-r-sm + the ring's 2px offset */
   --pv-r-spectrum: 21px;    /* --pv-r-card + the spectrum's 1px hairline */
+  /* Roles for what used to hard-wire the pill: a button-like control and a
+     tag. Pill in the expressive density, small in the app. */
+  --pv-r-control: var(--pv-r-pill);
+  --pv-r-tag: var(--pv-r-pill);
 
   /* ══ 7 · ELEVATION ═════════════════════════════════════════════════════ */
   /* On paper, depth is the app's hue-tinted shadows. On black they are
@@ -283,8 +303,6 @@
   --pv-shadow-card: 0 10px 28px var(--pv-ink-045);
   --pv-shadow-lift: 0 14px 40px var(--pv-ink-05);
   --pv-shadow-stage: 0 26px 70px var(--pv-ink-08);
-  --pv-halo: 0 0 0 1px var(--pv-paper-06), 0 40px 120px -20px var(--pv-violet-45);
-  --pv-marker-glow: 0 10px 26px -10px var(--pv-accent-glow);
 
   /* ══ 8 · MOTION ════════════════════════════════════════════════════════ */
   --pv-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
@@ -296,25 +314,31 @@
   --pv-t-quick: 200ms;      /* state changes              */
   --pv-t-enter: 280ms;      /* entrances, drawer, collapse */
   --pv-t-settle: 420ms;     /* the marker slide, rail stagger */
+  --pv-t-word: 95ms;        /* between two words the orb says */
+  --pv-t-scene: 900ms;      /* something coming up out of the night */
   --pv-t-stagger: 40ms;     /* between staggered siblings */
 
   --pv-t-spin: 900ms;
   --pv-t-shimmer: 1400ms;
   --pv-t-pulse: 2400ms;
 
-  /* the ground's periods — near-coprime so the composite does not visibly
+  /* the drifting fields' periods (split shell, slide ground) — near-coprime so the composite does not visibly
      repeat, and long enough that nothing reads as looping */
   --pv-t-orbit-a: 68s;
   --pv-t-orbit-b: 53s;
   --pv-t-orbit-c: 89s;
-  --pv-t-crawl-a: 66s;
-  --pv-t-crawl-b: 104s;
 
   /* ══ 9 · SIZE & LAYOUT ═════════════════════════════════════════════════ */
   /* Control heights. 44px is the touch minimum, 32px the pointer minimum. */
   --pv-control-sm: 32px;
   --pv-control-md: 36px;
   --pv-control-lg: 44px;
+  --pv-pad-control: var(--pv-s-16);    /* a button's inline padding, md */
+  --pv-pad-control-lg: var(--pv-s-24); /* …and lg */
+  --pv-pad-card: var(--pv-s-20);       /* a panel's padding */
+  --pv-tag: 20px;           /* a tag's height */
+  --pv-table-head: 36px;    /* `.pv-table` header row */
+  --pv-table-row: 40px;     /* `.pv-table` body row */
   --pv-chip: 28px;          /* nav icon tiles, the brand mark */
   --pv-chip-lg: 36px;       /* source and gap icons */
   --pv-avatar: 48px;        /* empty/error state icons */
@@ -331,18 +355,24 @@
   --pv-opacity-disabled: 0.45;
   --pv-opacity-hint: 0.5;
   --pv-opacity-ring: 0.85;
-  --pv-opacity-grain: 0.34;
-  --pv-opacity-grain-slow: 0.22;
   --pv-opacity-art: 0.4;
   --pv-opacity-dim: 0.42;   /* what the agent is not pointing at, while it points (plan §15) */
 
   --pv-hairline: 1px;
   --pv-rule: 2px;           /* the active tab underline, focus ring width */
 
-  --pv-rail: 252px;
-  --pv-rail-collapsed: 68px;
+  --pv-sidebar: 232px;       /* the owner's ink sidebar (UI v2) */
+  --pv-sidebar-drawer: 280px;/* the same sidebar as a drawer under 1024px */
+  --pv-topbar: 56px;
+  --pv-visitor: 390px;      /* the phone a visitor's page is previewed at, … */
+  --pv-visitor-tall: 780px;
+  --pv-visitor-zoom: 0.72;  /* … and how much of its size is shown */
+  --pv-when: 160px;         /* the date column of a dated entry */
+  --pv-entry-min: 280px;    /* auto-fit track floor for a list's cards */
+  --pv-import-box: 420px;   /* the prompt, and the box its answer goes in */
+  --pv-id-cover: 132px;     /* the cover band on the identity page */
+  --pv-side-panel: 380px;   /* the editor beside a list */
   --pv-inset: 20px;         /* shell padding and overlay insets, one measure */
-  --pv-gap: 20px;           /* rail to card */
   --pv-view: 1180px;
   --pv-view-wide: 1600px;   /* ≥1440px: the dashboard view grows with the screen instead of floating in it */
   --pv-art: 420px;          /* the starburst's drawing surface */
@@ -352,15 +382,13 @@
   --pv-drawer: 440px;
   --pv-modal: 440px;
   --pv-table-min: 760px;
+  --pv-option-min: 200px;   /* auto-fit track floor for option cards side by side */
   --pv-field-min: 180px;    /* auto-fit track floor for side-by-side fields */
   --pv-auth: 448px;         /* the account card */
   --pv-onboarding: 672px;   /* the setup column */
   --pv-profile: 736px;      /* the public profile column */
   --pv-avatar-lg: 64px;     /* profile image on the public page */
   --pv-avatar-sm: 40px;     /* an avatar in a byline: a testimonial's author */
-  --pv-cover: 160px;        /* public profile cover image */
-  --pv-presence: 40px;      /* the agent's presence disc, docked */
-  --pv-presence-lg: 80px;   /* the presence disc, centred */
   --pv-slide-image: 144px;  /* cover image inside a slide */
   --pv-shot-focus: 320px;   /* the cover band while a screenshot is shown whole for a hotspot */
   --pv-kv-label: 112px;     /* key column in read-only key/value rows */
@@ -373,12 +401,9 @@
   --pv-filmstrip-item: 176px; /* one slide on the owner's deck filmstrip */
   --pv-onboarding-wide: 816px; /* the onboarding review step: the public column plus the card's padding */
   --pv-split-aside: 400px;  /* the ink panel's floor in the split shell (auth, onboarding) at ≥1024px */
-  --pv-profile-info: 440px; /* the public page's reading column beside the agent's stage at ≥1024px */
-  --pv-profile-info-min: 340px;
   --pv-present-zoom-md: 1.25; /* Present mode's enlargement on a laptop screen */
   --pv-present-zoom-lg: 1.5;  /* …and on a large display or projector */
 
-  --pv-z-shell: 1;
   --pv-z-overlay: 4;
   --pv-z-dialog: 5;
   --pv-z-toast: 6;
@@ -388,13 +413,65 @@
 /* The shell's insets and reading width change with the viewport; nothing
    else does. Set here so overlays portalled to <body> see the same values. */
 @media (min-width: 1440px) {
-  :root { --pv-inset: var(--pv-s-24); --pv-gap: var(--pv-s-24); --pv-view: var(--pv-view-wide); }
-}
-
-@media (max-width: 1023px) {
-  :root { --pv-gap: var(--pv-s-12); }
+  :root { --pv-inset: var(--pv-s-24); --pv-view: var(--pv-view-wide); }
 }
 
 @media (max-width: 639px) {
-  :root { --pv-inset: var(--pv-s-8); --pv-gap: var(--pv-s-8); }
+  :root { --pv-inset: var(--pv-s-8); }
+}
+
+/* ══ APP DENSITY ═══════════════════════════════════════════════════════════ */
+/* UI v2 (docs/plan/ui-v2, decision 1). The owner's screens are a tool used
+   every day, so under `data-density="app"` the roles take a denser scale:
+   13px Inter text, 20px page titles, 28/32/36px controls with 6px corners,
+   8px flat cards on hairlines. Nothing else changes — components read the
+   same role names in both densities. The visitor page, auth and onboarding
+   never carry the attribute and keep the expressive values above. */
+[data-density='app'] {
+  --pv-font-ui: var(--pv-font-inter);
+
+  --pv-text-ui: 13px;
+  --pv-text-meta: 12px;
+  --pv-text-lede: 13px;
+  --pv-text-label: 12px;
+  --pv-font-label: var(--pv-font-inter);
+  --pv-track-label: normal;
+  --pv-case-label: none;
+  --pv-fg-label: var(--pv-fg-2);
+  --pv-pad-field: var(--pv-s-8) var(--pv-s-12);
+  --pv-title-page: 20px;
+  --pv-title-section: 16px;
+  --pv-track-title: var(--pv-track-snug);
+
+  --pv-control-sm: 28px;
+  --pv-control-md: 32px;
+  --pv-control-lg: 36px;
+  --pv-pad-control: var(--pv-s-12);
+  --pv-pad-control-lg: var(--pv-s-16);
+  --pv-pad-card: var(--pv-s-16);
+
+  --pv-r-control: 6px;
+  --pv-r-tag: var(--pv-r-xs);
+  --pv-r-tile: 6px;
+  --pv-r-field: 6px;
+  --pv-r-card: var(--pv-r-sm);
+  --pv-r-stage: var(--pv-r-sm);
+  --pv-r-spectrum: 9px;     /* --pv-r-card + 1px */
+
+  /* flat white on paper: hairlines carry the structure, not shadows */
+  --pv-surface: var(--pv-c-white);
+  --pv-field: var(--pv-c-white);
+  --pv-shadow-card: none;
+}
+
+/* Fields drop to the UI size only with a fine pointer: on touch screens
+   anything under 16px makes iOS zoom on focus. */
+@media (pointer: fine) {
+  [data-density='app'] { --pv-text-field: 13px; }
+}
+
+/* Touch keeps its targets (design.md §10.4): the dense heights are for a
+   mouse. The type and corners stay dense. */
+@media (pointer: coarse) {
+  [data-density='app'] { --pv-control-sm: 44px; --pv-control-md: 44px; --pv-control-lg: 44px; }
 }

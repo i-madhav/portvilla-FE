@@ -1,7 +1,7 @@
 import { ButtonAnchor, Icon } from '@shared-components/ui';
 import type { ContactSlidePayload } from '@typings/slides';
 import { initialsOf } from '@app/lib/format';
-import { titleCase } from '@app/lib/profile/options';
+import { platformLabel } from '@app/lib/profile/options';
 import { capped, rise, staggerSequence } from '../../lib/composition';
 import { Eyebrow, MoreChip, Rise } from '../parts';
 
@@ -43,7 +43,7 @@ export function ContactSlide({ payload }: { payload: ContactSlidePayload }) {
               <a className="pv-link-tile pv-focusable" href={link.url} target="_blank" rel="noopener noreferrer">
                 <span className="pv-contact-glyph pv-mono" aria-hidden="true">{initialsOf(link.platform)}</span>
                 <span className="pv-contact-label">
-                  <span className="pv-h3 pv-truncate" title={link.label || undefined}>{link.label || titleCase(link.platform)}</span>
+                  <span className="pv-h3 pv-truncate" title={link.label || undefined}>{link.label || platformLabel(link.platform)}</span>
                   <span className="pv-eyebrow pv-truncate">{link.platform}</span>
                 </span>
                 <Icon name="external" size="sm" />

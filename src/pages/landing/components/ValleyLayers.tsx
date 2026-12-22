@@ -1,5 +1,6 @@
 import { useEffect, useState, type MutableRefObject } from 'react';
-import { LAYERS, type ValleyEls } from '../lib/valley';
+import { LAYERS } from '@app/lib/valley/layers';
+import type { ValleyEls } from '../lib/valley';
 
 /**
  * The valley's image layers and light layers, placed inside a frame

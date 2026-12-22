@@ -1,10 +1,10 @@
-import type { CreateProfilePayload, IdentityDto, UpdateProfilePayload } from '@typings/profileApi';
+import { MAX_DESCRIPTION_LENGTH } from '@typings/profileApi';
+import type { CreateProfilePayload, IdentityDto, ProfileVisibility, UpdateProfilePayload } from '@typings/profileApi';
+import { orNull } from '@app/lib/ui/formHelpers';
 import type { IdentityStepData, OnboardingData } from './onboardingData';
 import type { OnboardingStep } from './steps';
 
 // ─── Step data → API bodies ──────────────────────────────────────────────────
-
-const orNull = (s: string): string | null => (s.trim() ? s.trim() : null);
 
 function identityPayload(i: IdentityStepData): IdentityDto {
   return {
@@ -20,17 +20,16 @@ function identityPayload(i: IdentityStepData): IdentityDto {
   };
 }
 
-/** The description as `brief`, or nothing when the owner has not written one. */
+/**
+ * An empty description says nothing, so the key is omitted rather than written
+ * blank. So is one over the limit: on the manual path it is only left over from
+ * Describe, and must not stop the essentials from saving.
+ */
 function briefPayload(d: OnboardingData): UpdateProfilePayload['brief'] {
   const text = orNull(d.description);
-  return text ? { text } : undefined;
+  return text && text.length <= MAX_DESCRIPTION_LENGTH ? { text } : undefined;
 }
 
-/**
- * The one-shot create, from whichever step creates the profile on this path —
- * Describe or Identity. The description rides along as `brief`, so a profile
- * never exists without the text it will be drafted from.
- */
 export function buildCreatePayload(d: OnboardingData): CreateProfilePayload {
   return {
     username: d.username,
@@ -41,18 +40,22 @@ export function buildCreatePayload(d: OnboardingData): CreateProfilePayload {
   };
 }
 
-/**
- * What a step saves once the profile exists. `describe` and `identity` also
- * run after creation — the owner went Back, or switched paths — and must save
- * their edits rather than drop them. `null` for steps that write nothing here:
- * `account` is folded into create, `resume` uploads through its own endpoint,
- * `generate` writes nothing and `review` accepts through its own PATCH.
- */
-export function patchBodyFor(step: OnboardingStep, d: OnboardingData): UpdateProfilePayload | null {
+/** What a step owns on the server; `null` when it has nothing to send. */
+export function patchBodyFor(step: OnboardingStep, d: OnboardingData, savedVisibility: ProfileVisibility): UpdateProfilePayload | null {
   switch (step) {
+    case 'account':
+      // The address is fixed once the profile exists; who may open it is not.
+      if (d.visibility === savedVisibility && !d.protectedPassword) return null;
+      return {
+        visibility: {
+          visibility: d.visibility,
+          ...(d.visibility === 'protected' && d.protectedPassword ? { protectedPassword: d.protectedPassword } : {}),
+        },
+      };
     case 'describe':
       return { identity: { entityType: d.identity.entityType, name: d.identity.name.trim() }, brief: briefPayload(d) };
     case 'identity':
+    case 'resume': // reading a résumé fills identity fields in
       return { identity: identityPayload(d.identity) };
     case 'skills':
       return { capabilities: d.capabilities };
@@ -61,7 +64,7 @@ export function patchBodyFor(step: OnboardingStep, d: OnboardingData): UpdatePro
     case 'work':
       return { works: d.works };
     case 'contact':
-      return { social: d.social };
+      return { social: { ...d.social, email: orNull(d.social.email ?? ''), phone: orNull(d.social.phone ?? '') } };
     default:
       return null;
   }

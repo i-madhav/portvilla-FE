@@ -10,9 +10,11 @@ export interface ModalProps {
   footer: ReactNode;
   /** `alertdialog` when the user must answer before continuing. */
   role?: 'dialog' | 'alertdialog';
+  /** `wide` for work done in the dialog, such as marking an image; its body scrolls. */
+  size?: 'default' | 'wide';
 }
 
-export function Modal({ open, onClose, title, children, footer, role = 'dialog' }: ModalProps) {
+export function Modal({ open, onClose, title, children, footer, role = 'dialog', size = 'default' }: ModalProps) {
   const ref = useDialog(open, onClose);
   const titleId = useId();
   if (!open) return null;
@@ -21,7 +23,7 @@ export function Modal({ open, onClose, title, children, footer, role = 'dialog' 
     <>
       <div className="pv-scrim" onClick={onClose} />
       <div className="pv-modal-wrap">
-        <div ref={ref} className="pv-modal" role={role} aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
+        <div ref={ref} className="pv-modal" data-size={size} role={role} aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
           <div className="pv-modal-body">
             <h2 className="pv-h2" id={titleId}>{title}</h2>
             {children}

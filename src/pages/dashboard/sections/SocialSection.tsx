@@ -1,96 +1,148 @@
-import { useState } from 'react';
-import type { SocialDto } from '@typings/profileApi';
-import { InputField, SelectField } from '@shared-components/ui';
-import { RepeatableList } from '@shared-components/forms/RepeatableList';
+import { useRef, useState, type InputHTMLAttributes } from 'react';
+import { Icon, InputField, SettingRow, SettingsGroup } from '@shared-components/ui';
+import { SocialLinkFields } from '@shared-components/profile-fields/SocialLinkFields';
 import { emptySocialLink, type SocialLink } from '@app/lib/profile/entryFactories';
-import { SOCIAL_PLATFORMS, titleCase } from '@app/lib/profile/options';
-import { orNull } from '@app/lib/ui/formHelpers';
-import { EditableSection } from '../components/EditableSection';
-import { EditActions } from '../components/EditActions';
-import { KeyValue, KeyValueList } from '../components/KeyValue';
-import { useSectionForm } from '../hooks/useSectionForm';
-import type { SectionProps } from './types';
+import { platformLabel } from '@app/lib/profile/options';
+import { emailProblem, normaliseUrl, socialLinkProblems, urlProblem } from '@app/lib/profile/validation';
+import { CollectionEditor } from '../components/CollectionEditor';
+import { useDirtyReporter } from '../hooks/useDirtyReporter';
+import { useDashboard } from '../lib/context';
+import { EntryImage } from './ProofParts';
 
-const PLATFORM_OPTIONS = SOCIAL_PLATFORMS.map((platform) => ({ value: platform, label: titleCase(platform) }));
 
-export function SocialSection({ profile, save }: SectionProps) {
-  const social = profile.social;
+/** Links carry no server key; the list editor only asks that there may be one. */
+type ListedLink = SocialLink & { key?: string };
+
+interface ContactRowProps extends Pick<InputHTMLAttributes<HTMLInputElement>, 'type' | 'inputMode' | 'autoComplete' | 'placeholder'> {
+  field: 'email' | 'phone' | 'calendarUrl';
+  label: string;
+  description: string;
+  problemOf?: (value: string) => string | null;
+  /** How what was typed is sent, and shown once the field is left. */
+  clean?: (value: string) => string;
+}
+
+/**
+ * One way to get in touch. A valid value saves as it is typed; an invalid one
+ * stays in the box, says why, and leaves the saved value as it was.
+ */
+function ContactRow({ field, label, description, problemOf = () => null, clean = (value) => value.trim(), ...input }: ContactRowProps) {
+  const { profile, save } = useDashboard();
+  const saved = profile.social[field];
+  const before = useRef(saved);
+  const [typed, setTyped] = useState<string | null>(null);
+  const [left, setLeft] = useState(false);
+  const problem = typed === null ? null : problemOf(clean(typed));
+  useDirtyReporter(label, problem !== null);
+
+  const send = (value: string | null) => save({ social: { [field]: value } });
 
   return (
-    <EditableSection
-      title="Contact & links"
-      description="Where a convinced visitor goes next."
-      view={
-        // Every row shows whether or not it holds a value — the roster is the
-        // point. A blank contact section used to collapse to one line of prose
-        // that named none of the things it could hold.
-        <KeyValueList>
-          {social.links.length === 0 ? (
-            <KeyValue label="Links" value={null} />
-          ) : (
-            social.links.map((link, index) => (
-              <KeyValue
-                key={index}
-                label={link.label || titleCase(link.platform)}
-                value={<a className="pv-link" href={link.url} target="_blank" rel="noopener noreferrer">{link.url}</a>}
-              />
-            ))
-          )}
-          <KeyValue label="Email" value={social.email} />
-          <KeyValue label="Phone" value={social.phone} />
-          <KeyValue label="Scheduling" value={social.calendarUrl} />
-        </KeyValueList>
-      }
-      edit={({ done }) => <SocialEdit initial={social} save={save} done={done} />}
+    <SettingRow label={label} description={description}>
+      <InputField
+        {...input}
+        label={label}
+        hideLabel
+        value={typed ?? saved ?? ''}
+        error={left && problem ? `${problem}. Not saved${saved ? `: still ${saved}` : ' yet'}.` : null}
+        onFocus={() => { before.current = saved; }}
+        onChange={(event) => {
+          const text = event.target.value;
+          setTyped(text);
+          setLeft(false);
+          if (!problemOf(clean(text))) send(clean(text) || null);
+        }}
+        onBlur={() => {
+          if (typed === null) return;
+          if (!problem) {
+            setTyped(null);
+            return;
+          }
+          // Deleting letter by letter can save a stub on the way; undo that.
+          if (saved !== before.current) send(before.current);
+          setTyped(clean(typed));
+          setLeft(true);
+        }}
+      />
+    </SettingRow>
+  );
+}
+
+function Links() {
+  const { profile, save, saveWithUndo } = useDashboard();
+
+  return (
+    <CollectionEditor<ListedLink>
+      title="Links"
+      description="Visitors see these as buttons on your page, and your agent shows them when asked how to get in touch."
+      noun="link"
+      addLabel="Add link"
+      empty={{ title: 'No links yet', reason: 'Add your website, GitHub or LinkedIn so visitors can find you elsewhere.' }}
+      items={profile.social.links}
+      nameOf={(link) => link.label || platformLabel(link.platform)}
+      layout="rows"
+      renderEntry={(link) => (
+        <>
+          <EntryImage src={null} shape="thumb" fallback={<Icon name="link" />} />
+          <span className="pv-entry-main">
+            <span className="pv-entry-name">{link.label || platformLabel(link.platform)}</span>
+            <span className="pv-entry-text">{link.url}</span>
+          </span>
+        </>
+      )}
+      makeEmpty={emptySocialLink}
+      problemsOf={socialLinkProblems}
+      renderFields={({ value, update, problems }) => (
+        <>
+          <SocialLinkFields value={value} update={update} problems={problems} />
+          <InputField
+            label="Button text"
+            optional
+            hint="Leave empty to use the platform."
+            value={value.label ?? ''}
+            onChange={(event) => update({ label: event.target.value || null })}
+          />
+        </>
+      )}
+      onChange={(links) => save({ social: { links } })}
+      onChangeWithUndo={(message, links, previous) => saveWithUndo(message, { social: { links } }, { social: { links: previous } })}
     />
   );
 }
 
-function SocialEdit({ initial, save, done }: { initial: SocialDto; save: SectionProps['save']; done: () => void }) {
-  const [links, setLinks] = useState<SocialLink[]>(initial.links);
-  const [email, setEmail] = useState(initial.email ?? '');
-  const [phone, setPhone] = useState(initial.phone ?? '');
-  const [calendarUrl, setCalendarUrl] = useState(initial.calendarUrl ?? '');
-  const form = useSectionForm(save, done);
-
+/** Where a visitor goes next. Every change saves as it is made. */
+export function SocialSection() {
   return (
-    <form
-      className="pv-form"
-      onSubmit={form.submit(() => ({
-        social: {
-          links: links.filter((link) => link.platform.trim() && link.url.trim()),
-          email: orNull(email),
-          phone: orNull(phone),
-          calendarUrl: orNull(calendarUrl),
-        },
-      }))}
-    >
-      <div className="pv-form-row">
-        <InputField label="Email" optional type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-        <InputField label="Phone" optional type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
-      </div>
-      <InputField label="Scheduling link" optional type="url" placeholder="https://cal.com/you" value={calendarUrl} onChange={(event) => setCalendarUrl(event.target.value)} />
-
-      <div className="pv-field-chrome">
-        <span className="pv-label">Profiles &amp; links</span>
-        <RepeatableList
-          items={links}
-          onChange={setLinks}
-          makeEmpty={emptySocialLink}
-          addLabel="Add a link"
-          itemNoun="link"
-          emptyHint="GitHub, LinkedIn, your site — wherever your work already lives."
-          renderItem={(item, update) => (
-            <div className="pv-form-row">
-              <SelectField label="Platform" options={PLATFORM_OPTIONS} value={item.platform as (typeof SOCIAL_PLATFORMS)[number]} onChange={(platform) => update({ platform })} />
-              <InputField label="URL" type="url" placeholder="https://…" value={item.url} onChange={(event) => update({ url: event.target.value })} />
-              <InputField label="Display label" optional value={item.label ?? ''} onChange={(event) => update({ label: event.target.value || null })} />
-            </div>
-          )}
+    <div className="pv-stack">
+      <SettingsGroup title="Direct contact">
+        <ContactRow
+          field="email"
+          label="Email"
+          description="Private: not shown on your page, and your agent doesn’t give it out."
+          type="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          problemOf={emailProblem}
         />
-      </div>
-
-      <EditActions onCancel={done} saving={form.saving} />
-    </form>
+        <ContactRow
+          field="phone"
+          label="Phone"
+          description="Private too. Include the country code."
+          type="tel"
+          autoComplete="tel"
+        />
+        <ContactRow
+          field="calendarUrl"
+          label="Booking link"
+          description="Public: a “Book a call” button on your page. Your agent offers it to visitors."
+          type="url"
+          inputMode="url"
+          placeholder="https://cal.com/you"
+          problemOf={urlProblem}
+          clean={normaliseUrl}
+        />
+      </SettingsGroup>
+      <Links />
+    </div>
   );
 }

@@ -30,11 +30,11 @@ const STEP_LABELS: Record<OnboardingStep, string> = {
   describe: 'Describe',
   generate: 'Draft',
   review: 'Review',
-  identity: 'Core context',
-  resume: 'Resume',
+  identity: 'The essentials',
+  resume: 'Résumé',
   skills: 'Expertise',
   journey: 'Experience',
-  work: 'Proof',
+  work: 'Work',
   contact: 'Contact',
 };
 
@@ -106,4 +106,10 @@ export function nearestStep(step: OnboardingStep, path: OnboardingPath, steps: r
   const full = PATHS[path].steps;
   const next = full.slice(full.indexOf(step) + 1).find((key) => steps.some((s) => s.key === key));
   return next ?? steps[steps.length - 1].key;
+}
+
+/** The other path, when only it has `step`: how browser Back crosses a switch. */
+export function pathWith(step: OnboardingStep, current: OnboardingPath): OnboardingPath {
+  if (PATHS[current].steps.includes(step)) return current;
+  return current === 'generated' ? 'manual' : 'generated';
 }

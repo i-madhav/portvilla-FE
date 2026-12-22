@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { OrbHandle } from '@app/hooks/useOrbState';
 import { useReducedMotion } from '@app/hooks/useReducedMotion';
-import { createOrbRenderer, mockAmplitude, type OrbRenderer } from '../lib/orbRenderer';
+import { createOrbRenderer, mockAmplitude, type OrbRenderer } from '@app/lib/orb/orbRenderer';
 
 interface AgentOrbProps {
   /** Square size in CSS pixels: the largest the orb is shown. Scale it down with a transform. */
