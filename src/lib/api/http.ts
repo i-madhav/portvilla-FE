@@ -48,7 +48,7 @@ export function setTokenRefresher(fn: TokenRefresher | null): void {
 
 let inFlightRefresh: Promise<string | null> | null = null;
 
-function refreshAccessToken(): Promise<string | null> {
+export function refreshAccessToken(): Promise<string | null> {
   if (inFlightRefresh) return inFlightRefresh;
   if (!refresher) return Promise.resolve(null);
 

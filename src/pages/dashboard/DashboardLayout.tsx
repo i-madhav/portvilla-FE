@@ -1,63 +1,94 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAppDispatch, useAppSelector } from '@stores/store';
 import { logout } from '@stores/authSlice';
+import { resetProfileState } from '@stores/profileSlice';
 import { ROUTES } from '@routes/index';
-import { useOwnProfileQuery, useUpdateProfile } from '@api-hooks/profile/useProfileHooks';
-import type { UpdateProfilePayload } from '@typings/profileApi';
-import { publicProfileLabel, publicProfileUrl } from '@app/lib/api';
+import { useOwnProfileQuery } from '@api-hooks/profile/useProfileHooks';
+import { useToast } from '@app/providers/toast';
+import { isApiError, publicProfileLabel, publicProfileUrl } from '@app/lib/api';
+import { ErrorState, Skeleton } from '@shared-components/ui';
 
 import './dashboard.css';
-import { DirtyGuard } from './components/DirtyGuard';
-import { PageHead } from './components/PageHead';
 import { AppShell } from './components/AppShell';
+import { DirtyGuard } from './components/DirtyGuard';
+import { SaveIndicator } from './components/SaveIndicator';
 import type { ShellAccount } from './components/Sidebar';
+import { useAutosave } from './hooks/useAutosave';
 import { useProfileCompleteness } from './hooks/useProfileCompleteness';
 import type { DashboardContext } from './lib/context';
+import type { KnowledgeSectionId } from './lib/knowledgeSections';
 import { buildNavItems } from './lib/navItems';
 
 /**
- * The dashboard: the app frame (sidebar, top bar, content) around the routed
- * view. It loads the profile,
- * guards unsaved edits, and hands each view what it needs through the outlet
- * context. Each view owns its own further requests.
+ * The dashboard: the app frame around the routed view. It loads the profile,
+ * owns the one autosave queue, and hands each view what it needs through the
+ * outlet context.
  */
 export function DashboardLayout() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const { accessToken } = useAppSelector((state) => state.auth);
   const query = useOwnProfileQuery(Boolean(accessToken));
-  const profile = useAppSelector((state) => state.profile.data);
-  const updateMutation = useUpdateProfile();
+  const saved = useAppSelector((state) => state.profile.data);
+  const autosave = useAutosave(saved);
+  const { profile, save, commit: send, flush } = autosave;
   const completeness = useProfileCompleteness(profile);
-  const save = useCallback(
-    async (payload: UpdateProfilePayload) => {
-      await updateMutation.mutateAsync(payload);
-    },
-    [updateMutation],
-  );
 
+  // Only "there is no profile" means setup was never done. Any other failure is
+  // an outage, and sending an owner back to the first step of setup for one
+  // told them their work was gone.
+  const noProfile = isApiError(query.error) && query.error.status === 404;
   useEffect(() => {
-    if (!query.isLoading && !profile) navigate(ROUTES.ONBOARDING, { replace: true });
-  }, [query.isLoading, profile, navigate]);
+    if (noProfile) navigate(ROUTES.ONBOARDING, { replace: true });
+  }, [noProfile, navigate]);
 
-  const jumpToKnowledge = useCallback(
-    (section: string) => navigate(`${ROUTES.KNOWLEDGE}/${section}`),
-    [navigate],
-  );
+  const saveWithUndo = useCallback<DashboardContext['saveWithUndo']>((message, edits, previous) => {
+    save(edits);
+    showToast({ type: 'info', title: message, message: '', action: { label: 'Undo', onAction: () => save(previous) } });
+  }, [save, showToast]);
 
-  const handleLogout = useCallback(() => {
-    void dispatch(logout());
+  const commit = useCallback<DashboardContext['commit']>(async (edits) => {
+    try {
+      await send(edits);
+      return true;
+    } catch (error) {
+      showToast({ type: 'error', title: 'Couldn’t save that', message: (error as Error).message });
+      return false;
+    }
+  }, [send, showToast]);
+
+  const jumpToKnowledge = useCallback((section: KnowledgeSectionId) => navigate(`${ROUTES.KNOWLEDGE}/${section}`), [navigate]);
+
+  const handleLogout = useCallback(async () => {
+    await flush();
+    await dispatch(logout());
+    // The next person to sign in here must not see this one's profile.
+    dispatch(resetProfileState());
+    queryClient.clear();
     navigate(ROUTES.LOGIN, { replace: true });
-  }, [dispatch, navigate]);
+  }, [flush, dispatch, queryClient, navigate]);
 
   const items = useMemo(() => buildNavItems(completeness), [completeness]);
 
-  if (query.isLoading || !profile) {
-    // The frame appears at once; only the content waits for the profile.
+  if (!profile) {
     return (
-      <AppShell items={items} account={null} onLogout={handleLogout} busy>
-        <div className="pv-view"><PageHead title="" lede=" " loading /></div>
+      <AppShell items={items} account={null} onLogout={() => void handleLogout()} busy={!query.isError}>
+        <div className="pv-view">
+          {query.isError && !noProfile ? (
+            <ErrorState
+              title="Couldn’t load your dashboard"
+              reason="Your profile is safe; this page just couldn’t reach it. Check your connection and try again."
+              onRetry={() => void query.refetch()}
+              retrying={query.isFetching}
+            />
+          ) : (
+            <div className="pv-stack"><Skeleton height={96} /><Skeleton height={240} /></div>
+          )}
+        </div>
       </AppShell>
     );
   }
@@ -71,19 +102,19 @@ export function DashboardLayout() {
   };
 
   const context: DashboardContext = {
-    profile,
-    completeness,
-    enabled: Boolean(accessToken),
-    save,
-    jumpToKnowledge,
+    profile, completeness, enabled: Boolean(accessToken), save, saveWithUndo, commit, jumpToKnowledge,
   };
 
   return (
     <DirtyGuard>
-      <AppShell items={items} account={account} onLogout={handleLogout}>
+      <AppShell
+        items={items}
+        account={account}
+        onLogout={() => void handleLogout()}
+        status={<SaveIndicator status={autosave.status} onRetry={() => void flush()} />}
+      >
         <Outlet context={context} />
       </AppShell>
     </DirtyGuard>
   );
 }
-

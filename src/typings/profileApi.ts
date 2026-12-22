@@ -819,7 +819,10 @@ export function validateUsername(username: string): UsernameValidationResult {
 export function sanitiseUsernameInput(value: string): string {
   return value
     .toLowerCase()
+    .replace(/[\s_.]+/g, '-')       // "jane doe" and "jane_doe" mean "jane-doe"
     .replace(/[^a-z0-9-]/g, '')    // strip invalid chars
-    .replace(/^-+/, '')             // strip leading hyphens
-    .replace(/-+$/, '');            // strip trailing hyphens
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+/, '');            // strip leading hyphens
+  // A trailing hyphen stays: this runs on every keystroke, and "jane-" is how
+  // everyone types "jane-doe". `validateUsername` reports one left at the end.
 }

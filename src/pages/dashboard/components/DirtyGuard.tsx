@@ -56,20 +56,16 @@ export function DirtyGuard({ children }: { children: ReactNode }) {
         open={blocker.state === 'blocked'}
         onClose={keep}
         role="alertdialog"
-        title="Discard unsaved changes?"
+        title="Leave without finishing?"
         footer={
           <>
             <Button onClick={keep}>Keep editing</Button>
-            <Button danger icon="trash" onClick={discard}>Discard changes</Button>
+            <Button danger icon="trash" onClick={discard}>Leave and discard</Button>
           </>
         }
       >
-        <p className="pv-body">
-          {dirtyIds.size === 1
-            ? 'One section has edits that have not been saved.'
-            : `${dirtyIds.size} sections have edits that have not been saved.`}{' '}
-          Leaving now discards them.
-        </p>
+        <p className="pv-body">These are not saved yet, because something required is missing:</p>
+        <ul className="pv-unsaved">{[...dirtyIds].map((id) => <li key={id}>{id}</li>)}</ul>
       </Modal>
     </DirtyContext.Provider>
   );

@@ -9,10 +9,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const showToast = useCallback((toast: Omit<Toast, 'id'>) => {
     const id = `toast-${++nextId}`;
     setToasts((prev) => [...prev, { ...toast, id }]);
-    // Auto-dismiss after 5 seconds
+    // An undo needs time to be noticed; a plain confirmation does not.
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 5_000);
+    }, toast.action ? 9_000 : 5_000);
   }, []);
 
   const dismissToast = useCallback((id: string) => {

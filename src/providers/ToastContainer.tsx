@@ -1,4 +1,4 @@
-import { Icon, IconButton, type IconName } from '@shared-components/ui';
+import { Button, Icon, IconButton, type IconName } from '@shared-components/ui';
 import { useToast, type Toast } from './toast';
 
 const ICON: Record<Toast['type'], IconName> = { success: 'check', error: 'alert', info: 'spark' };
@@ -11,6 +11,17 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }
         <span className="pv-truncate">{toast.title}</span>
         {toast.message ? <small className="pv-truncate">{toast.message}</small> : null}
       </span>
+      {toast.action ? (
+        <Button
+          size="sm"
+          onClick={() => {
+            toast.action?.onAction();
+            onDismiss();
+          }}
+        >
+          {toast.action.label}
+        </Button>
+      ) : null}
       <IconButton label="Dismiss notification" name="close" size="sm" onClick={onDismiss} />
     </div>
   );

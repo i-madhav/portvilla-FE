@@ -6,14 +6,15 @@
 /* The page itself is `SplitShell` (ui.css); this is what sits inside it. */
 .pv-onboarding-card { width: 100%; padding: var(--pv-s-24); }
 
-.pv-step-indicator { display: grid; gap: var(--pv-s-12); margin-bottom: var(--pv-s-32); }
-.pv-step-indicator-row { display: flex; align-items: center; justify-content: space-between; gap: var(--pv-s-16); min-height: var(--pv-control-md); }
+.pv-step-progress { display: grid; gap: var(--pv-s-8); margin-bottom: var(--pv-s-24); }
 
 /* The route, on the ink panel: done, current, next. */
 .pv-steps { display: grid; gap: var(--pv-s-4); }
-.pv-steps-item { display: flex; align-items: center; gap: var(--pv-s-12); min-height: var(--pv-control-md); color: var(--pv-fg-on-ink-3); }
+.pv-steps-item { display: flex; width: 100%; align-items: center; gap: var(--pv-s-12); min-height: var(--pv-control-md); color: var(--pv-fg-on-ink-3); }
 .pv-steps-item[data-state='current'] { color: var(--pv-fg-on-ink); font-weight: var(--pv-weight-semibold); }
-.pv-steps-item[data-state='done'] { color: var(--pv-fg-on-ink-2); }
+.pv-steps-item[data-state='done'] { border-radius: var(--pv-r-sm); color: var(--pv-fg-on-ink-2); text-align: left; }
+button.pv-steps-item:hover { color: var(--pv-fg-on-ink); }
+button.pv-steps-item:hover .pv-steps-label { text-decoration: underline; }
 
 .pv-steps-mark {
   display: grid;
@@ -35,10 +36,8 @@
 /* The quiet link between the two paths: Describe ↔ the manual steps. */
 .pv-step-switch { justify-self: center; }
 
-.pv-step-actions { display: grid; gap: var(--pv-s-16); margin-top: var(--pv-s-32); }
-.pv-step-actions-row { display: flex; flex-wrap: wrap; gap: var(--pv-s-8); }
-.pv-step-actions-row > .pv-btn:first-child { flex: 1 1 var(--pv-wrap); }
-.pv-step-actions .pv-btn[data-variant='tertiary'] { justify-self: center; }
+.pv-step-actions { display: grid; gap: var(--pv-s-12); margin-top: var(--pv-s-8); padding-top: var(--pv-s-20); border-top: var(--pv-hairline) solid var(--pv-border); }
+.pv-step-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pv-s-8); }
 
 /* The resume drop zone. */
 .pv-dropzone {
@@ -92,14 +91,15 @@
   .pv-onboarding-card { padding: var(--pv-s-32); }
 }
 
-/* The ink panel lists the route, so the in-card counter and bar would say it
-   twice; Back stays. */
+/* The ink panel lists the route, so the in-card counter would say it twice. */
 @media (min-width: 1024px) {
   .pv-onboarding-card { padding: var(--pv-s-40); }
-  .pv-step-indicator-count,
-  .pv-step-indicator > .pv-bar { display: none; }
-  .pv-step-indicator { margin-bottom: var(--pv-s-16); }
-  .pv-step-indicator[data-back='false'] { display: none; }
+  .pv-step-progress { display: none; }
+}
+
+/* A phone puts the way forward on its own full line, above the ways out. */
+@media (max-width: 639px) {
+  .pv-step-actions-row > :last-child { flex: 1 0 100%; order: -1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

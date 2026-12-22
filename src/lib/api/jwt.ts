@@ -8,6 +8,7 @@
 
 interface JwtPayload {
   exp?: number; // seconds since epoch
+  sub?: string; // the user's id
 }
 
 /** Decodes the payload segment of a JWT without verifying its signature. */
@@ -32,4 +33,9 @@ export function isTokenExpired(token: string | null | undefined): boolean {
   if (!payload) return true; // malformed → treat as expired
   if (typeof payload.exp !== 'number') return false; // no expiry claim
   return payload.exp * 1000 <= Date.now();
+}
+
+/** The user a token was issued to: keys what this browser keeps per account. */
+export function tokenSubject(token: string | null | undefined): string | null {
+  return token ? decodePayload(token)?.sub ?? null : null;
 }

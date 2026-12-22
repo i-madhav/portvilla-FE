@@ -5,6 +5,8 @@ export interface Toast {
   type: 'success' | 'error' | 'info';
   title: string;
   message: string;
+  /** One way back from what just happened, e.g. Undo. Keeps the toast up longer. */
+  action?: { label: string; onAction: () => void };
 }
 
 export interface ToastContextValue {

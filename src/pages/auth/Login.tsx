@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAppSelector } from '@stores/store';
 import { useLogin, useLoginWithOtp, useRequestLoginOtp } from '@api-hooks/auth/useAuthHooks';
 import { ROUTES } from '@routes/index';
@@ -11,6 +11,9 @@ type OtpStep = 'request' | 'verify';
 export function Login() {
   const navigate = useNavigate();
   const { accessToken } = useAppSelector((state) => state.auth);
+  // The page they asked for before signing in, else setup (which passes a
+  // finished owner on to the dashboard).
+  const destination = (useLocation().state as { from?: string } | null)?.from ?? ROUTES.ONBOARDING;
   const loginMutation = useLogin();
   const requestOtpMutation = useRequestLoginOtp();
   const loginWithOtpMutation = useLoginWithOtp();
@@ -22,8 +25,8 @@ export function Login() {
   const [otpStep, setOtpStep] = useState<OtpStep>('request');
 
   useEffect(() => {
-    if (accessToken) navigate(ROUTES.ONBOARDING, { replace: true });
-  }, [accessToken, navigate]);
+    if (accessToken) navigate(destination, { replace: true });
+  }, [accessToken, navigate, destination]);
 
   useEffect(() => {
     setOtpStep('request');
@@ -33,7 +36,7 @@ export function Login() {
   async function handlePasswordLogin(event: React.FormEvent) {
     event.preventDefault();
     const result = await loginMutation.mutateAsync({ email, password });
-    if (result.accessToken) navigate(ROUTES.ONBOARDING, { replace: true });
+    if (result.accessToken) navigate(destination, { replace: true });
   }
 
   async function handleRequestOtp(event: React.FormEvent) {
@@ -45,7 +48,7 @@ export function Login() {
   async function handleOtpLogin(event: React.FormEvent) {
     event.preventDefault();
     const result = await loginWithOtpMutation.mutateAsync({ email, otp });
-    if (result.accessToken) navigate(ROUTES.ONBOARDING, { replace: true });
+    if (result.accessToken) navigate(destination, { replace: true });
   }
 
   const isLoading = loginMutation.isPending || requestOtpMutation.isPending || loginWithOtpMutation.isPending;

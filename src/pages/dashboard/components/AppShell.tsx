@@ -3,6 +3,7 @@ import { matchPath, useLocation } from 'react-router-dom';
 import { ButtonAnchor, IconButton } from '@shared-components/ui';
 import { useDialog } from '@app/hooks/useDialog';
 import { useMediaQuery } from '@app/hooks/useMediaQuery';
+import { TopbarSlotContext } from '../lib/topbar';
 import { Sidebar, type NavItem, type ShellAccount } from './Sidebar';
 
 const NARROW = '(max-width: 1023px)';
@@ -13,6 +14,8 @@ interface AppShellProps {
   onLogout: () => void;
   /** Marks the content region busy while the routed view waits for data. */
   busy?: boolean;
+  /** Beside the title: what became of the last edit. */
+  status?: ReactNode;
   children: ReactNode;
 }
 
@@ -22,10 +25,11 @@ interface AppShellProps {
  * the attribute sits on the frame for the first paint and on <body> while
  * mounted, so drawers, modals and toasts portalled there are dense too.
  */
-export function AppShell({ items, account, onLogout, busy = false, children }: AppShellProps) {
+export function AppShell({ items, account, onLogout, busy = false, status, children }: AppShellProps) {
   const { pathname } = useLocation();
   const narrow = useMediaQuery(NARROW);
   const [open, setOpen] = useState(false);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setOpen(false), []);
   const drawer = narrow && open;
   const dialogRef = useDialog(drawer, close);
@@ -54,8 +58,10 @@ export function AppShell({ items, account, onLogout, busy = false, children }: A
       <div className="pv-app-main">
         <header className="pv-topbar">
           <IconButton className="pv-topbar-menu" label="Open navigation" name="menu" onClick={() => setOpen(true)} />
-          <span className="pv-topbar-title pv-truncate">{title}</span>
+          <h1 className="pv-topbar-title pv-truncate">{title}</h1>
+          {status}
           <span className="pv-spacer" />
+          <div className="pv-topbar-actions" ref={setSlot} />
           {account ? (
             <ButtonAnchor size="sm" iconEnd="external" href={account.url} target="_blank" rel="noopener noreferrer">
               View page
@@ -64,7 +70,7 @@ export function AppShell({ items, account, onLogout, busy = false, children }: A
         </header>
         {/* The only scroll region: the sidebar and top bar never move. */}
         <main className="pv-app-content" id="pv-content" tabIndex={-1} aria-busy={busy || undefined}>
-          {children}
+          <TopbarSlotContext.Provider value={slot}>{children}</TopbarSlotContext.Provider>
         </main>
       </div>
     </div>

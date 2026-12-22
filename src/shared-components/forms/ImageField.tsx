@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Button, Field, Icon, Meter } from '@shared-components/ui';
 import { useAssetUpload } from '@api-hooks/asset/useAssetUpload';
 import { IMAGE_ACCEPT, uploadHint } from '@app/lib/media/assetPolicy';
@@ -31,11 +31,15 @@ export function ImageField({ label, kind, value, onChange, optional, shape = 'sq
   const inputRef = useRef<HTMLInputElement>(null);
   const { state, upload } = useAssetUpload(kind);
   const uploading = state.status === 'uploading';
+  // An upload outlives many renders. Calling the handler from the render that
+  // started it would put back every other field as it was at that moment.
+  const latestOnChange = useRef(onChange);
+  useLayoutEffect(() => { latestOnChange.current = onChange; });
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     const url = await upload(file);
-    if (url) onChange(url);
+    if (url) latestOnChange.current(url);
   };
 
   return (

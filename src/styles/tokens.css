@@ -218,6 +218,12 @@
   --pv-text-ui: var(--pv-text-md);          /* running text, table cells   */
   --pv-text-meta: var(--pv-text-xs);        /* secondary lines, help text  */
   --pv-text-lede: var(--pv-text-lg);        /* the line under a page title */
+  --pv-text-label: var(--pv-text-2xs);      /* the name above a field       */
+  --pv-font-label: var(--pv-font-mono);
+  --pv-track-label: var(--pv-track-caps);
+  --pv-case-label: uppercase;
+  --pv-fg-label: var(--pv-fg-3);
+  --pv-pad-field: var(--pv-s-12) var(--pv-s-16);
   --pv-title-page: var(--pv-text-display);  /* one per view                */
   --pv-title-section: var(--pv-text-xl);    /* a card or section heading   */
   --pv-track-title: var(--pv-track-display);
@@ -345,6 +351,8 @@
   --pv-sidebar: 220px;       /* the owner's ink sidebar (UI v2) */
   --pv-sidebar-drawer: 280px;/* the same sidebar as a drawer under 1024px */
   --pv-topbar: 56px;
+  --pv-subnav: 212px;       /* a workspace's list of pages */
+  --pv-side-panel: 380px;   /* the editor beside a list */
   --pv-inset: 20px;         /* shell padding and overlay insets, one measure */
   --pv-view: 1180px;
   --pv-view-wide: 1600px;   /* ≥1440px: the dashboard view grows with the screen instead of floating in it */
@@ -411,6 +419,12 @@
   --pv-text-ui: 13px;
   --pv-text-meta: 12px;
   --pv-text-lede: 13px;
+  --pv-text-label: 12px;
+  --pv-font-label: var(--pv-font-inter);
+  --pv-track-label: normal;
+  --pv-case-label: none;
+  --pv-fg-label: var(--pv-fg-2);
+  --pv-pad-field: var(--pv-s-8) var(--pv-s-12);
   --pv-title-page: 20px;
   --pv-title-section: 16px;
   --pv-track-title: var(--pv-track-snug);

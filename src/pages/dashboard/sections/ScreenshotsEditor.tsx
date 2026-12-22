@@ -4,7 +4,7 @@ import { Button, InputField, Modal } from '@shared-components/ui';
 import { RepeatableList } from '@shared-components/forms/RepeatableList';
 import { ImageField } from '@shared-components/forms/ImageField';
 import { emptyScreenshot } from '@app/lib/profile/entryFactories';
-import { HotspotEditor } from '../components/HotspotEditor';
+import { HotspotEditor } from './HotspotEditor';
 
 const MAX_SCREENSHOTS = 8;
 

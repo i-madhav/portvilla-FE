@@ -19,6 +19,7 @@ export * from './Notice';
 export * from './Panel';
 export * from './SectionHead';
 export * from './Segmented';
+export * from './Settings';
 export * from './Skeleton';
 export * from './SplitShell';
 export * from './StatusPage';

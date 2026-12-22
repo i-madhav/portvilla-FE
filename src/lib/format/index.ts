@@ -37,6 +37,12 @@ export function formatDate(iso: string): string {
   return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(toDate(iso));
 }
 
+/** "2024-03" → "Mar 2024". Anything else is shown as the owner wrote it. */
+export function formatMonth(value: string): string {
+  if (!/^\d{4}-\d{2}$/.test(value)) return value;
+  return new Intl.DateTimeFormat(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}-01T00:00:00Z`));
+}
+
 /** "2 Sep, 09:12" */
 export function formatDateTime(iso: string): string {
   return new Intl.DateTimeFormat(undefined, {
