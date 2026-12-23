@@ -58,10 +58,17 @@ export function questionFor(profile: ProfileDataResponseDto, section: ProfileSec
   return QUESTIONS[entityType][section](called || 'this');
 }
 
-/** The first few, then how many are left. */
-function few(lines: string[], shown: number, separator = ' '): string {
+/** The first few sentences, then how many are left. */
+function few(lines: string[], shown: number): string {
   const rest = lines.length - shown;
-  return lines.slice(0, shown).join(separator) + (rest > 0 ? ` And ${rest} more.` : '');
+  return lines.slice(0, shown).join(' ') + (rest > 0 ? ` And ${rest} more.` : '');
+}
+
+/** The first few names in one sentence: "A, B, C and 5 more." */
+function fewNames(names: string[], shown: number): string {
+  if (names.length === 0) return '';
+  const rest = names.length - shown;
+  return sentence(names.slice(0, shown).join(', ') + (rest > 0 ? ` and ${rest} more` : ''));
 }
 
 /** One line as a sentence, whatever it ended with. */
@@ -78,7 +85,7 @@ export function knownFor(profile: ProfileDataResponseDto, section: ProfileSectio
       return few(profile.timeline.map((entry) =>
         sentence([entry.label, entry.organization, formatMonth(entry.date)].filter(Boolean).join(', '))), 3);
     case 'capabilities':
-      return profile.capabilities.length === 0 ? '' : few(profile.capabilities.map((entry) => entry.name), 6, ', ').replace(/([^.])$/, '$1.');
+      return fewNames(profile.capabilities.map((entry) => entry.name), 6);
     case 'works':
       return few(profile.works.map((work) => sentence([work.name, work.tagline || work.description].filter(Boolean).join(': '))), 2);
     case 'offerings':
@@ -96,7 +103,7 @@ export function knownFor(profile: ProfileDataResponseDto, section: ProfileSectio
     case 'social': {
       const ways = profile.social.links.map((link) => link.label || platformLabel(link.platform));
       if (profile.social.calendarUrl) ways.unshift('a booking link');
-      return ways.length === 0 ? '' : sentence(few(ways, 5, ', ').replace(/^./, (first) => first.toUpperCase()));
+      return fewNames(ways, 5).replace(/^./, (first) => first.toUpperCase());
     }
   }
 }
