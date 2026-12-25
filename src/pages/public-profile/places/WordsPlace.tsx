@@ -5,7 +5,7 @@ import { cssVars } from '@app/lib/ui/cssVars';
 import type { Word } from '../lib/places';
 import type { PlaceActions, PlaceOf } from './PlaceView';
 
-/** Names standing in the dark, each brighter as the orb comes near: skills, people, writing, more work. */
+/** Names, the one being told lit up: skills, people, writing, more work. */
 export function WordsPlace({ place, spot, onAsk, onOpen }: { place: PlaceOf<'words'> } & PlaceActions) {
   const longest = Math.max(...place.words.map((word) => word.text.length));
   return (
@@ -15,9 +15,9 @@ export function WordsPlace({ place, spot, onAsk, onOpen }: { place: PlaceOf<'wor
         {place.words.map((word) => (
           <li key={word.key}>
             {word.href ? (
-              <a className="pv-word pv-focusable" data-target data-lit data-beside="above" data-spot={word.key} data-told={spot === word.key || undefined} href={word.href} target="_blank" rel="noopener noreferrer"><WordFace word={word} /><Icon name="external" size="sm" /></a>
+              <a className="pv-word pv-focusable" data-target data-beside="above" data-spot={word.key} data-told={spot === word.key || undefined} href={word.href} target="_blank" rel="noopener noreferrer"><WordFace word={word} /><Icon name="external" size="sm" /></a>
             ) : (
-              <button type="button" className="pv-word pv-focusable" data-target data-lit data-beside="above" data-spot={word.key} data-told={spot === word.key || undefined} onClick={() => (word.opens ? onOpen(word.opens) : onAsk(word.key))}><WordFace word={word} /></button>
+              <button type="button" className="pv-word pv-focusable" data-target data-beside="above" data-spot={word.key} data-told={spot === word.key || undefined} onClick={() => (word.opens ? onOpen(word.opens) : onAsk(word.key))}><WordFace word={word} /></button>
             )}
           </li>
         ))}

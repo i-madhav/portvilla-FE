@@ -1,15 +1,15 @@
 import { DISC_RATIO, createOrbRenderer, mockAmplitude } from '@app/lib/orb/orbRenderer';
 import { CAM_START } from '@app/lib/valley/layers';
 import { createNightValley } from '@app/lib/valley/nightValley';
-import { VIEW, isNarrow, lightAtHome, lightInRow, orbRadius, restPoint, type Point, type Stage, type VisitMode } from './orbLayout';
+import { VIEW, isNarrow, orbRadius, restPoint, type Point, type Stage, type VisitMode } from './orbLayout';
 
 /*
  * The orb as something you can take hold of, and the valley it lights.
  *
  * One animation frame moves the orb on a spring, draws the valley from where it
- * is, and places the lights. None of that goes through React: the visit's
+ * is. None of that goes through React: the visit's
  * components say what is happening (`setMode`, `flyTo`, `setVoice`) and the
- * engine says what the visitor did (`onTap`, `onHold`, `onRelease`).
+ * engine says what the visitor did (`onTap`, `onTake`, `onMiss`).
  *
  * Setting the orb down on something presses it. Every such thing is a real
  * button or link marked `data-target`, so a click, a key and a drop are one path.
@@ -22,7 +22,7 @@ import { VIEW, isNarrow, lightAtHome, lightInRow, orbRadius, restPoint, type Poi
 export type OrbVoice = 'quiet' | 'telling' | 'speaking' | 'waking' | 'listening';
 
 export interface OrbEngineOptions {
-  /** Holds every `data-target` and `data-light`. */
+  /** Holds every `data-target`. */
   root: HTMLElement;
   valley: HTMLCanvasElement;
   orb: HTMLCanvasElement;
@@ -34,8 +34,6 @@ export interface OrbEngineOptions {
   still: boolean;
   onReady: () => void;
   onTap: () => void;
-  onHold: () => void;
-  onRelease: () => void;
   /** The visitor took the orb: whatever was leading them should stop. */
   onTake: () => void;
   /** Set down on nothing. */
@@ -44,7 +42,7 @@ export interface OrbEngineOptions {
 }
 
 export interface OrbEngine {
-  setMode: (mode: VisitMode, dawn: number, openLight: number) => void;
+  setMode: (mode: VisitMode, dawn: number) => void;
   setVoice: (voice: OrbVoice) => void;
   /** Resolves when it gets there, or when it is sent somewhere else. */
   flyTo: (point: Point, radius?: number) => Promise<void>;
@@ -55,7 +53,6 @@ export interface OrbEngine {
   dispose: () => void;
 }
 
-const HOLD_MS = 280;
 const DRAG_PX = 9;
 /** How near an edge of the orb must come to wake what it is over. */
 const REACH_PX = 22;
@@ -83,7 +80,6 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
   let stage: Stage = { width: 1, height: 1, narrow: false };
   let mode: VisitMode = 'arrive';
   let voice: OrbVoice = 'quiet';
-  let openLight = -1;
   let anchor: Point = { x: 0, y: 0 };
   let flight = 0;
   let disposed = false;
@@ -91,7 +87,6 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
   const orb = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, r: 10, tr: 10, scale: 1, amplitude: 0, held: false };
   const view = { cam: CAM_START - 0.6, tilt: 0.02, dawn: 0, hush: 0 };
   const wanted = { ...view };
-  const lights = new Map<HTMLElement, { x: number; y: number; near: number }>();
 
   // ── the frame ──────────────────────────────────────────────────────────────
 
@@ -136,36 +131,6 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
     const touch = Math.max(MIN_HANDLE, orb.r * 1.12) / (HANDLE_BOX / 2);
     handle.style.transform = `translate3d(${orb.x - HANDLE_BOX / 2}px, ${orb.y - HANDLE_BOX / 2}px, 0) scale(${touch})`;
     drawOrb?.draw(time, orb.amplitude, orb.scale);
-  };
-
-  const placeLights = (dt: number, time: number) => {
-    const els = [...root.querySelectorAll<HTMLElement>('[data-light]')];
-    els.forEach((el, i) => {
-      const home = lightAtHome(i, stage);
-      const goal = mode === 'place'
-        ? lightInRow(i, els.length, openLight, stage)
-        : { x: home.x + (still ? 0 : Math.sin(time * 0.5 + i * 2) * 6), y: home.y + (still ? 0 : Math.cos(time * 0.43 + i) * 7) };
-      const at = lights.get(el) ?? { ...goal, near: 0 };
-      const k = still ? 1 : settle(0.01, dt);
-      at.x = mix(at.x, goal.x, k);
-      at.y = mix(at.y, goal.y, k);
-      const gap = Math.hypot(orb.x - at.x, orb.y - at.y) - orb.r;
-      at.near = mix(at.near, clamp(1 - gap / (stage.height * 0.2), 0, 1), 0.12);
-      lights.set(el, at);
-      el.style.transform = `translate3d(${at.x}px, ${at.y}px, 0)`;
-      el.style.setProperty('--pv-near', at.near.toFixed(2));
-    });
-  };
-
-  /** Anything marked `data-lit` is told where the orb is, to light itself from there. */
-  const lightThings = () => {
-    root.querySelectorAll<HTMLElement>('[data-lit]').forEach((el) => {
-      const box = el.getBoundingClientRect();
-      el.style.setProperty('--pv-lx', `${(orb.x - box.left).toFixed(0)}px`);
-      el.style.setProperty('--pv-ly', `${(orb.y - box.top).toFixed(0)}px`);
-      const gap = Math.hypot(Math.max(box.left - orb.x, 0, orb.x - box.right), Math.max(box.top - orb.y, 0, orb.y - box.bottom));
-      el.style.setProperty('--pv-near', clamp(1 - gap / (stage.height * 0.42), 0, 1).toFixed(2));
-    });
   };
 
   // ── what the orb is over ───────────────────────────────────────────────────
@@ -221,8 +186,6 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
     view.dawn = mix(view.dawn, wanted.dawn, settle(0.25, dt));
     view.hush = mix(view.hush, wanted.hush, settle(0.03, dt));
 
-    placeLights(dt, time);
-    lightThings();
     paintOrb(time);
     valley?.draw({ time, amplitude: orb.amplitude, x: orb.x, y: orb.y, r: orb.r, ...view });
     if (orb.held) wake(underOrb());
@@ -231,25 +194,17 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
 
   // ── the visitor's hand ─────────────────────────────────────────────────────
 
-  let press: { x: number; y: number; dx: number; dy: number; moved: boolean; talking: boolean; timer: number } | null = null;
+  let press: { x: number; y: number; dx: number; dy: number; moved: boolean } | null = null;
 
   const down = (event: PointerEvent) => {
     if (press || (event.pointerType === 'mouse' && event.button !== 0)) return;
     handle.setPointerCapture(event.pointerId);
-    press = {
-      x: event.clientX, y: event.clientY, dx: orb.x - event.clientX, dy: orb.y - event.clientY, moved: false, talking: false,
-      timer: window.setTimeout(() => {
-        if (!press || press.moved || mode === 'arrive' || mode === 'end') return;
-        press.talking = true;
-        options.onHold();
-      }, HOLD_MS),
-    };
+    press = { x: event.clientX, y: event.clientY, dx: orb.x - event.clientX, dy: orb.y - event.clientY, moved: false };
   };
   const drag = (event: PointerEvent) => {
-    if (!press || press.talking || mode === 'arrive' || mode === 'end') return;
+    if (!press || mode === 'arrive' || mode === 'end') return;
     if (!press.moved && Math.hypot(event.clientX - press.x, event.clientY - press.y) > DRAG_PX) {
       press.moved = true;
-      window.clearTimeout(press.timer);
       orb.held = true;
       root.dataset.held = 'true';
       options.onTake();
@@ -261,12 +216,10 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
   };
   const up = (event: PointerEvent) => {
     if (!press) return;
-    const { talking, moved, timer } = press;
+    const { moved } = press;
     press = null;
-    window.clearTimeout(timer);
     orb.held = false;
     delete root.dataset.held;
-    if (talking) { options.onRelease(); return; }
     if (!moved) { if (event.type === 'pointerup') options.onTap(); return; }
     const target = over;
     wake(null);
@@ -285,21 +238,13 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
   const keyDown = (event: KeyboardEvent) => {
     if (event.key !== ' ' && event.key !== 'Enter') return;
     event.preventDefault();
-    if (event.repeat) return;
-    if (event.key === 'Enter' || mode === 'arrive' || mode === 'end') { options.onTap(); return; }
-    press = { x: 0, y: 0, dx: 0, dy: 0, moved: false, talking: true, timer: 0 };
-    options.onHold();
+    if (!event.repeat) options.onTap();
   };
-  const keyUp = (event: KeyboardEvent) => {
-    if (event.key === ' ' && press?.talking) { press = null; options.onRelease(); }
-  };
-  /** Focus lost mid-hold: a key that will never come up must not keep the microphone open. */
-  const blur = () => { if (press?.talking) { press = null; options.onRelease(); } };
   const noMenu = (event: Event) => event.preventDefault();
 
   const listeners: [string, EventListener][] = [
     ['pointerdown', down as EventListener], ['pointermove', drag as EventListener], ['pointerup', up as EventListener], ['pointercancel', up as EventListener],
-    ['keydown', keyDown as EventListener], ['keyup', keyUp as EventListener], ['blur', blur], ['contextmenu', noMenu],
+    ['keydown', keyDown as EventListener], ['contextmenu', noMenu],
   ];
   listeners.forEach(([type, listener]) => handle.addEventListener(type, listener));
 
@@ -311,7 +256,6 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
     stage = { width, height, narrow: isNarrow(width, height) };
     valley?.resize(width, height);
     orb.tr = orbRadius(mode, stage);
-    lights.clear();
     options.onResize();
   };
   const observer = new ResizeObserver(measure);
@@ -335,9 +279,8 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
   };
 
   return {
-    setMode(next, dawn, light) {
+    setMode(next, dawn) {
       mode = next;
-      openLight = light;
       orb.tr = orbRadius(next, stage);
       Object.assign(wanted, VIEW[next], { dawn });
     },
@@ -350,7 +293,6 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
       disposed = true;
       cancelAnimationFrame(raf);
       observer.disconnect();
-      if (press) window.clearTimeout(press.timer);
       root.removeEventListener('pointerover', pointAt);
       root.removeEventListener('pointermove', follow);
       root.removeEventListener('pointerup', follow);
