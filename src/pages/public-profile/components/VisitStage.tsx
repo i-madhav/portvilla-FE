@@ -5,7 +5,7 @@ import type { PublicProfileDto } from '@typings/profileApi';
 import { useSerif } from '@app/hooks/useSerif';
 import { cssVars } from '@app/lib/ui/cssVars';
 import { useVisit, type VisitRefs } from '../hooks/useVisit';
-import { EXPLORE, GUIDE_ME } from '../lib/script';
+import { EXPLORE, GUIDE_ME, finePrint } from '../lib/script';
 import { PlaceView } from '../places/PlaceView';
 import { CaptionLine } from './CaptionLine';
 import { TopBar } from './TopBar';
@@ -14,7 +14,7 @@ import { TopBar } from './TopBar';
  * The visitor's page: the landing's valley at night, with the orb its only light.
  *
  * There is nowhere to type. The visitor is guided, or explores: every topic is
- * across the top, and holding the orb asks it anything.
+ * across the top. In a call they just speak, and it stops to listen.
  */
 export function VisitStage({ profile }: { profile: PublicProfileDto }) {
   const root = useRef<HTMLDivElement>(null);
@@ -48,10 +48,7 @@ export function VisitStage({ profile }: { profile: PublicProfileDto }) {
 
       <CaptionLine caption={visit.caption} live={visit.inCall} />
 
-      {/* Said before the microphone can ever be on (agent decision 0009). */}
-      <p className="pv-visit-fine">
-        {visit.canTalk ? `${profile.agentName} is an AI. It hears you only while you hold it, and nothing you say is kept.` : `${profile.agentName} is an AI.`}
-      </p>
+      <p className="pv-visit-fine">{finePrint(profile.agentName, visit.canTalk)}</p>
       {mode === 'end' ? <Link className="pv-visit-own pv-focusable" to={ROUTES.SIGNUP}>Make a light of your own</Link> : null}
 
       <canvas className="pv-visit-orb" ref={orb} aria-hidden="true" />
@@ -59,7 +56,7 @@ export function VisitStage({ profile }: { profile: PublicProfileDto }) {
         type="button"
         className="pv-visit-handle"
         ref={handle}
-        aria-label={mode === 'arrive' ? `${profile.agentName}, an AI that speaks for ${name}. Press to be shown round.` : `${profile.agentName}. Press Enter to go on${visit.canTalk ? ', or hold Space to talk' : ''}.`}
+        aria-label={mode === 'arrive' ? `${profile.agentName}, an AI that speaks for ${name}. Press to be shown round.` : `${profile.agentName}. Press to ${visit.inCall ? 'quiet it' : 'talk'}.`}
       />
     </div>
   );

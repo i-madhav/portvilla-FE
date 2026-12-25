@@ -36,6 +36,7 @@ export type IconName =
   | 'menu'
   | 'messages'
   | 'mic'
+  | 'mic-off'
   | 'minus'
   | 'pause'
   | 'play'
@@ -84,6 +85,7 @@ const paths: Record<IconName, ReactElement> = {
   mail: <><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="m3.5 7 8.5 6.5L20.5 7" /></>,
   messages: <><path d="M8 14H6.5a2.5 2.5 0 0 1-2.5-2.5v-5A2.5 2.5 0 0 1 6.5 4h9A2.5 2.5 0 0 1 18 6.5V8" /><path d="M10.5 9h7A2.5 2.5 0 0 1 20 11.5v5a2.5 2.5 0 0 1-2.5 2.5H15l-4 3v-3h-.5A2.5 2.5 0 0 1 8 16.5v-5A2.5 2.5 0 0 1 10.5 9Z" /></>,
   mic: <><rect x="9" y="2.5" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5" /></>,
+  'mic-off': <><path d="M4 4.5 20 20.5" /><path d="M9 9.5v1a3 3 0 0 0 4.6 2.5M15 10.2V5.5a3 3 0 0 0-5.6-1.5" /><path d="M5.5 11.5a6.5 6.5 0 0 0 10.2 5.3M18.2 13.5a6.4 6.4 0 0 0 .3-2M12 18v3.5" /></>,
   pause: <><path d="M8 5v14" /><path d="M16 5v14" /></>,
   play: <path d="M7 4.5v15l12-7.5Z" />,
   minus: <path d="M6 12h12" />,

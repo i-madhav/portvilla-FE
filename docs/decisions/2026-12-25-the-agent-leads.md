@@ -20,11 +20,20 @@ Everything was dimmed except what the orb was near, so most of what an owner wro
    something is being read. What is being told turns citron; that is the only difference.
 4. **The page leads, the agent tells** (agent decision 0014). `useVisit` picks the next topic and asks for it with
    `tell`, which resolves when it has been said. In a call, a topic or one thing in it is told aloud whoever leads.
-5. **Holding the orb always works.** It stops the tour, the question is answered, and after six quiet seconds the
-   tour goes on. Ending the call ends the tour.
-6. **Listening needs no microphone.** The browser asks for it at the first hold, not when a tour starts.
+5. **A call is a conversation.** The microphone is open for all of it, and speaking interrupts: the agent stops,
+   answers, and once both have been quiet for six seconds a guided visit goes on. There is a mute button. Pressing the
+   orb starts a call when there is none, and quiets the agent when there is.
+6. **The browser is asked for the microphone when a call starts.** Someone who came to talk and says no is not put
+   through, so it costs nothing. Someone who asked to be guided is not kept waiting: they can listen without one.
 7. **No call, same tour.** A refusal is explained in one line and the tour carries on in captions. So does a locked
    page, or an agent from before 0014.
+
+## Hold-to-talk is gone
+
+It came in on 2026-12-22 (`2026-12-22-visitor-orb.md`, decisions 1 and 4) to bound cost and abuse: the microphone was
+open only while the orb was held. The owner found the result on the first real use: talk while the agent is talking
+and it does not hear you. The daily and monthly limits bound the cost without it, and a quiet call still hangs up
+after 30 seconds. The agent keeps its side of it (`push_to_talk.py`) until no live page uses it.
 
 ## Cost
 

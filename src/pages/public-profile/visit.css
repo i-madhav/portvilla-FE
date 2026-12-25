@@ -120,7 +120,10 @@
 .pv-lead button,
 .pv-visit-end { min-height: 36px; padding: 0 var(--pv-s-16); border-radius: var(--pv-r-pill); font-family: var(--pv-font-sans); font-size: var(--pv-text-xs); letter-spacing: 0; white-space: nowrap; }
 .pv-lead button[aria-pressed='true'] { background: var(--pv-c-paper); color: var(--pv-c-ink); }
-.pv-visit-end { justify-self: end; grid-column: 3; min-height: var(--pv-control-lg); border: var(--pv-hairline) solid rgb(var(--pv-c-paper-rgb) / 0.3); }
+.pv-call { justify-self: end; grid-column: 3; display: flex; gap: var(--pv-s-8); }
+.pv-call-mic { display: grid; place-items: center; width: var(--pv-control-lg); height: var(--pv-control-lg); border-radius: var(--pv-r-pill); background: var(--pv-c-paper); color: var(--pv-c-ink); }
+.pv-call-mic[data-off] { border: var(--pv-hairline) solid rgb(var(--pv-c-paper-rgb) / 0.3); background: transparent; color: var(--pv-fg-on-ink); }
+.pv-visit-end { display: inline-flex; align-items: center; gap: var(--pv-s-8); min-height: var(--pv-control-lg); border: var(--pv-hairline) solid rgb(var(--pv-c-paper-rgb) / 0.3); }
 .pv-visit-end:hover { border-color: var(--pv-c-paper); }
 
 .pv-topics { display: flex; gap: var(--pv-s-4); min-width: 0; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
@@ -242,7 +245,7 @@
 @media (max-width: 1279px) {
   .pv-visit { --pv-visit-top: calc(128px + 2vh); }
   .pv-topbar-visit { grid-template-columns: 1fr auto; gap: var(--pv-s-8) var(--pv-s-24); }
-  .pv-visit-end { grid-column: 2; grid-row: 1; }
+  .pv-call { grid-column: 2; grid-row: 1; }
   .pv-topics { grid-column: 1 / -1; grid-row: 2; justify-self: center; max-width: 100%; }
 }
 
@@ -256,9 +259,11 @@
   .pv-visit[data-mode='home'] .pv-caption { bottom: 12vh; }
 
   .pv-topbar-visit { grid-template-columns: 1fr auto; gap: var(--pv-s-8); padding: var(--pv-s-12) 0; }
-  .pv-lead { margin-left: var(--pv-s-16); }
+  .pv-lead { margin-left: var(--pv-s-12); }
   .pv-lead button { min-height: var(--pv-control-lg); }
-  .pv-visit-end { grid-column: 2; grid-row: 1; margin-right: var(--pv-s-16); }
+  .pv-call { grid-column: 2; grid-row: 1; margin-right: var(--pv-s-12); }
+  .pv-lead button,
+  .pv-visit-end { padding: 0 var(--pv-s-12); }
   .pv-topics { grid-column: 1 / -1; grid-row: 2; padding: 0 var(--pv-s-12); }
   .pv-visit[data-mode='place'] .pv-caption { bottom: var(--pv-s-32); }
 

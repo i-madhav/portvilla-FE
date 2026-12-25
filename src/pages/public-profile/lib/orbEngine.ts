@@ -9,7 +9,7 @@ import { VIEW, isNarrow, orbRadius, restPoint, type Point, type Stage, type Visi
  * One animation frame moves the orb on a spring, draws the valley from where it
  * is. None of that goes through React: the visit's
  * components say what is happening (`setMode`, `flyTo`, `setVoice`) and the
- * engine says what the visitor did (`onTap`, `onHold`, `onRelease`).
+ * engine says what the visitor did (`onTap`, `onTake`, `onMiss`).
  *
  * Setting the orb down on something presses it. Every such thing is a real
  * button or link marked `data-target`, so a click, a key and a drop are one path.
@@ -34,8 +34,6 @@ export interface OrbEngineOptions {
   still: boolean;
   onReady: () => void;
   onTap: () => void;
-  onHold: () => void;
-  onRelease: () => void;
   /** The visitor took the orb: whatever was leading them should stop. */
   onTake: () => void;
   /** Set down on nothing. */
@@ -55,7 +53,6 @@ export interface OrbEngine {
   dispose: () => void;
 }
 
-const HOLD_MS = 280;
 const DRAG_PX = 9;
 /** How near an edge of the orb must come to wake what it is over. */
 const REACH_PX = 22;
@@ -197,25 +194,17 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
 
   // ── the visitor's hand ─────────────────────────────────────────────────────
 
-  let press: { x: number; y: number; dx: number; dy: number; moved: boolean; talking: boolean; timer: number } | null = null;
+  let press: { x: number; y: number; dx: number; dy: number; moved: boolean } | null = null;
 
   const down = (event: PointerEvent) => {
     if (press || (event.pointerType === 'mouse' && event.button !== 0)) return;
     handle.setPointerCapture(event.pointerId);
-    press = {
-      x: event.clientX, y: event.clientY, dx: orb.x - event.clientX, dy: orb.y - event.clientY, moved: false, talking: false,
-      timer: window.setTimeout(() => {
-        if (!press || press.moved || mode === 'arrive' || mode === 'end') return;
-        press.talking = true;
-        options.onHold();
-      }, HOLD_MS),
-    };
+    press = { x: event.clientX, y: event.clientY, dx: orb.x - event.clientX, dy: orb.y - event.clientY, moved: false };
   };
   const drag = (event: PointerEvent) => {
-    if (!press || press.talking || mode === 'arrive' || mode === 'end') return;
+    if (!press || mode === 'arrive' || mode === 'end') return;
     if (!press.moved && Math.hypot(event.clientX - press.x, event.clientY - press.y) > DRAG_PX) {
       press.moved = true;
-      window.clearTimeout(press.timer);
       orb.held = true;
       root.dataset.held = 'true';
       options.onTake();
@@ -227,12 +216,10 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
   };
   const up = (event: PointerEvent) => {
     if (!press) return;
-    const { talking, moved, timer } = press;
+    const { moved } = press;
     press = null;
-    window.clearTimeout(timer);
     orb.held = false;
     delete root.dataset.held;
-    if (talking) { options.onRelease(); return; }
     if (!moved) { if (event.type === 'pointerup') options.onTap(); return; }
     const target = over;
     wake(null);
@@ -251,21 +238,13 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
   const keyDown = (event: KeyboardEvent) => {
     if (event.key !== ' ' && event.key !== 'Enter') return;
     event.preventDefault();
-    if (event.repeat) return;
-    if (event.key === 'Enter' || mode === 'arrive' || mode === 'end') { options.onTap(); return; }
-    press = { x: 0, y: 0, dx: 0, dy: 0, moved: false, talking: true, timer: 0 };
-    options.onHold();
+    if (!event.repeat) options.onTap();
   };
-  const keyUp = (event: KeyboardEvent) => {
-    if (event.key === ' ' && press?.talking) { press = null; options.onRelease(); }
-  };
-  /** Focus lost mid-hold: a key that will never come up must not keep the microphone open. */
-  const blur = () => { if (press?.talking) { press = null; options.onRelease(); } };
   const noMenu = (event: Event) => event.preventDefault();
 
   const listeners: [string, EventListener][] = [
     ['pointerdown', down as EventListener], ['pointermove', drag as EventListener], ['pointerup', up as EventListener], ['pointercancel', up as EventListener],
-    ['keydown', keyDown as EventListener], ['keyup', keyUp as EventListener], ['blur', blur], ['contextmenu', noMenu],
+    ['keydown', keyDown as EventListener], ['contextmenu', noMenu],
   ];
   listeners.forEach(([type, listener]) => handle.addEventListener(type, listener));
 
@@ -314,7 +293,6 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
       disposed = true;
       cancelAnimationFrame(raf);
       observer.disconnect();
-      if (press) window.clearTimeout(press.timer);
       root.removeEventListener('pointerover', pointAt);
       root.removeEventListener('pointermove', follow);
       root.removeEventListener('pointerup', follow);

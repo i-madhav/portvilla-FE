@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
+import { Icon } from '@shared-components/ui';
 import type { Visit } from '../hooks/useVisit';
 import { EXPLORE, GUIDE_ME } from '../lib/script';
 import { Spark } from './Spark';
 
-/** Everything there is to steer with, in one line across the top: who leads, every topic, and the way out of a call. */
+/** Everything there is to steer with, in one line across the top: who leads, every topic, and the call. */
 export function TopBar({ visit, owner }: { visit: Visit; owner: string }) {
   const { mode, place, lights, seen, guided } = visit;
   const topics = useRef<HTMLDivElement>(null);
@@ -39,7 +40,25 @@ export function TopBar({ visit, owner }: { visit: Visit; owner: string }) {
           </button>
         ))}
       </nav>
-      {visit.inCall ? <button type="button" className="pv-visit-end pv-focusable" onClick={visit.hangUp}>End the call</button> : null}
+      <div className="pv-call">
+        {visit.inCall ? (
+          <>
+            <button
+              type="button"
+              className="pv-call-mic pv-focusable"
+              aria-label={visit.micOn ? 'Mute your microphone' : 'Turn on your microphone'}
+              title={visit.micOn ? 'Mute' : 'Turn on microphone'}
+              data-off={!visit.micOn || undefined}
+              onClick={() => visit.setMic(!visit.micOn)}
+            >
+              <Icon name={visit.micOn ? 'mic' : 'mic-off'} />
+            </button>
+            <button type="button" className="pv-visit-end pv-focusable" onClick={visit.hangUp}>End the call</button>
+          </>
+        ) : visit.canTalk ? (
+          <button type="button" className="pv-visit-end pv-focusable" disabled={visit.waking} onClick={visit.talk}><Icon name="mic" size="sm" />Talk</button>
+        ) : null}
+      </div>
     </header>
   );
 }
