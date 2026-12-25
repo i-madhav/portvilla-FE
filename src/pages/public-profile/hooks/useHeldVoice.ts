@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createUserSession } from '@app/lib/api';
 import { isApiError } from '@app/lib/api/errors';
-import { useAgentRoom, type AgentActivity, type Transcript } from '@app/hooks/useAgentRoom';
+import { useAgentRoom, type AgentActivity, type AgentRoom, type Transcript } from '@app/hooks/useAgentRoom';
 import type { ScreenState } from '@app/lib/livekit/screenState';
 
 /**
  * - `off`: no call. Looking round costs nothing and needs none.
- * - `waking`: held for the first time; the call is being made.
+ * - `waking`: held for the first time, or a tour was asked for; the call is being made.
  * - `live`: the agent is there, whether or not the orb is held.
  */
 export type VoiceStatus = 'off' | 'waking' | 'live';
@@ -90,25 +90,35 @@ export interface HeldVoice {
   /** The visitor holds the orb. */
   hold: () => void;
   release: () => void;
+  /** Make the call to listen, with no microphone. True once the agent is there. */
+  listen: () => Promise<boolean>;
+  openTour: AgentRoom['openTour'];
+  tell: AgentRoom['tell'];
+  hush: AgentRoom['hush'];
   hangUp: () => void;
 }
 
 /**
- * The visitor's side of a conversation: talk by holding the orb.
+ * The visitor's side of a conversation: talk by holding the orb, or ask to be
+ * shown round and listen.
  *
- * Nothing is dialled until the first hold, so opening a link, looking at every
- * place or leaving a tab open never costs a call. The microphone is asked for
+ * Nothing is dialled until the visitor does one of those, so opening a link, looking
+ * at every place or leaving a tab open never costs a call. The microphone is asked for
  * before the call is made, so a visitor who says no costs nothing either; and
  * it is open only while the orb is held.
  */
 export function useHeldVoice(username: string): HeldVoice {
   const room = useAgentRoom();
-  const { connection, activity, micOn, micBlocked, connect, whenAgentReady, disconnect, setTalking } = room;
+  const { connection, activity, micOn, micBlocked, connect, whenAgentReady, disconnect, setTalking, openTour, tell, hush } = room;
   const [waking, setWaking] = useState(false);
   const [held, setHeld] = useState(false);
   const [trouble, setTrouble] = useState<VoiceTrouble | null>(null);
   const heldRef = useRef(false);
   const pass = useRef<{ token: string; until: number } | null>(null);
+  /** The call was made to listen: letting go of the orb does not end it. */
+  const listening = useRef(false);
+  /** The microphone was opened by this hold, so letting go hands over a turn. */
+  const talking = useRef(false);
   /** Bumped by every wake and hang-up, so a call answered too late is dropped. */
   const attempt = useRef(0);
 
@@ -122,53 +132,80 @@ export function useHeldVoice(username: string): HeldVoice {
     disconnect();
   }, [disconnect]);
 
-  const wake = useCallback(async () => {
+  /** Opens the microphone for this hold, asking the first time. */
+  const talk = useCallback(async () => {
+    if (!(await micGranted())) {
+      hush();
+      const allowed = await askForMic();
+      if (!allowed) { setTrouble('mic-blocked'); return; }
+      // The browser's prompt takes the pointer with it, so the hold is over.
+      if (!heldRef.current) { setTrouble('hold-again'); return; }
+    }
+    if (!heldRef.current) return;
+    talking.current = true;
+    await setTalking(true);
+  }, [hush, setTalking]);
+
+  /** Makes the call. True once the agent is there; with `toListen`, whether or not anyone is holding. */
+  const wake = useCallback(async (toListen: boolean): Promise<boolean> => {
     const mine = ++attempt.current;
-    const wanted = () => mine === attempt.current && heldRef.current;
+    const wanted = () => mine === attempt.current && (toListen || heldRef.current);
+    listening.current = toListen;
     setWaking(true);
     try {
-      if (!(await micGranted())) {
+      if (!toListen && !(await micGranted())) {
         const allowed = await askForMic();
-        if (mine !== attempt.current) return;
-        if (!allowed) { setTrouble('mic-blocked'); return; }
-        // The browser's prompt takes the pointer with it, so the hold is over.
-        if (!heldRef.current) { setTrouble('hold-again'); return; }
+        if (mine !== attempt.current) return false;
+        if (!allowed) { setTrouble('mic-blocked'); return false; }
+        if (!heldRef.current) { setTrouble('hold-again'); return false; }
       }
       if (!pass.current || pass.current.until < Date.now()) {
         const session = await createUserSession(username);
         pass.current = { token: session.participantToken, until: Date.now() + PASS_MS };
       }
-      if (!wanted()) return;
+      if (!wanted()) return false;
       const { token } = pass.current;
       pass.current = null; // good for one call: its room is gone once it is left
       await connect(token, { mic: false });
       const ready = wanted() && (await whenAgentReady(AGENT_WAIT_MS));
-      if (!wanted()) { if (mine === attempt.current) disconnect(); return; }
-      if (!ready) { disconnect(); setTrouble('failed'); return; }
-      await setTalking(true);
+      if (!wanted()) { if (mine === attempt.current) disconnect(); return false; }
+      if (!ready) { disconnect(); setTrouble('failed'); return false; }
+      if (heldRef.current) await talk();
+      return true;
     } catch (err) {
-      if (mine !== attempt.current) return;
+      if (mine !== attempt.current) return false;
       const reason = troubleOf(err);
       if (reason === 'failed') console.error('[visitor-voice] could not start a call', err);
       setTrouble(reason);
+      return false;
     } finally {
       if (mine === attempt.current) setWaking(false);
     }
-  }, [username, connect, whenAgentReady, disconnect, setTalking]);
+  }, [username, connect, whenAgentReady, disconnect, talk]);
+
+  const listen = useCallback(async () => {
+    setTrouble(null);
+    return connection === 'live' || wake(true);
+  }, [connection, wake]);
 
   const hold = useCallback(() => {
     heldRef.current = true;
     setHeld(true);
     setTrouble(null);
-    if (connection === 'live') void setTalking(true);
-    else if (connection === 'idle' && !waking) void wake();
-  }, [connection, waking, setTalking, wake]);
+    if (connection === 'live') void talk();
+    else if (connection === 'idle' && !waking) void wake(false);
+  }, [connection, waking, talk, wake]);
 
   const release = useCallback(() => {
     if (!heldRef.current) return;
     heldRef.current = false;
     setHeld(false);
-    if (connection === 'live' && !waking) { void setTalking(false); return; }
+    if (connection === 'live' && !waking) {
+      if (talking.current) void setTalking(false);
+      talking.current = false;
+      return;
+    }
+    if (listening.current) return; // it was being made for the tour, which goes on
     // Let go while the call was being made. The prompt for the microphone also
     // ends a hold; `wake` answers that one itself.
     if (connection === 'connecting' || connection === 'live') { hangUp(); setTrouble('let-go'); }
@@ -205,6 +242,10 @@ export function useHeldVoice(username: string): HeldVoice {
     amplitudeRef: room.amplitudeRef,
     hold,
     release,
+    listen,
+    openTour,
+    tell,
+    hush,
     hangUp,
   };
 }

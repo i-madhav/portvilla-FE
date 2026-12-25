@@ -1,13 +1,13 @@
 import { DISC_RATIO, createOrbRenderer, mockAmplitude } from '@app/lib/orb/orbRenderer';
 import { CAM_START } from '@app/lib/valley/layers';
 import { createNightValley } from '@app/lib/valley/nightValley';
-import { VIEW, isNarrow, lightAtHome, lightInRow, orbRadius, restPoint, type Point, type Stage, type VisitMode } from './orbLayout';
+import { VIEW, isNarrow, orbRadius, restPoint, type Point, type Stage, type VisitMode } from './orbLayout';
 
 /*
  * The orb as something you can take hold of, and the valley it lights.
  *
  * One animation frame moves the orb on a spring, draws the valley from where it
- * is, and places the lights. None of that goes through React: the visit's
+ * is. None of that goes through React: the visit's
  * components say what is happening (`setMode`, `flyTo`, `setVoice`) and the
  * engine says what the visitor did (`onTap`, `onHold`, `onRelease`).
  *
@@ -22,7 +22,7 @@ import { VIEW, isNarrow, lightAtHome, lightInRow, orbRadius, restPoint, type Poi
 export type OrbVoice = 'quiet' | 'telling' | 'speaking' | 'waking' | 'listening';
 
 export interface OrbEngineOptions {
-  /** Holds every `data-target` and `data-light`. */
+  /** Holds every `data-target`. */
   root: HTMLElement;
   valley: HTMLCanvasElement;
   orb: HTMLCanvasElement;
@@ -44,7 +44,7 @@ export interface OrbEngineOptions {
 }
 
 export interface OrbEngine {
-  setMode: (mode: VisitMode, dawn: number, openLight: number) => void;
+  setMode: (mode: VisitMode, dawn: number) => void;
   setVoice: (voice: OrbVoice) => void;
   /** Resolves when it gets there, or when it is sent somewhere else. */
   flyTo: (point: Point, radius?: number) => Promise<void>;
@@ -83,7 +83,6 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
   let stage: Stage = { width: 1, height: 1, narrow: false };
   let mode: VisitMode = 'arrive';
   let voice: OrbVoice = 'quiet';
-  let openLight = -1;
   let anchor: Point = { x: 0, y: 0 };
   let flight = 0;
   let disposed = false;
@@ -91,7 +90,6 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
   const orb = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, r: 10, tr: 10, scale: 1, amplitude: 0, held: false };
   const view = { cam: CAM_START - 0.6, tilt: 0.02, dawn: 0, hush: 0 };
   const wanted = { ...view };
-  const lights = new Map<HTMLElement, { x: number; y: number; near: number }>();
 
   // ── the frame ──────────────────────────────────────────────────────────────
 
@@ -136,36 +134,6 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
     const touch = Math.max(MIN_HANDLE, orb.r * 1.12) / (HANDLE_BOX / 2);
     handle.style.transform = `translate3d(${orb.x - HANDLE_BOX / 2}px, ${orb.y - HANDLE_BOX / 2}px, 0) scale(${touch})`;
     drawOrb?.draw(time, orb.amplitude, orb.scale);
-  };
-
-  const placeLights = (dt: number, time: number) => {
-    const els = [...root.querySelectorAll<HTMLElement>('[data-light]')];
-    els.forEach((el, i) => {
-      const home = lightAtHome(i, stage);
-      const goal = mode === 'place'
-        ? lightInRow(i, els.length, openLight, stage)
-        : { x: home.x + (still ? 0 : Math.sin(time * 0.5 + i * 2) * 6), y: home.y + (still ? 0 : Math.cos(time * 0.43 + i) * 7) };
-      const at = lights.get(el) ?? { ...goal, near: 0 };
-      const k = still ? 1 : settle(0.01, dt);
-      at.x = mix(at.x, goal.x, k);
-      at.y = mix(at.y, goal.y, k);
-      const gap = Math.hypot(orb.x - at.x, orb.y - at.y) - orb.r;
-      at.near = mix(at.near, clamp(1 - gap / (stage.height * 0.2), 0, 1), 0.12);
-      lights.set(el, at);
-      el.style.transform = `translate3d(${at.x}px, ${at.y}px, 0)`;
-      el.style.setProperty('--pv-near', at.near.toFixed(2));
-    });
-  };
-
-  /** Anything marked `data-lit` is told where the orb is, to light itself from there. */
-  const lightThings = () => {
-    root.querySelectorAll<HTMLElement>('[data-lit]').forEach((el) => {
-      const box = el.getBoundingClientRect();
-      el.style.setProperty('--pv-lx', `${(orb.x - box.left).toFixed(0)}px`);
-      el.style.setProperty('--pv-ly', `${(orb.y - box.top).toFixed(0)}px`);
-      const gap = Math.hypot(Math.max(box.left - orb.x, 0, orb.x - box.right), Math.max(box.top - orb.y, 0, orb.y - box.bottom));
-      el.style.setProperty('--pv-near', clamp(1 - gap / (stage.height * 0.42), 0, 1).toFixed(2));
-    });
   };
 
   // ── what the orb is over ───────────────────────────────────────────────────
@@ -221,8 +189,6 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
     view.dawn = mix(view.dawn, wanted.dawn, settle(0.25, dt));
     view.hush = mix(view.hush, wanted.hush, settle(0.03, dt));
 
-    placeLights(dt, time);
-    lightThings();
     paintOrb(time);
     valley?.draw({ time, amplitude: orb.amplitude, x: orb.x, y: orb.y, r: orb.r, ...view });
     if (orb.held) wake(underOrb());
@@ -311,7 +277,6 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
     stage = { width, height, narrow: isNarrow(width, height) };
     valley?.resize(width, height);
     orb.tr = orbRadius(mode, stage);
-    lights.clear();
     options.onResize();
   };
   const observer = new ResizeObserver(measure);
@@ -335,9 +300,8 @@ export function createOrbEngine(options: OrbEngineOptions): OrbEngine {
   };
 
   return {
-    setMode(next, dawn, light) {
+    setMode(next, dawn) {
       mode = next;
-      openLight = light;
       orb.tr = orbRadius(next, stage);
       Object.assign(wanted, VIEW[next], { dawn });
     },

@@ -909,8 +909,10 @@ scrolled. Names and figures are sized from their length (`--pv-chars`), and inse
 are in `vh`/`vw`. Gaps inside a place still come from the spacing tokens.
 
 **V3 · Light, not hover.** What the orb or a mouse is over carries `data-over`,
-set by `lib/orbEngine.ts`; `:hover` sticks after a tap. `--pv-near`, `--pv-lx` and
-`--pv-ly` say how near the orb is and where.
+set by `lib/orbEngine.ts`; `:hover` sticks after a tap.
+
+**V4 · The light is the scenery's.** (2026-12-25) Information on the visitor's page is at full brightness
+wherever the orb is: no veil, no fading by distance, no shadow behind words. Only what is being told changes, to citron.
 
 ## Amendments for the owner's screens (2026-12-22)
 
@@ -939,3 +941,4 @@ needs a line; `Segmented` when the labels say it all.
 | 2026-12-08 | Landing v1 (launch 1.6): amendments L1–L3 (Newsreader for landing headlines, landing-only tokens, the scroll-driven intro); the old landing sequence's exceptions removed from §2.3, §12, §16 and §17. |
 | 2026-12-22 | The visitor's page is the valley at night (decision `2026-12-22-visitor-orb.md`): amendments V1–V3; the two-pane public page of 2026-09-27 and its tokens removed. |
 | 2026-12-22 | Knowledge as questions, workspace pages in the sidebar (decision `2026-12-22-knowledge-as-questions.md`): amendments O1–O3; sidebar 232px; the subnav and its token removed. |
+| 2026-12-25 | Visitors are guided or explore; topics in one bar at the top; amendment V4 (decision `2026-12-25-the-agent-leads.md`). |

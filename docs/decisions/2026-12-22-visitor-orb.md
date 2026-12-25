@@ -2,6 +2,7 @@
 
 **Status:** built on `feat/visitor-orb` (stacked on `feat/ui-v2-setup-dashboard`), not merged.
 **Plan and what the owner said:** `docs/plan/visitor-page/plan.md` in the docs folder.
+**Changed by:** `2026-12-25-the-agent-leads.md` (who leads, where the topics are, how things are lit).
 **Replaces:** the two-pane public page of `2026-09-27-full-screen-layouts.md`.
 
 ## Problem

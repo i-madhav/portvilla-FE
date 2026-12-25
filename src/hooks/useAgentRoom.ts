@@ -18,6 +18,17 @@ const AGENT_STATE = 'lk.agent.state';
 
 /** Hold-to-talk, as RPC methods the agent registers (`portvilla-agent/agent/core/push_to_talk.py`). */
 const TURN = { start: 'start_turn', end: 'end_turn' } as const;
+/** Leading the visitor, as RPC methods too (`portvilla-agent/agent/portfolio/guide.py`). */
+const GUIDE = { open: 'open_tour', tell: 'tell_slide', hush: 'hush' } as const;
+/** An answer comes once the words have been said. */
+const LONGEST_TELLING_MS = 90_000;
+
+/**
+ * How asking the agent to say something ended. `unknown`: it has nothing for that,
+ * or is an older agent that cannot be asked.
+ */
+export type Told = 'told' | 'interrupted' | 'unknown';
+
 /** The last words are still in the air when the visitor lets go. */
 const LAST_WORDS_MS = 180;
 /** An agent without those methods ends a turn by hearing silence, so it is given some. */
@@ -69,6 +80,12 @@ export interface AgentRoom {
    * recording light goes out. Resolves once the change has reached the agent.
    */
   setTalking: (talking: boolean) => Promise<void>;
+  /** Have the agent greet the visitor and say it will show them round. Resolves once it has. */
+  openTour: () => Promise<Told>;
+  /** Have the agent show a slide and talk about it. A new call, or a hold, cuts it off. */
+  tell: (slideId: string, options?: { focusKey?: string | null; last?: boolean }) => Promise<Told>;
+  /** Have the agent stop talking. */
+  hush: () => void;
   disconnect: () => void;
 }
 
@@ -214,6 +231,31 @@ export function useAgentRoom(options: { amplitudeRef?: React.MutableRefObject<nu
     }
   }, [callTurn]);
 
+  const askToTell = useCallback(async (method: string, payload = ''): Promise<Told> => {
+    const room = roomRef.current;
+    const agent = room && [...room.remoteParticipants.values()].find((p) => p.isAgent);
+    if (!agent) return 'unknown';
+    setTranscript(null);
+    try {
+      const answer = await room.localParticipant.performRpc({ destinationIdentity: agent.identity, method, payload, responseTimeout: LONGEST_TELLING_MS });
+      return answer === 'told' || answer === 'interrupted' ? answer : 'unknown';
+    } catch (err) {
+      // Only an agent that cannot be asked is worth telling some other way.
+      return err instanceof RpcError && err.code === RpcError.ErrorCode.UNSUPPORTED_METHOD ? 'unknown' : 'interrupted';
+    }
+  }, []);
+
+  const openTour = useCallback(() => askToTell(GUIDE.open), [askToTell]);
+  const tell = useCallback<AgentRoom['tell']>(
+    (slideId, { focusKey = null, last = false } = {}) => askToTell(GUIDE.tell, JSON.stringify({ slideId, focusKey, last })),
+    [askToTell],
+  );
+  const hush = useCallback(() => {
+    const room = roomRef.current;
+    const agent = room && [...room.remoteParticipants.values()].find((p) => p.isAgent);
+    if (agent) void room.localParticipant.performRpc({ destinationIdentity: agent.identity, method: GUIDE.hush, payload: '' }).catch(() => {});
+  }, []);
+
   const connect = useCallback(
     async (token: string, { mic = true }: { mic?: boolean } = {}) => {
       if (roomRef.current) return;
@@ -314,5 +356,5 @@ export function useAgentRoom(options: { amplitudeRef?: React.MutableRefObject<nu
     [amplitudeRef, publishMic, reset, stopAudio],
   );
 
-  return { connection, activity, screen, micBlocked, micOn, transcript, amplitudeRef, connect, whenAgentReady, enableMic, setTalking, disconnect };
+  return { connection, activity, screen, micBlocked, micOn, transcript, amplitudeRef, connect, whenAgentReady, enableMic, setTalking, openTour, tell, hush, disconnect };
 }
