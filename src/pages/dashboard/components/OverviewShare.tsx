@@ -16,10 +16,12 @@ interface OverviewShareProps {
   agentName: string;
   username: string;
   visibility: ProfileVisibility;
+  /** It has little more than a name to answer from. */
+  knowsLittle: boolean;
 }
 
 /** Whether the agent is up, its address, and who can reach it. */
-export function OverviewShare({ agentName, username, visibility }: OverviewShareProps) {
+export function OverviewShare({ agentName, username, visibility, knowsLittle }: OverviewShareProps) {
   const isPrivate = visibility === 'private';
   const url = publicProfileUrl(username);
 
@@ -27,7 +29,7 @@ export function OverviewShare({ agentName, username, visibility }: OverviewShare
     <Panel as="section" className="pv-overview-share" aria-labelledby="pv-overview-status">
       <div className="pv-overview-share-copy">
         <div className="pv-overview-status">
-          <h2 className="pv-h3" id="pv-overview-status">{agentName} is {isPrivate ? 'private' : 'live'}</h2>
+          <h2 className="pv-h3" id="pv-overview-status">{agentName} is {isPrivate ? 'private' : knowsLittle ? 'live, but knows very little yet' : 'live'}</h2>
           <Tag tone={isPrivate ? 'neutral' : 'live'}>
             {VISIBILITY_OPTIONS.find((option) => option.value === visibility)?.label}
           </Tag>
@@ -39,6 +41,7 @@ export function OverviewShare({ agentName, username, visibility }: OverviewShare
         </a>
         <p className="pv-small">
           {ACCESS_NOTE[visibility]}{' '}
+          {knowsLittle && !isPrivate ? 'Add a few answers before you share it. ' : null}
           <Link className="pv-overview-inline pv-link pv-focusable" to={`${ROUTES.AGENT}/access`}>Change visibility</Link>
         </p>
       </div>

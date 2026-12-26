@@ -57,7 +57,7 @@ export function RegenerateDrawer({
           {drafting ? (
             <Button onClick={(event) => { if (event.detail < 2) onCancel(); }}>Cancel drafting</Button>
           ) : (
-            <Button variant="action" icon="spark" onClick={submit}>{error ? 'Try again' : 'Draft slides'}</Button>
+            <Button variant="action" icon="spark" onClick={submit}>{error ? 'Try again' : 'Draft every section'}</Button>
           )}
           <Button variant="tertiary" onClick={onClose}>Close</Button>
         </>
@@ -74,7 +74,7 @@ export function RegenerateDrawer({
       />
       {drafting ? (
         <>
-          <Notice>Drafting your slides. This usually takes under a minute.</Notice>
+          <Notice>Drafting your sections. This usually takes under a minute.</Notice>
           <p className="pv-small">
             Time so far <Elapsed since={startedAt} />. You can close this panel and drafting carries on. Leaving this page stops it.
           </p>

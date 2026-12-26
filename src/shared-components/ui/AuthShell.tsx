@@ -14,7 +14,7 @@ interface AuthShellProps {
 /** What an account buys, said once beside every account route. */
 const PROMISES: readonly { icon: IconName; text: string }[] = [
   { icon: 'mic', text: 'Visitors talk to a voice agent that knows your work.' },
-  { icon: 'layers', text: 'It puts the matching slide on screen while it speaks.' },
+  { icon: 'layers', text: 'It puts the matching project on screen while it speaks.' },
   { icon: 'check', text: 'It answers only from what you save — nothing is invented.' },
 ];
 

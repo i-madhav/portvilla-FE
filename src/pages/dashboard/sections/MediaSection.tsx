@@ -54,7 +54,7 @@ export function MediaSection() {
   return (
     <CollectionEditor
       title={sectionLabel('media', entityType)}
-      description="Images appear on a gallery slide. Video links are only mentioned."
+      description="Visitors see these images on your page. Video links are only mentioned."
       noun="item"
       addLabel="Add image or video"
       empty={{ title: 'No images yet', reason: `Pictures of ${whose} give your agent something to show while it talks about it.` }}

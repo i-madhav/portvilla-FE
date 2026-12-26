@@ -282,6 +282,11 @@ function parse(input: string): ReadResult | Raw {
   return { ok: false, error: 'That JSON is cut off or has a mistake in it. Copy all of it again, or open the portvilla.json file instead.' };
 }
 
+/** What assistants call pictures. We never ask for them: they come from the owner, not from code. */
+const PICTURES = /^(media|(cover|primary|profile)?(images?|pictures?|photos?)|screenshots?|gallery|logo|avatar)$/i;
+const hasPictures = (raw: Raw): boolean =>
+  Object.entries(raw).some(([key, value]) => PICTURES.test(key) && (Array.isArray(value) ? value.length > 0 : Boolean(value)));
+
 export function readImport(input: string, entityType: EntityType): ReadResult {
   if (input.length > MAX_INPUT) return { ok: false, error: 'That is far bigger than a profile. Check that you picked portvilla.json.' };
   const raw = parse(input);
@@ -297,5 +302,9 @@ export function readImport(input: string, entityType: EntityType): ReadResult {
   const lists = Object.fromEntries(
     IMPORTED_LISTS.map((section) => [section, readList(section, raw[section], entityType, leftOut)]),
   ) as ImportedKnowledge['lists'];
+  const entries = IMPORTED_LISTS.flatMap((section) => (Array.isArray(raw[section]) ? raw[section].filter(isObject) : []));
+  if ([raw, raw.identity, ...entries].some((part) => isObject(part) && hasPictures(part))) {
+    leftOut.push({ section: 'media', name: 'Pictures', reason: 'They can’t be added this way. Upload them yourself.' });
+  }
   return { ok: true, knowledge: { identity, lists, links: readLinks(raw.links, leftOut), bookingUrl: link(raw.bookingUrl), leftOut } };
 }

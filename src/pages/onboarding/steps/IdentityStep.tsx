@@ -103,7 +103,7 @@ export function IdentityStep({ flow }: StepProps) {
           />
           <div className="pv-form-row">
             <InputField id="pv-location" label="Location" optional hint="Shown on your page." value={identity.location} onChange={(event) => set('location', event.target.value)} placeholder="Berlin, DE" />
-            <InputField id="pv-founded" label={wording.since} optional hint="Shown on your intro slide." value={identity.foundedOrBorn} onChange={(event) => set('foundedOrBorn', event.target.value)} placeholder="2019" />
+            <InputField id="pv-founded" label={wording.since} optional hint="Your agent can mention it." value={identity.foundedOrBorn} onChange={(event) => set('foundedOrBorn', event.target.value)} placeholder="2019" />
           </div>
           <InputField id="pv-industry" label="Industry" optional hint="Shown on your page." value={identity.industry} onChange={(event) => set('industry', event.target.value)} placeholder="Fintech" />
           <InputField id="pv-availability" label="Availability" optional hint="Highlighted on your page." value={identity.availability} onChange={(event) => set('availability', event.target.value)} placeholder={wording.availabilityExample} />

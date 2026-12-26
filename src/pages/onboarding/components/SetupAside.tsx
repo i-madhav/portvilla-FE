@@ -3,7 +3,7 @@ import type { OnboardingFlow } from '../hooks/useOnboardingFlow';
 import { stepIndex, type OnboardingPath } from '../lib/steps';
 
 const PATH_LEDE: Record<OnboardingPath, string> = {
-  generated: 'One description becomes a slide-ready draft. You review every section, and only the ones you accept are saved.',
+  generated: 'One description becomes a full draft. You review every section, and only the ones you accept are saved.',
   manual: 'Fill in what your agent should know, one part at a time. Skip anything and add it later from the dashboard.',
 };
 
