@@ -56,7 +56,7 @@ export function VisitStage({ profile }: { profile: PublicProfileDto }) {
         type="button"
         className="pv-visit-handle"
         ref={handle}
-        aria-label={mode === 'arrive' ? `${profile.agentName}, an AI that speaks for ${name}. Press to be shown round.` : `${profile.agentName}. Press to ${visit.inCall ? 'quiet it' : 'talk'}.`}
+        aria-label={mode === 'arrive' ? `${profile.agentName}, an AI that speaks for ${name}. Press to be shown round.` : `${profile.agentName}. Press to ${mode === 'end' ? 'start again' : visit.inCall ? 'quiet it' : 'talk'}.`}
       />
     </div>
   );

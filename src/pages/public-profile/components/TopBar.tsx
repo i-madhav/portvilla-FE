@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Icon } from '@shared-components/ui';
 import type { Visit } from '../hooks/useVisit';
-import { EXPLORE, GUIDE_ME } from '../lib/script';
+import { EXPLORE, GET_IN_TOUCH, GUIDE_ME } from '../lib/script';
 import { Spark } from './Spark';
 
 /** Everything there is to steer with, in one line across the top: who leads, every topic, and the call. */
@@ -55,6 +55,8 @@ export function TopBar({ visit, owner }: { visit: Visit; owner: string }) {
             </button>
             <button type="button" className="pv-visit-end pv-focusable" onClick={visit.hangUp}>End the call</button>
           </>
+        ) : visit.contact ? (
+          <button type="button" className="pv-visit-end pv-focusable" onClick={visit.contact}>{GET_IN_TOUCH}</button>
         ) : visit.canTalk ? (
           <button type="button" className="pv-visit-end pv-focusable" disabled={visit.waking} onClick={visit.talk}><Icon name="mic" size="sm" />Talk</button>
         ) : null}

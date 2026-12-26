@@ -5,7 +5,7 @@ import { createOrbEngine, type OrbEngine, type OrbVoice } from '../lib/orbEngine
 import { watchPoint, type Point, type VisitMode } from '../lib/orbLayout';
 import { buildPortfolio, placeForSlide, type Place } from '../lib/places';
 import { GOODBYE, LISTENING, LOCKED, THE_END, WAKING, greeting, nowSaying, troubleLine } from '../lib/script';
-import { useVisitorCall } from './useVisitorCall';
+import { useVisitorCall, type VoiceTrouble } from './useVisitorCall';
 
 export interface Caption {
   text: string;
@@ -22,6 +22,8 @@ export interface VisitRefs {
 
 /** Before the orb leads on by itself, after different kinds of quiet. */
 const LEAD_MS = { greeted: 1200, told: 2600, aloud: 350, asked: 6000, home: 6000 } as const;
+/** Asking again right away would not help: the owner's own links would. */
+const NO_CALL_NOW: ReadonlySet<VoiceTrouble> = new Set(['resting', 'busy', 'closed-today', 'enough-today']);
 /** While the agent talks about pictures or a road, the orb moves along them. */
 const STROLL_MS = 3400;
 /** Time to read a caption: a beat, then so much a character. */
@@ -401,10 +403,14 @@ export function useVisit(profile: PublicProfileDto, refs: VisitRefs) {
     : speaking ? { text: LISTENING, who: 'aside' }
     : null;
 
+  const meet = lights.find((light) => light.kind === 'meet');
+
   return {
     ready, mode, place, spot, seen, lights, canTalk, guided,
     choose: (led: boolean) => void choose(led),
     caption: line,
+    /** The way to reach the owner when there can be no call, if they gave one. */
+    contact: meet && (!canTalk || (trouble && NO_CALL_NOW.has(trouble))) ? () => void open(meet) : null,
     inCall: status === 'live',
     waking: status === 'waking',
     micOn: voice.micOn,

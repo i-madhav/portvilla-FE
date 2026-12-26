@@ -27,10 +27,12 @@ const AT_A_GLANCE = 110;
 export const finePrint = (agentName: string, canTalk: boolean): string =>
   canTalk ? `${agentName} is an AI. In a call it listens until you mute it or end the call, and nothing you say is kept.` : `${agentName} is an AI.`;
 
+export const GET_IN_TOUCH = 'Get in touch';
+
 export const WAKING = 'One moment.';
 export const LISTENING = 'I’m listening.';
-export const THE_END = 'That’s everything I have. Stay as long as you like.';
-export const GOODBYE = 'Good to meet you.';
+export const THE_END = 'That’s everything I have. Stay as long as you like, or touch me to start again.';
+export const GOODBYE = 'Good to meet you. Touch me to start again.';
 
 export function troubleLine(trouble: VoiceTrouble, owner: string): string {
   switch (trouble) {
