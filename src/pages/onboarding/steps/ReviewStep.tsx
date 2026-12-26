@@ -45,7 +45,7 @@ export function ReviewStep({ flow }: StepProps) {
               <Button variant="tertiary" size="lg" icon="chevron-left" onClick={() => flow.goTo('describe')} disabled={saving !== null}>
                 Change the description
               </Button>
-              <Button variant="action" size="lg" icon="refresh" onClick={() => setConfirming(true)} disabled={saving !== null}>
+              <Button variant="tertiary" size="lg" icon="refresh" onClick={() => setConfirming(true)} disabled={saving !== null}>
                 Draft again
               </Button>
             </>

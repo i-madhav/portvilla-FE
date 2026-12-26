@@ -65,9 +65,9 @@ export const FEATURES = [
     title: 'The right project, on screen',
     desc: 'While it talks, it puts the matching project in front of them: the case study, the numbers, the link.',
     points: [
-      { t: 'Projects as slides', d: 'Drafted from your description' },
+      { t: 'Your projects', d: 'Drafted from your description' },
       { t: 'Follows the talk', d: 'Changes with each answer' },
-      { t: 'Numbers that show', d: 'Results drawn on the slide' },
+      { t: 'Numbers that show', d: 'Results drawn on screen' },
       { t: 'Reads without sound', d: 'Everything is on the page too' },
     ],
     card: 'project',
@@ -176,7 +176,7 @@ export const HOW = {
   lede: 'Describe what you do, or upload your CV. Portvilla drafts the page and the agent; you check it and share one link.',
   steps: [
     { icon: 'edit', title: 'Describe what you do', body: 'A few lines about your work, or your CV as a PDF.' },
-    { icon: 'check', title: 'Check the draft', body: 'It writes your sections and slides. Fix anything before it goes public.' },
+    { icon: 'check', title: 'Check the draft', body: 'It writes every section for you. Fix anything before it goes public.' },
     { icon: 'share', title: 'Share your page', body: 'Anyone with the link can talk to your agent, or read the page if they’d rather not.' },
   ],
   /* What step 1 starts from. */

@@ -33,6 +33,7 @@ const TAG: Record<ProfileVisibility, string> = { public: 'Live', protected: 'Pas
 /** The end of setup: what is live, how to reach it, and what is still worth adding. */
 export function DoneStep({ flow }: StepProps) {
   const profile = useAppSelector((state) => state.profile.data);
+  const { knowsLittle } = useProfileCompleteness(profile);
   const heading = useRef<HTMLHeadingElement>(null);
   const { copied, copy } = useClipboard();
 
@@ -59,7 +60,10 @@ export function DoneStep({ flow }: StepProps) {
           <h1 id="pv-done-title" ref={heading} tabIndex={-1} className="pv-display pv-focusable">
             {OUTCOME[visibility].title(agent)}
           </h1>
-          <p className="pv-body">{OUTCOME[visibility].body(name)}</p>
+          <p className="pv-body">
+            {OUTCOME[visibility].body(name)}
+            {knowsLittle && !isPrivate ? ' It knows very little so far, so add a few answers before you share the link.' : null}
+          </p>
         </header>
 
         <div className="pv-done-link">

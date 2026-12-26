@@ -20,6 +20,7 @@ export function OverviewView() {
         agentName={profile.agentPersona.agentName}
         username={profile.username}
         visibility={profile.visibility}
+        knowsLittle={completeness.knowsLittle}
       />
       {unfinished ? <OverviewSetup completeness={completeness} onOpen={jumpToKnowledge} /> : null}
       <OverviewActivity activity={activity} visibility={profile.visibility} />
