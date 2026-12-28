@@ -27,7 +27,7 @@ export function FiguresPlace({ place, spot, onAsk }: { place: PlaceOf<'figures'>
         <ul className="pv-figure-others">
           {others.map((figure) => (
             <li key={figure.key}>
-              <button type="button" className="pv-figure-other pv-focusable" data-target data-lit onClick={() => onAsk(figure.key)}>
+              <button type="button" className="pv-figure-other pv-focusable" data-target onClick={() => onAsk(figure.key)}>
                 <b>{figure.value}</b><span>{figure.label}</span>
               </button>
             </li>

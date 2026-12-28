@@ -227,7 +227,11 @@ export function buildPortfolio(profile: PublicProfileDto): Portfolio {
     // Past the most a road can hold, what the owner highlighted stays, then the latest.
     const kept = new Set([...dated].reverse().sort((a, b) => Number(b.highlight) - Number(a.highlight)).slice(0, MAX.stops));
     const entries = dated.filter((entry) => kept.has(entry));
-    const stops = entries.map((entry, i): Stop => ({ key: entry.key ?? `stop-${i}`, when: entry.date.slice(0, 4), label: entry.label, note: entry.organization }));
+    // Years tell a long road apart; within one or two, the month does.
+    const byMonth = new Set(entries.map((entry) => entry.date.slice(0, 4))).size < entries.length;
+    const stops = entries.map((entry, i): Stop => ({
+      key: entry.key ?? `stop-${i}`, when: byMonth ? monthOf(entry.date) : entry.date.slice(0, 4), label: entry.label, note: entry.organization,
+    }));
     add('timeline', {
       id: 'timeline', kind: 'road', name: names.timeline, stops,
       spots: entries.map((entry, i) => ({ key: stops[i].key, line: firstSentence(entry.description) ?? sentence(entry.label, entry.organization) })),
@@ -284,7 +288,7 @@ export function buildPortfolio(profile: PublicProfileDto): Portfolio {
     ...social.links.map((link, i) => ({ key: `link-${i}`, label: link.label || platformLabel(link.platform), note: null, href: link.url })),
   ].slice(0, MAX.rings);
   const meet: Place | null = rings.length > 0
-    ? { id: 'contact', kind: 'meet', name: entityType === 'individual' ? `Meet ${owner}` : 'Get in touch', rings, spots: [], lines: [{ text: rings.length > 1 ? 'Set me down where you’d like to go.' : 'Set me down here, and I’ll take you.', spot: null }] }
+    ? { id: 'contact', kind: 'meet', name: entityType === 'individual' ? `Meet ${owner}` : 'Get in touch', rings, spots: [], lines: [{ text: rings.length > 1 ? 'Choose where you’d like to go.' : 'This way, when you’re ready.', spot: null }] }
     : null;
 
   const nameplate: Place = {
@@ -303,6 +307,9 @@ export function buildPortfolio(profile: PublicProfileDto): Portfolio {
 function word(key: string, text: string): Word {
   return { key, text, note: null, image: null, href: null, opens: null };
 }
+
+/** "2026-09" → "Sep ’26". A date with no month is its year. */
+const monthOf = (date: string) => (/^\d{4}-\d{2}/.test(date) ? formatMonth(date.slice(0, 7)).replace(/\b\d\d(\d\d)\b/, '’$1') : date.slice(0, 4));
 
 /** "Senior engineer at Northwind." */
 function sentence(label: string, organization: string | null | undefined): string {

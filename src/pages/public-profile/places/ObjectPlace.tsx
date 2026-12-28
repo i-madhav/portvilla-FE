@@ -10,8 +10,7 @@ import { PlaceTitle } from './PlaceTitle';
 const BESIDE = 1;
 
 /**
- * A work, or a gallery: its real pictures standing in the dark, lit from where
- * the orb is. A work with no pictures is its name and what came of it.
+ * A work, or a gallery: its real pictures, as bright as the owner made them. A work with no pictures is its name and what came of it.
  */
 export function ObjectPlace({ place, spot, onAsk }: { place: PlaceOf<'object'> } & PlaceActions) {
   const [broken, setBroken] = useState<ReadonlySet<string>>(new Set());
@@ -56,7 +55,7 @@ export function ObjectPlace({ place, spot, onAsk }: { place: PlaceOf<'object'> }
           const offset = i - front;
           const inFront = offset === 0;
           return (
-            <div key={picture.key} className="pv-picture" data-lit data-front={inFront || undefined} data-hidden={Math.abs(offset) > BESIDE || undefined} data-side={offset < 0 ? 'left' : offset > 0 ? 'right' : undefined}>
+            <div key={picture.key} className="pv-picture" data-front={inFront || undefined} data-hidden={Math.abs(offset) > BESIDE || undefined} data-side={offset < 0 ? 'left' : offset > 0 ? 'right' : undefined}>
               <button type="button" className="pv-picture-frame pv-focusable" data-target={Math.abs(offset) <= BESIDE || undefined} data-spot={picture.key} data-beside="corner" tabIndex={Math.abs(offset) > BESIDE ? -1 : undefined} onClick={() => onAsk(picture.key)}>
                 <img src={mediaUrl(picture.url, 'l')} alt={picture.alt} draggable={false} onError={() => setBroken((was) => new Set(was).add(picture.key))} />
               </button>

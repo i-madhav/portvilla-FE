@@ -21,7 +21,7 @@ export function RoadPlace({ place, spot, onAsk }: { place: PlaceOf<'road'> } & P
       </svg>
       <ol>
         {place.stops.map((stop, i) => (
-          <li key={stop.key} style={cssVars({ '--pv-x': points[i][0], '--pv-y': points[i][1] })} data-end={i === place.stops.length - 1 || undefined} data-right={points[i][0] >= 50 || undefined}>
+          <li key={stop.key} style={cssVars({ '--pv-x': points[i][0], '--pv-y': points[i][1] })} data-right={points[i][0] >= 50 || undefined}>
             <button type="button" className="pv-stop pv-focusable" data-target data-spot={stop.key} data-beside="on" data-reached={i <= reached || undefined} onClick={() => onAsk(stop.key)}>
               <Spark />
               <span className="pv-stop-words"><b>{stop.when}</b>{stop.label ? <span>{stop.label}</span> : null}{stop.note ? <small>{stop.note}</small> : null}</span>

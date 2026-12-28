@@ -27,8 +27,10 @@ const FRAG = /* glsl */`precision highp float;
     vec3 col = sky * mix(night * .8, vec3(1.), clamp(dawn + far * .62, 0., 1.));
     float ang = atan(toOrb.y, toOrb.x);
     float ray = pow(noise(vec2(ang * 5.5, T * .06)) * .6 + noise(vec2(ang * 13., 4. - T * .04)) * .4, 3.);
-    col += warm * ray * exp(-d * 2.6) * .55 * (1. - dawn * .6) * beat;
-    col += soft * near * .28;
+    // Something is being read: the light keeps to itself, so no part of it is brighter than another.
+    float spill = 1. - hush;
+    col += warm * ray * exp(-d * 2.6) * .55 * (1. - dawn * .6) * beat * spill;
+    col += soft * near * .28 * spill;
 
     vec4 c = texture2D(t1, at(L[1], q)) * L[1].w;
     col = c.rgb * mix(night, vec3(1.), clamp(dawn * .95 + mid * .95, 0., 1.05)) + col * (1. - c.a);
@@ -46,8 +48,8 @@ const FRAG = /* glsl */`precision highp float;
 
     float glow = exp(-max(0., d - core * .9) * 9.);
     col += mix(soft, warm, .35) * glow * (.34 + amp * .4);
-    col = mix(col, col * vec3(.2, .17, .32) + soft * near * .10, hush * (1. - glow * .4));
-    col *= 1. - .42 * smoothstep(.35, 1.05, length(q * vec2(1.15, 1.5))) * (1. - dawn * .6);
+    col = mix(col, col * vec3(.2, .17, .32) + night * .22, hush);
+    col *= 1. - .42 * smoothstep(.35, 1.05, length(q * vec2(1.15, 1.5))) * (1. - dawn * .6) * (1. - hush);
     col += (hash(p + fract(T)) - .5) * .022;
     gl_FragColor = vec4(col, 1.);
   }`;
