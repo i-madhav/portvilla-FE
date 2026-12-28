@@ -142,10 +142,16 @@ const OWNER_READABLE_STATUSES = new Set([400, 502, 504]);
 export function generationErrorMessage(error: unknown): string {
   if (!isApiError(error)) return GENERATION_FALLBACK;
   if (error.kind === 'timeout') return GENERATION_TIMEOUT;
+  if (isDailyDraftLimit(error.body)) return error.message;
   if (error.status === 429) return 'You have drafted several times in the last few minutes. Wait a few minutes, then try again.';
   if (error.status === 504 && !hasApiMessage(error.body)) return GENERATION_TIMEOUT;
   if (OWNER_READABLE_STATUSES.has(error.status) || error.kind === 'network') return error.message;
   return GENERATION_FALLBACK;
+}
+
+/** The day's drafts are used up: waiting a few minutes, as the other 429 says, would not help. */
+function isDailyDraftLimit(body: unknown): boolean {
+  return typeof body === 'object' && body !== null && (body as { code?: unknown }).code === 'DAILY_DRAFT_LIMIT';
 }
 
 function hasApiMessage(body: unknown): boolean {
