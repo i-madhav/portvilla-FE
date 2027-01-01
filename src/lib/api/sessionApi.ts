@@ -1,13 +1,13 @@
 import { apiClient } from './http';
 import type { RequestOptions } from './http';
+import { API_URL } from './config';
 
 export interface SessionResponse {
-  id: string;
+  sessionId: string;
   type: 'guest' | 'user';
   status: string;
   roomName: string;
   participantToken: string;
-  participantIdentity: string;
 }
 
 /**
@@ -38,4 +38,13 @@ export function createUserSession(
     { type: 'user', profileUsername },
     options,
   );
+}
+
+/**
+ * Says the visitor opened the owner's booking page. `keepalive`, because the page
+ * is being left behind as it is sent; and a plain request with no body, which a
+ * browser sends without asking the API first. Nobody waits for the answer.
+ */
+export function markBooked(sessionId: string): void {
+  void fetch(`${API_URL}/session/${encodeURIComponent(sessionId)}/booking`, { method: 'POST', keepalive: true }).catch(() => undefined);
 }

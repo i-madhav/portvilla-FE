@@ -48,7 +48,7 @@ export function VisitStage({ profile }: { profile: PublicProfileDto }) {
 
       <CaptionLine caption={visit.caption} live={visit.inCall} />
 
-      <p className="pv-visit-fine">{finePrint(profile.agentName, visit.canTalk)}</p>
+      <p className="pv-visit-fine">{finePrint(profile.agentName, name, { canTalk: visit.canTalk, kept: profile.keepsConversations })}</p>
       {mode === 'end' ? <Link className="pv-visit-own pv-focusable" to={ROUTES.SIGNUP}>Make a light of your own</Link> : null}
 
       <canvas className="pv-visit-orb" ref={orb} aria-hidden="true" />

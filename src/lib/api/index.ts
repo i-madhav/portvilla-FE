@@ -30,5 +30,5 @@ export { isTokenExpired, tokenSubject } from './jwt';
 
 export { publicProfileLabel, publicProfileUrl } from './publicProfile';
 
-export { createGuestSession, createUserSession, type SessionResponse } from './sessionApi';
+export { createGuestSession, createUserSession, markBooked, type SessionResponse } from './sessionApi';
 

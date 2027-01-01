@@ -6,6 +6,7 @@ import { logout } from '@stores/authSlice';
 import { resetProfileState } from '@stores/profileSlice';
 import { ROUTES } from '@routes/index';
 import { useOwnProfileQuery } from '@api-hooks/profile/useProfileHooks';
+import { useQuestions } from '@api-hooks/conversation/useConversationHooks';
 import { useToast } from '@app/providers/toast';
 import { isApiError, publicProfileLabel, publicProfileUrl } from '@app/lib/api';
 import { ErrorState, Skeleton } from '@shared-components/ui';
@@ -95,7 +96,9 @@ export function DashboardLayout() {
     navigate(ROUTES.LOGIN, { replace: true });
   }, [flush, dispatch, queryClient, navigate]);
 
-  const items = useMemo(() => buildNavItems(profile, completeness), [profile, completeness]);
+  // For the number beside Questions. Without it the dashboard works the same.
+  const waiting = useQuestions(Boolean(accessToken) && profile !== null).data?.waiting.length ?? 0;
+  const items = useMemo(() => buildNavItems(profile, completeness, waiting), [profile, completeness, waiting]);
 
   if (!profile) {
     return (

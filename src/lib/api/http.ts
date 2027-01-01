@@ -334,6 +334,10 @@ export class ApiClient {
     return this.request<T>('PATCH', path, body, normalize(options));
   }
 
+  put<T>(path: string, body?: unknown, options?: AuthOrOptions): Promise<T> {
+    return this.request<T>('PUT', path, body, normalize(options));
+  }
+
   delete<T>(path: string, options?: AuthOrOptions): Promise<T> {
     return this.request<T>('DELETE', path, undefined, normalize(options));
   }

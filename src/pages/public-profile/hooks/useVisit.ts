@@ -3,7 +3,7 @@ import { useReducedMotion } from '@app/hooks/useReducedMotion';
 import type { PublicProfileDto } from '@typings/profileApi';
 import { createOrbEngine, type OrbEngine, type OrbVoice } from '../lib/orbEngine';
 import { watchPoint, type Point, type VisitMode } from '../lib/orbLayout';
-import { buildPortfolio, placeForSlide, type Place } from '../lib/places';
+import { BOOKING_RING, buildPortfolio, placeForSlide, type Place } from '../lib/places';
 import { GOODBYE, LISTENING, LOCKED, THE_END, WAKING, greeting, nowSaying, troubleLine } from '../lib/script';
 import { useVisitorCall, type VoiceTrouble } from './useVisitorCall';
 
@@ -419,7 +419,10 @@ export function useVisit(profile: PublicProfileDto, refs: VisitRefs) {
     openPlace: (id: string) => { const found = portfolio.places.get(id); if (found) void open(found); },
     ask: (key: string) => void ask(key),
     /** A ring was chosen: its link has opened in another tab. */
-    leave: () => finish(GOODBYE),
+    leave: (ring: string) => {
+      if (ring === BOOKING_RING) voice.booked();
+      finish(GOODBYE);
+    },
     goHome,
     /** Somewhere empty was pressed. */
     pressEmpty: () => { if (now.current.mode === 'place') { hush(); goHome(); } },

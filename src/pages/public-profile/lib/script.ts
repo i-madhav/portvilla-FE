@@ -1,3 +1,4 @@
+import { KEEP_TALKS_DAYS } from '@typings/conversationApi';
 import type { VoiceTrouble } from '../hooks/useVisitorCall';
 
 /* Everything the orb says that is not the owner's own words. */
@@ -23,9 +24,12 @@ export function nowSaying(text: string): string {
 }
 const AT_A_GLANCE = 110;
 
-/** Said before the microphone can ever be on (agent decision 0009). */
-export const finePrint = (agentName: string, canTalk: boolean): string =>
-  canTalk ? `${agentName} is an AI. In a call it listens until you mute it or end the call, and nothing you say is kept.` : `${agentName} is an AI.`;
+/** Said before the microphone can ever be on (agent decisions 0009 and 0016). */
+export function finePrint(agentName: string, owner: string, { canTalk, kept }: { canTalk: boolean; kept: boolean }): string {
+  if (!canTalk) return `${agentName} is an AI.`;
+  const listens = `${agentName} is an AI. In a call it listens until you mute it or end the call`;
+  return kept ? `${listens}. What is said is saved as text for ${owner}, for ${KEEP_TALKS_DAYS} days.` : `${listens}, and nothing you say is kept.`;
+}
 
 export const GET_IN_TOUCH = 'Get in touch';
 

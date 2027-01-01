@@ -1,5 +1,6 @@
 import type { SessionActivityDto } from '@typings/profileApi';
-import { Panel, Tag, type TagTone } from '@shared-components/ui';
+import { ROUTES } from '@routes/index';
+import { ButtonLink, Panel, Tag, type TagTone } from '@shared-components/ui';
 import { formatDateTime, formatDuration } from '@app/lib/format';
 
 type Session = SessionActivityDto['recent'][number];
@@ -10,12 +11,13 @@ const STATUS: Record<Session['status'], { label: string; tone: TagTone }> = {
   pending: { label: 'Not started', tone: 'neutral' },
 };
 
-/** Facts only: there is no transcript to open, so rows do not act clickable. */
+/** Every call, also ones that were not kept, so rows do not act clickable: the words are on Conversations. */
 export function OverviewRecent({ recent }: { recent: Session[] }) {
   return (
     <Panel as="section" padded={false} aria-labelledby="pv-overview-recent-title">
       <div className="pv-overview-head">
         <h2 className="pv-h3" id="pv-overview-recent-title">Recent conversations</h2>
+        <ButtonLink size="sm" iconEnd="arrow-right" to={ROUTES.CONVERSATIONS}>Read them</ButtonLink>
       </div>
       {recent.length === 0 ? (
         <p className="pv-small pv-overview-rest">None to list.</p>

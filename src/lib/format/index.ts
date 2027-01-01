@@ -67,3 +67,24 @@ export function initialsOf(name: string): string {
   const letters = words.length === 1 ? [words[0]] : [words[0], words[words.length - 1]];
   return letters.map((word) => word.charAt(0).toUpperCase()).join('');
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** "Today, 16:50", "Yesterday, 19:04", "Friday, 18:50", then "18 Dec, 10:45". */
+export function formatWhen(iso: string, now: Date = new Date()): string {
+  const at = new Date(iso);
+  const midnight = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const days = Math.round((midnight(now) - midnight(at)) / DAY_MS);
+  const day = days === 0 ? 'Today'
+    : days === 1 ? 'Yesterday'
+    : days > 1 && days < 7 ? new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(at)
+    : new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' }).format(at);
+  return `${day}, ${new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(at)}`;
+}
+
+/** "4 minutes", "1 minute", "under a minute": a length said in a sentence. */
+export function formatMinutes(seconds: number): string {
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 1) return 'under a minute';
+  return minutes === 1 ? '1 minute' : `${minutes} minutes`;
+}
