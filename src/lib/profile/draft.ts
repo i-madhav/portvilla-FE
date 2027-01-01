@@ -99,6 +99,22 @@ export function acceptPayload(
   return payload;
 }
 
+/** What `payload` is about to overwrite, so that Undo can put it back. */
+export function beforeSaving(profile: ProfileDataResponseDto, payload: UpdateProfilePayload): UpdateProfilePayload {
+  const { identity, social, brief, ...lists } = payload;
+  const previous: Record<string, unknown> = {};
+  for (const section of Object.keys(lists) as (keyof typeof lists)[]) previous[section] = profile[section];
+  // Identity merges field by field: a field that was empty has to be cleared, not left out.
+  if (identity) {
+    previous.identity = Object.fromEntries(
+      (Object.keys(identity) as (keyof typeof identity)[]).map((field) => [field, profile.identity[field] ?? null]),
+    );
+  }
+  if (social) previous.social = profile.social;
+  if (brief) previous.brief = { text: profile.brief.text };
+  return previous as UpdateProfilePayload;
+}
+
 /**
  * Whether a description is worth a generation: the API's bounds, measured on
  * the trimmed text the client sends, so padding never gets a button enabled.
@@ -126,10 +142,16 @@ const OWNER_READABLE_STATUSES = new Set([400, 502, 504]);
 export function generationErrorMessage(error: unknown): string {
   if (!isApiError(error)) return GENERATION_FALLBACK;
   if (error.kind === 'timeout') return GENERATION_TIMEOUT;
+  if (isDailyDraftLimit(error.body)) return error.message;
   if (error.status === 429) return 'You have drafted several times in the last few minutes. Wait a few minutes, then try again.';
   if (error.status === 504 && !hasApiMessage(error.body)) return GENERATION_TIMEOUT;
   if (OWNER_READABLE_STATUSES.has(error.status) || error.kind === 'network') return error.message;
   return GENERATION_FALLBACK;
+}
+
+/** The day's drafts are used up: waiting a few minutes, as the other 429 says, would not help. */
+function isDailyDraftLimit(body: unknown): boolean {
+  return typeof body === 'object' && body !== null && (body as { code?: unknown }).code === 'DAILY_DRAFT_LIMIT';
 }
 
 function hasApiMessage(body: unknown): boolean {

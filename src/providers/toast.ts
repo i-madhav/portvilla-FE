@@ -5,11 +5,14 @@ export interface Toast {
   type: 'success' | 'error' | 'info';
   title: string;
   message: string;
+  /** One way back from what just happened, e.g. Undo. Keeps the toast up longer. */
+  action?: { label: string; onAction: () => void };
 }
 
 export interface ToastContextValue {
   toasts: Toast[];
-  showToast: (toast: Omit<Toast, 'id'>) => void;
+  /** Returns the toast's id, for the caller that may have to take it back. */
+  showToast: (toast: Omit<Toast, 'id'>) => string;
   dismissToast: (id: string) => void;
 }
 

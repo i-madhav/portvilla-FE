@@ -24,14 +24,16 @@ const COMMIT_RETRY_DELAYS_MS = [800, 1600, 3200];
  *
  * One upload per hook. Every image field on the profile takes a single file,
  * so batching with a concurrency pool is cut until a gallery multi-select
- * asks for it (plan §14).
+ * asks for it (plan §14). A form closed mid-upload does not stop it: the owner
+ * chose the image, so the caller still gets the URL and decides where it goes.
+ * `stopOnClose` is for a caller that only knows its place by position, where a
+ * late URL could land on a neighbour.
  */
-export function useAssetUpload(kind: AssetKind) {
+export function useAssetUpload(kind: AssetKind, { stopOnClose = false } = {}) {
   const [state, setState] = useState<UploadState>({ status: 'idle' });
   const controllerRef = useRef<AbortController | null>(null);
 
-  // A form closed mid-upload must not keep writing state into nothing.
-  useEffect(() => () => controllerRef.current?.abort(), []);
+  useEffect(() => () => { if (stopOnClose) controllerRef.current?.abort(); }, [stopOnClose]);
 
   const upload = useCallback(async (file: File): Promise<string | null> => {
     const problem = fileProblem(kind, file);

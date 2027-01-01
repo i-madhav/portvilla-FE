@@ -1,5 +1,7 @@
 # Full-screen layouts and the 2026-09-27 UX audit
 
+> The public page's two panes were replaced on 2026-12-22 by `2026-12-22-visitor-orb.md`. The rest stands.
+
 **Status:** Accepted and implemented — 2026-09-27.
 **Scope:** FE only (`portvilla-LE`). Screens before/after: `/Volumes/Seagate/portvilla/docs/ux/audit-before/` and
 `…/audit-after/` (each file is `<route>-<width>.png`).

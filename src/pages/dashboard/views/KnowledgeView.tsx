@@ -1,80 +1,55 @@
+import type { ComponentType } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
+import type { ProfileSection } from '@typings/profileApi';
 import { ROUTES } from '@routes/index';
-import { Notice } from '@shared-components/ui';
-import { entityCopy } from '@app/lib/profile/entityCopy';
-
+import { KnowledgeFrame } from '../components/KnowledgeFrame';
 import { useDashboard } from '../lib/context';
-import {
-  DEFAULT_KNOWLEDGE_SECTION,
-  isKnowledgeSectionId,
-  knowledgeSections,
-  visibleExtraSections,
-} from '../lib/knowledgeSections';
-import { DisplayPreviews } from '../components/DisplayPreviews';
-import { KnowledgeSectionNav } from '../components/KnowledgeSectionNav';
-import { PageHead } from '../components/PageHead';
-import { IdentitySection } from '../sections/IdentitySection';
+import { MOVED_SECTIONS, sectionsFor } from '../lib/knowledgeSections';
 import { CapabilitiesSection } from '../sections/CapabilitiesSection';
+import { ContentSection } from '../sections/ContentSection';
+import { IdentitySection } from '../sections/IdentitySection';
+import { ImportSection } from '../sections/import/ImportSection';
+import { MediaSection } from '../sections/MediaSection';
+import { MetricsSection } from '../sections/MetricsSection';
+import { OfferingsSection } from '../sections/OfferingsSection';
+import { PreviewSection } from '../sections/PreviewSection';
+import { SocialSection } from '../sections/SocialSection';
+import { TeamSection } from '../sections/TeamSection';
+import { TestimonialsSection } from '../sections/TestimonialsSection';
 import { TimelineSection } from '../sections/TimelineSection';
 import { WorksSection } from '../sections/WorksSection';
-import { SocialSection } from '../sections/SocialSection';
-import { ExtraSections } from '../sections/ExtraSections';
 
-/**
- * One knowledge section at a time. The URL says which one, so a section can be
- * linked and the Back button works; the tab strip is the only in-page
- * navigation, and it marks the sections the setup checklist still wants.
- */
+const PAGES: Record<ProfileSection, ComponentType> = {
+  identity: IdentitySection,
+  capabilities: CapabilitiesSection,
+  timeline: TimelineSection,
+  works: WorksSection,
+  social: SocialSection,
+  offerings: OfferingsSection,
+  metrics: MetricsSection,
+  testimonials: TestimonialsSection,
+  team: TeamSection,
+  content: ContentSection,
+  media: MediaSection,
+};
+
+/** One page of the Knowledge workspace. */
 export function KnowledgeView() {
-  const { profile, completeness, save, jumpToKnowledge } = useDashboard();
-  const { section } = useParams();
+  const { profile } = useDashboard();
+  const { section: id = '' } = useParams();
 
-  if (!isKnowledgeSectionId(section)) {
-    // Absolute: relative navigation resolves against the route, not the URL,
-    // so `..` from `knowledge/:section` would land on /dashboard.
-    return <Navigate to={`${ROUTES.KNOWLEDGE}/${DEFAULT_KNOWLEDGE_SECTION}`} replace />;
-  }
+  if (id === 'import') return <div className="pv-view"><ImportSection /></div>;
+  if (id === 'preview') return <div className="pv-view"><PreviewSection /></div>;
 
-  const entityType = profile.identity.entityType;
-  const copy = entityCopy(entityType);
-  const sections = knowledgeSections(profile, completeness);
-  const current = sections.find((item) => item.id === section)!;
-  const facts = profile.capabilities.length + profile.timeline.length + profile.works.length
-    + profile.offerings.length + profile.metrics.length + profile.testimonials.length;
+  const section = sectionsFor(profile).find((item) => item === id);
+  // Absolute: relative navigation resolves against the route, not the URL.
+  if (!section) return <Navigate to={Object.hasOwn(MOVED_SECTIONS, id) ? `${ROUTES.KNOWLEDGE}/${MOVED_SECTIONS[id]}` : ROUTES.KNOWLEDGE} replace />;
 
+  const Page = PAGES[section];
   return (
-    <div className="pv-view">
-      <PageHead
-        eyebrow="Knowledge"
-        title={facts === 0 ? 'What your agent can say about you.' : `${facts} saved facts your agent can cite.`}
-        lede="Anything not saved here, the agent will decline to answer rather than invent."
-      />
-
-      <section className="pv-block" aria-labelledby="pv-knowledge-section-title">
-        <KnowledgeSectionNav sections={sections} />
-
-        <div className="pv-stack">
-          {/* The tab strip already names the section on screen and each card
-              heads itself, so a visible title here said it a third time. It
-              stays for assistive tech, which needs the section landmark named. */}
-          <h2 className="pv-sr" id="pv-knowledge-section-title">{current.label}</h2>
-
-          {section === 'identity' ? (
-            <Notice>
-              Showing the fields for {copy.article} {copy.noun}. Irrelevant fields stay out of the way — change
-              the type in the editor if this is wrong.
-            </Notice>
-          ) : null}
-
-          {section === 'identity' ? <IdentitySection profile={profile} save={save} /> : null}
-          {section === 'capabilities' ? <CapabilitiesSection profile={profile} save={save} /> : null}
-          {section === 'timeline' ? <TimelineSection profile={profile} save={save} /> : null}
-          {section === 'works' ? <WorksSection profile={profile} save={save} /> : null}
-          {section === 'more' ? <ExtraSections profile={profile} save={save} visible={visibleExtraSections(entityType)} /> : null}
-          {section === 'social' ? <SocialSection profile={profile} save={save} /> : null}
-          {section === 'displays' ? <DisplayPreviews profile={profile} save={save} onEditSource={jumpToKnowledge} /> : null}
-        </div>
-      </section>
-    </div>
+    <KnowledgeFrame section={section}>
+      {/* Keyed: a panel left open in one section must not carry over to the next. */}
+      <Page key={section} />
+    </KnowledgeFrame>
   );
 }

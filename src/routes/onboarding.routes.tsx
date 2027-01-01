@@ -8,7 +8,7 @@ import { OnboardingPage } from '@pages/onboarding/OnboardingPage';
  */
 export const onboardingRoutes: RouteObject[] = [
   {
-    path: '/onboarding',
+    path: '/onboarding/:step?',
     element: (
       <ProtectedRoute>
         <OnboardingPage />

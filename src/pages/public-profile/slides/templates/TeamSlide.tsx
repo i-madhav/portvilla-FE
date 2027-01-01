@@ -1,6 +1,6 @@
 import { Avatar, ChipAnchor } from '@shared-components/ui';
 import type { TeamSlidePayload } from '@typings/slides';
-import { titleCase } from '@app/lib/profile/options';
+import { platformLabel } from '@app/lib/profile/options';
 import { capped, rise, staggerSequence } from '../../lib/composition';
 import { Eyebrow, MoreChip, Rise } from '../parts';
 
@@ -64,7 +64,7 @@ function MemberLinks({ links, i }: { links: Member['links']; i: number }) {
     <span {...rise(i, 'pv-chips pv-team-links')}>
       {shown.map((link, index) => (
         <ChipAnchor key={`${link.platform}-${index}`} href={link.url} target="_blank" rel="noopener noreferrer">
-          {titleCase(link.platform)}
+          {platformLabel(link.platform)}
         </ChipAnchor>
       ))}
       <MoreChip count={more} />

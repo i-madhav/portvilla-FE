@@ -17,18 +17,4 @@ export default defineConfig({
     },
   },
   plugins: [react()],
-  optimizeDeps: {
-    // Pre-bundle the camera landing dependencies for faster development startup.
-    include: ['three', '@react-three/fiber', '@react-three/drei', 'gsap'],
-  },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          'three-vendor': ['three', '@react-three/fiber', '@react-three/drei'],
-          'gsap-vendor': ['gsap'],
-        },
-      },
-    },
-  },
 })

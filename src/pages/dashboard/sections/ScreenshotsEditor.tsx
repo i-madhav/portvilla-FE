@@ -1,99 +1,80 @@
 import { useState } from 'react';
 import type { ScreenshotDto } from '@typings/profileApi';
-import { Button, InputField, Modal } from '@shared-components/ui';
+import { Button, InputField } from '@shared-components/ui';
 import { RepeatableList } from '@shared-components/forms/RepeatableList';
 import { ImageField } from '@shared-components/forms/ImageField';
 import { emptyScreenshot } from '@app/lib/profile/entryFactories';
-import { HotspotEditor } from '../components/HotspotEditor';
+import { isHotspotComplete } from '../lib/hotspots';
+import { HotspotEditor } from './HotspotEditor';
 
 const MAX_SCREENSHOTS = 8;
 
-interface PendingImage {
-  index: number;
-  url: string | null;
+function problemOf(shot: ScreenshotDto): string | null {
+  if (!shot.url) return 'Upload an image, or remove this screenshot.';
+  return (shot.hotspots ?? []).every(isHotspotComplete) ? null : 'A hotspot needs a name and a line for your agent.';
 }
 
-/**
- * A work's screenshots: the image, its caption, and the regions drawn on it.
- *
- * Hotspots are drawn on one particular image, so replacing or removing that
- * image drops them — after a confirm that says how many, because the owner
- * wrote a note for each and a silent clear would lose them (plan §15).
- */
-export function ScreenshotsEditor({ screenshots, onChange }: {
+/** A work's screenshots: the image, its caption, and the hotspots on it. */
+export function ScreenshotsEditor({ screenshots, onChange, showProblems }: {
   screenshots: ScreenshotDto[];
   onChange: (screenshots: ScreenshotDto[]) => void;
+  showProblems: boolean;
 }) {
-  const [pending, setPending] = useState<PendingImage | null>(null);
+  // The list keys its rows by position. After a removal or an undo the rows
+  // are rebuilt, so an upload still running cannot land on a neighbour.
+  const [shifts, setShifts] = useState(0);
 
-  const setImage = (index: number, url: string | null) =>
-    onChange(screenshots.map((shot, current) => (current === index ? { ...shot, url: url ?? '', hotspots: [] } : shot)));
-
-  const requestImage = (index: number, url: string | null) => {
-    if ((screenshots[index].hotspots?.length ?? 0) > 0) setPending({ index, url });
-    else setImage(index, url);
+  const change = (next: ScreenshotDto[]) => {
+    const moved = next.length !== screenshots.length && !screenshots.every((shot, index) => next[index] === shot);
+    if (moved) setShifts((count) => count + 1);
+    onChange(next);
   };
 
-  const pendingCount = pending ? screenshots[pending.index]?.hotspots?.length ?? 0 : 0;
+  return (
+    <RepeatableList
+      items={screenshots}
+      onChange={change}
+      makeEmpty={emptyScreenshot}
+      addLabel="Add a screenshot"
+      itemNoun="screenshot"
+      maxItems={MAX_SCREENSHOTS}
+      problemOf={problemOf}
+      showProblems={showProblems}
+      renderItem={(shot, update, index) => (
+        <ScreenshotCard key={`${shifts}-${index}`} shot={shot} update={update} name={`Screenshot ${index + 1}`} showProblem={showProblems} />
+      )}
+    />
+  );
+}
+
+function ScreenshotCard({ shot, update, name, showProblem }: {
+  shot: ScreenshotDto;
+  update: (patch: Partial<ScreenshotDto>) => void;
+  name: string;
+  showProblem: boolean;
+}) {
+  // Hotspots are drawn on one image, so a new image clears them. The owner
+  // wrote a line for each: keep them until the next one, for Undo.
+  const [before, setBefore] = useState<ScreenshotDto | null>(null);
+  const hotspots = shot.hotspots ?? [];
+
+  const setImage = (url: string | null) => {
+    setBefore(hotspots.length ? shot : null);
+    update({ url: url ?? '', hotspots: [] });
+  };
 
   return (
     <>
-      <RepeatableList
-        items={screenshots}
-        onChange={onChange}
-        makeEmpty={emptyScreenshot}
-        addLabel="Add a screenshot"
-        itemNoun="screenshot"
-        maxItems={MAX_SCREENSHOTS}
-        renderItem={(shot, updateShot, index) => (
-          <>
-            <div className="pv-form-row">
-              <ImageField
-                label={`Screenshot ${index + 1}`}
-                kind="workImage"
-                shape="wide"
-                value={shot.url || null}
-                onChange={(url) => requestImage(index, url)}
-              />
-              <InputField label="Caption" optional value={shot.caption ?? ''} onChange={(event) => updateShot({ caption: event.target.value || null })} />
-            </div>
-            {shot.url ? (
-              <HotspotEditor
-                src={shot.url}
-                hotspots={shot.hotspots ?? []}
-                onChange={(hotspots) => updateShot({ hotspots })}
-                label={shot.caption ?? `Screenshot ${index + 1}`}
-              />
-            ) : null}
-          </>
-        )}
-      />
-
-      <Modal
-        open={pending !== null}
-        onClose={() => setPending(null)}
-        role="alertdialog"
-        title={pending?.url ? 'Replace this screenshot?' : 'Remove this screenshot?'}
-        footer={
-          <>
-            <Button onClick={() => setPending(null)}>Keep it</Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                if (pending) setImage(pending.index, pending.url);
-                setPending(null);
-              }}
-            >
-              {pending?.url ? 'Replace' : 'Remove'} and clear {pendingCount === 1 ? 'the hotspot' : `${pendingCount} hotspots`}
-            </Button>
-          </>
-        }
-      >
-        <p className="pv-body">
-          {pendingCount === 1 ? 'Its hotspot was' : `Its ${pendingCount} hotspots were`} drawn on this image, so{' '}
-          {pendingCount === 1 ? 'it goes' : 'they go'} with it. Nothing is saved until you save the section.
-        </p>
-      </Modal>
+      <ImageField label={name} stopOnClose kind="workImage" shape="wide" value={shot.url || null} onChange={setImage} />
+      {before ? (
+        <div className="pv-repeat-removed" role="status">
+          <span>Image changed, hotspots cleared</span>
+          <Button size="sm" onClick={() => { update({ url: before.url, hotspots: before.hotspots }); setBefore(null); }}>Undo</Button>
+        </div>
+      ) : null}
+      {showProblem && problemOf(shot) ? <p className="pv-field-error" role="alert">{problemOf(shot)}</p> : null}
+      <InputField label="Caption" optional value={shot.caption ?? ''} onChange={(event) => update({ caption: event.target.value || null })} />
+      {shot.url ? <HotspotEditor src={shot.url} hotspots={hotspots} onChange={(next) => update({ hotspots: next })} label={name} /> : null}
     </>
   );
 }

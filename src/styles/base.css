@@ -21,8 +21,8 @@ body {
   overflow-x: clip;
   background: var(--pv-canvas);
   color: var(--pv-fg);
-  font-family: var(--pv-font-sans);
-  font-size: var(--pv-text-md);
+  font-family: var(--pv-font-ui);
+  font-size: var(--pv-text-ui);
   line-height: var(--pv-lh-relaxed);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -55,6 +55,14 @@ ul, ol { padding: 0; list-style: none; }
   border-radius: var(--pv-r-pill);
   background: var(--pv-border-strong);
   background-clip: padding-box;
+}
+
+/* The app density (tokens.css) re-resolves the type roles for its subtree;
+   restating them here makes the subtree's own text pick the new values up. */
+[data-density='app'] {
+  font-family: var(--pv-font-ui);
+  font-size: var(--pv-text-ui);
+  line-height: var(--pv-lh-normal);
 }
 
 /* ── focus ───────────────────────────────────────────────────────────────── */
@@ -94,9 +102,10 @@ ul, ol { padding: 0; list-style: none; }
 .pv-display {
   max-width: var(--pv-measure-display);
   color: var(--pv-fg);
-  font-size: var(--pv-text-display);
+  font-family: var(--pv-font-heading);
+  font-size: var(--pv-title-page);
   font-weight: var(--pv-weight-semibold);
-  letter-spacing: var(--pv-track-display);
+  letter-spacing: var(--pv-track-title);
   line-height: var(--pv-lh-display);
   text-wrap: balance;
 }
@@ -104,6 +113,7 @@ ul, ol { padding: 0; list-style: none; }
 /* The public register: account and profile headings. */
 .pv-hero {
   color: var(--pv-fg);
+  font-family: var(--pv-font-heading);
   font-size: var(--pv-text-hero);
   font-weight: var(--pv-weight-bold);
   letter-spacing: var(--pv-track-display);
@@ -114,14 +124,15 @@ ul, ol { padding: 0; list-style: none; }
 .pv-lede {
   max-width: var(--pv-measure-lede);
   color: var(--pv-fg-2);
-  font-size: var(--pv-text-lg);
+  font-size: var(--pv-text-lede);
   line-height: var(--pv-lh-normal);
   text-wrap: pretty;
 }
 
 .pv-h2 {
   color: var(--pv-fg);
-  font-size: var(--pv-text-xl);
+  font-family: var(--pv-font-heading);
+  font-size: var(--pv-title-section);
   font-weight: var(--pv-weight-bold);
   letter-spacing: var(--pv-track-tight);
   line-height: var(--pv-lh-tight);
@@ -129,14 +140,15 @@ ul, ol { padding: 0; list-style: none; }
 
 .pv-h3 {
   color: var(--pv-fg);
+  font-family: var(--pv-font-heading);
   font-size: var(--pv-text-md);
   font-weight: var(--pv-weight-semibold);
   letter-spacing: var(--pv-track-snug);
   line-height: var(--pv-lh-snug);
 }
 
-.pv-body { color: var(--pv-fg-2); font-size: var(--pv-text-md); line-height: var(--pv-lh-relaxed); text-wrap: pretty; }
-.pv-small { color: var(--pv-fg-3); font-size: var(--pv-text-xs); line-height: var(--pv-lh-normal); }
+.pv-body { color: var(--pv-fg-2); font-size: var(--pv-text-ui); line-height: var(--pv-lh-relaxed); text-wrap: pretty; }
+.pv-small { color: var(--pv-fg-3); font-size: var(--pv-text-meta); line-height: var(--pv-lh-normal); }
 
 /* The same roles, inverted for the ink ground. */
 [data-ground='ink'] .pv-display,

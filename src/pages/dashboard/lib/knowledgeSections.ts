@@ -1,88 +1,54 @@
 import type { EntityType, ProfileDataResponseDto, ProfileSection } from '@typings/profileApi';
 import type { SlideTemplate } from '@typings/slides';
-import { entityCopy } from '@app/lib/profile/entityCopy';
-import type { Completeness } from '../hooks/useProfileCompleteness';
-import type { ExtraSectionId } from '../sections/ExtraSections';
+import { sectionLabel } from '@app/lib/profile/entityCopy';
 
-export const KNOWLEDGE_SECTION_IDS = [
-  'identity',
-  'capabilities',
-  'timeline',
-  'works',
-  'more',
-  'social',
-  'displays',
-] as const;
+// ─── The Knowledge workspace, as data ────────────────────────────────────────
+// Every profile section is one page, plus two that work across all of them:
+// `import`, which fills them from a codebase, and `preview`, the deck they
+// produce. The ids are the API's section names, so a slide, a checklist item and
+// a URL all name a page the same way and no mapping between them can go stale.
 
-export type KnowledgeSectionId = (typeof KNOWLEDGE_SECTION_IDS)[number];
+export type KnowledgeSectionId = ProfileSection | 'import' | 'preview';
 
-export const DEFAULT_KNOWLEDGE_SECTION: KnowledgeSectionId = 'identity';
+/** The order a visitor's questions come in: who, what, prove it, what next. */
+export const KNOWLEDGE_GROUPS: readonly { title: string; sections: readonly ProfileSection[] }[] = [
+  { title: 'The introduction', sections: ['identity', 'timeline', 'team'] },
+  { title: 'What you do', sections: ['capabilities', 'works', 'offerings'] },
+  { title: 'The proof', sections: ['metrics', 'testimonials', 'content', 'media'] },
+  { title: 'The next step', sections: ['social'] },
+];
 
-export function isKnowledgeSectionId(value: string | undefined): value is KnowledgeSectionId {
-  return !!value && (KNOWLEDGE_SECTION_IDS as readonly string[]).includes(value);
-}
+/** Addresses from before each section had its own page. */
+export const MOVED_SECTIONS: Readonly<Record<string, KnowledgeSectionId>> = { more: 'offerings', displays: 'preview' };
 
-/** Which of the optional schema sections make sense for this entity type. */
-export function visibleExtraSections(entityType: EntityType): ExtraSectionId[] {
-  return entityType === 'company' || entityType === 'organization'
-    ? ['offerings', 'metrics', 'testimonials', 'team', 'content', 'media']
-    : ['offerings', 'metrics', 'testimonials', 'content', 'media'];
-}
-
-export interface KnowledgeSection {
-  id: KnowledgeSectionId;
-  label: string;
-  /** True when a completeness item pointing at this section is unfinished. */
-  needsAttention: boolean;
-}
+const hasTeam = (entityType: EntityType): boolean => entityType === 'company' || entityType === 'organization';
 
 /**
- * The knowledge sections, in order. Labels follow the entity type, and the
- * attention marker is derived from the same completeness items the Overview
- * scores, so the two can never disagree.
+ * The groups with the sections this profile has. A person has no team page,
+ * unless one was saved while the profile was a company: saved knowledge is never
+ * hidden, because the agent still answers from it.
  */
-export function knowledgeSections(
-  profile: ProfileDataResponseDto,
-  completeness: Completeness,
-): KnowledgeSection[] {
-  const copy = entityCopy(profile.identity.entityType);
-  const incomplete = new Set(
-    completeness.items.filter((item) => !item.done).map((item) => item.target),
-  );
+export const groupsFor = (profile: ProfileDataResponseDto) =>
+  KNOWLEDGE_GROUPS.map(({ title, sections }) => ({
+    title,
+    sections: sections.filter((section) => section !== 'team' || hasTeam(profile.identity.entityType) || profile.team.length > 0),
+  }));
 
-  const base: Array<Omit<KnowledgeSection, 'needsAttention'>> = [
-    { id: 'identity', label: copy.identity },
-    { id: 'capabilities', label: copy.capabilities },
-    { id: 'timeline', label: copy.timeline },
-    { id: 'works', label: copy.works },
-    { id: 'more', label: 'Proof & media' },
-    { id: 'social', label: 'Contact' },
-    { id: 'displays', label: 'Visitor displays' },
-  ];
+export const sectionsFor = (profile: ProfileDataResponseDto): ProfileSection[] =>
+  groupsFor(profile).flatMap((group) => group.sections);
 
-  return base.map((section) => ({ ...section, needsAttention: incomplete.has(section.id) }));
+/** Saved entries; undefined for the one section that is not a list. */
+export function entryCount(profile: ProfileDataResponseDto, section: ProfileSection): number | undefined {
+  if (section === 'identity') return undefined;
+  return section === 'social' ? profile.social.links.length : profile[section].length;
 }
 
-/** The tab each knowledge section is edited in; the proof sections share one. */
-const TAB_BY_SECTION: Record<ProfileSection, KnowledgeSectionId> = {
-  identity: 'identity',
-  capabilities: 'capabilities',
-  timeline: 'timeline',
-  works: 'works',
-  offerings: 'more',
-  metrics: 'more',
-  testimonials: 'more',
-  team: 'more',
-  content: 'more',
-  media: 'more',
-  social: 'social',
-};
+const PAGE_LABELS = { import: 'Fill from your code', preview: 'Slide preview' } as const;
 
-export function knowledgeTabFor(section: ProfileSection): KnowledgeSectionId {
-  return TAB_BY_SECTION[section];
+export function knowledgeLabel(id: KnowledgeSectionId, entityType: EntityType): string {
+  return id === 'import' || id === 'preview' ? PAGE_LABELS[id] : sectionLabel(id, entityType);
 }
 
-/** The section each slide template is projected from (the BE projector's cases). */
 const SECTION_BY_TEMPLATE: Record<SlideTemplate, ProfileSection> = {
   identity: 'identity',
   work: 'works',
@@ -98,23 +64,18 @@ const SECTION_BY_TEMPLATE: Record<SlideTemplate, ProfileSection> = {
   media: 'media',
 };
 
-/**
- * Where *Edit this section* on the deck goes for a slide. `null` for a
- * template this build does not know yet — there is no tab to offer.
- */
-export function knowledgeTabForTemplate(template: string): KnowledgeSectionId | null {
-  return Object.hasOwn(SECTION_BY_TEMPLATE, template) ? TAB_BY_SECTION[SECTION_BY_TEMPLATE[template as SlideTemplate]] : null;
+/** The page that edits a slide; `null` for a template this build does not know. */
+export function sectionForTemplate(template: string): ProfileSection | null {
+  return Object.hasOwn(SECTION_BY_TEMPLATE, template) ? SECTION_BY_TEMPLATE[template as SlideTemplate] : null;
 }
 
-/** Every section a slide is projected from, in the order the gap notice names them. */
-const PROJECTED_SECTIONS: readonly ProfileSection[] = [
-  'capabilities', 'timeline', 'works', 'offerings', 'metrics', 'testimonials', 'team', 'content', 'media', 'social',
-];
-
-function isEmptyForTheDeck(profile: ProfileDataResponseDto, section: ProfileSection): boolean {
+/** Nothing saved here that a slide or an answer could be made from. */
+export function isSectionEmpty(profile: ProfileDataResponseDto, section: ProfileSection): boolean {
   switch (section) {
-    case 'identity':
-      return false; // the name alone projects the identity slide
+    case 'identity': {
+      const { tagline, bio, about } = profile.identity;
+      return ![tagline, bio, about].some((text) => text?.trim());
+    }
     case 'media':
       return !profile.media.some((entry) => entry.type === 'image'); // videos are not projected
     case 'social':
@@ -124,11 +85,7 @@ function isEmptyForTheDeck(profile: ProfileDataResponseDto, section: ProfileSect
   }
 }
 
-/**
- * The sections that project no slide because this owner has left them empty
- * — every one a gap in the deck. Not sections the product cannot show: since
- * 2026-09-26 every section has a template.
- */
+/** Sections this profile has that would add a slide if filled in. The name alone makes the identity slide. */
 export function deckGaps(profile: ProfileDataResponseDto): ProfileSection[] {
-  return PROJECTED_SECTIONS.filter((section) => isEmptyForTheDeck(profile, section));
+  return sectionsFor(profile).filter((section) => section !== 'identity' && isSectionEmpty(profile, section));
 }

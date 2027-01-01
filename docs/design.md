@@ -118,7 +118,7 @@ token file are gone; inline `style={{}}` is reserved for genuinely dynamic
 values (see [§14](#14--code-conventions)).
 
 Stylesheets live beside what they style, in this order of loading:
-`src/index.css` (font import, Tailwind directives, the landing sequence) →
+`src/index.css` (font import, Tailwind directives) →
 `src/styles/tokens.css` → `src/styles/base.css` (reset, focus, type classes,
 utilities, motion vocabulary) → `src/shared-components/ui/ui.css` (primitives)
 → `src/pages/<feature>/<feature>.css`. Tailwind's preflight loads first on
@@ -130,7 +130,9 @@ purpose, so the product rules always win.
 
 ### 3.1 Palette
 
-Ten values. Nothing else is a Portvilla colour.
+Ten values. Nothing else is a Portvilla colour, except two that live only on the
+landing ([L2](#amendments-for-the-landing-launch-16)): `lavender` `#DDD6FE` (the dawn
+light) and `violet-night` `#3B1A78` (the dark section ground).
 
 | Token | Hex | Role |
 | --- | --- | --- |
@@ -156,7 +158,7 @@ The product has exactly two grounds, and a component picks one and does not mix.
 
 |  | **Paper ground** | **Ink ground** |
 | --- | --- | --- |
-| Where | Every product route: the dashboard's stage card, onboarding, auth, the public profile | The dashboard shell around the stage (ground and rail), the setup card, the display-preview stage, toasts |
+| Where | Every product route: the dashboard's content, onboarding, auth, the public profile | The dashboard's sidebar, the setup card, the display-preview stage, toasts |
 | Base | `paper` `#F6F5F1` | `ink` `#14131A`, or pure black where a design calls for it |
 | Text | `ink` → `ink/70` → `ink/60` | `paper` → `paper/82` → `paper/62` |
 | Accent | `violet` | `violet-soft` |
@@ -239,10 +241,15 @@ text, either pin the backdrop with a scrim or raise the step.
 
 | Family | Weights | Carries |
 | --- | --- | --- |
-| Bricolage Grotesque | 300, 400, 600, 700, 800 | Human language |
+| Bricolage Grotesque | 300, 400, 600, 700, 800 | Human language; headings in every density |
+| Inter | 400, 500, 600 | Running UI text and table cells in the app density only ([§4.4](#44-two-densities)) |
 | IBM Plex Mono | 400, 500, 600 | System language: keys, state, telemetry, counts, section order |
 
-Two families. A third is not available. The mono/sans split is semantic, not
+Three families in the product since UI v2 (2026-12-06). Inter exists because
+Bricolage's quirks show at 12–13px in dense tables; it never sets a heading, and
+outside `data-density="app"` it does not appear. The landing alone adds a fourth,
+Newsreader 400/500, for its display headlines ([L1](#amendments-for-the-landing-launch-16));
+it is loaded by the landing page and nowhere else. The mono/sans split is semantic, not
 decorative — if you cannot say whether a string is human or system language, it
 is human language.
 
@@ -263,7 +270,9 @@ are no ad-hoc sizes.**
 
 The marketing/landing scale (`h1` `clamp(46px, 7.4vw, 104px)`, `h2`
 `clamp(34px, 4.4vw, 58px)`) is a separate register for the public surfaces and
-does not appear inside the application shell.
+does not appear inside the application shell. It also carries two landing-only sizes:
+`--pv-text-numeral` (the facts' numerals) and `--pv-text-wordmark` (the footer's outline
+wordmark).
 
 There is one size outside the scale: form controls are 16px (`--pv-text-field`)
 because iOS zooms the viewport on focus for anything smaller. It is a control
@@ -291,7 +300,32 @@ viewport. A media query that sets a raw `font-size` is a bug.
   `font-variant-numeric: tabular-nums`. Always. A column of figures that does not
   align is the fastest way to look unfinished.
 - **Never centre a block of body copy.** Vertical rhythm beats horizontal symmetry.
-- Inputs stay at 16px minimum to avoid iOS viewport zoom.
+- Inputs stay at 16px minimum to avoid iOS viewport zoom — except in the app
+  density with a fine pointer, where no zoom can happen and they drop to 13px.
+
+### 4.4 Two densities
+
+*(UI v2, `docs/plan/ui-v2/plan.md` decision 1.)* The owner's screens are a tool
+used every day; the visitor page, auth and onboarding are read once. They share
+one system at two scales. Components read **role tokens**; the shell of the
+owner's screens carries `data-density="app"`, and `tokens.css` re-maps the
+roles under that attribute. Nothing else may select on `data-density`.
+
+| Role | Expressive (`:root`) | App |
+| --- | --- | --- |
+| `--pv-font-ui` | Bricolage | Inter |
+| `--pv-text-ui` · `--pv-text-meta` | 15px · 13px | 13px · 12px |
+| `--pv-title-page` · `--pv-title-section` | `display` · 20px | 20px · 16px |
+| `--pv-text-lede` | 18.5px | 13px |
+| `--pv-control-sm/md/lg` | 32 · 36 · 44px | 28 · 32 · 36px |
+| `--pv-r-control` · `--pv-r-tag` | pill · pill | 6px · 4px |
+| `--pv-r-card` · `--pv-r-tile` · `--pv-r-field` | 20 · 12 · 18px | 8 · 6 · 6px |
+| `--pv-surface` · `--pv-shadow-card` | white/84 · tinted | white · none (hairlines carry structure) |
+
+Write a component against the role (`--pv-text-ui`, `--pv-r-control`), never the
+step, whenever its size should follow the density. A step (`--pv-text-xs`) is
+for something that is the same size everywhere — a mono micro-label, a 13px
+button label.
 
 ---
 
@@ -336,7 +370,7 @@ fastest way to look amateur.
 | `field` | 18px | Form fields, option cards (`--pv-r-field`) |
 | `card` | 20px | Cards |
 | `stage` | 28px | Stage panels, drawers, modals |
-| `pill` | 999px | Buttons, chips, badges, meters |
+| `pill` | 999px | Round things: dots, meters, avatars. Controls and tags reach it only through `--pv-r-control` / `--pv-r-tag` ([§4.4](#44-two-densities)) |
 
 **Nesting rule: inner radius = outer radius − padding.** A 20px card with 8px
 padding holds a 12px child. Never nest equal radii; a 20px box inside a 20px box
@@ -401,12 +435,15 @@ in the interface exceeds 420ms.
 ### 8.2 Rules
 
 - **Animate `transform` and `opacity`.** Where a real layout change is
-  unavoidable — a collapsing rail genuinely reclaims space — transition the one
+  unavoidable — a panel that genuinely reclaims space — transition the one
   layout property (`grid-template-columns`) and say why in a comment. Faking it
   with a transform leaves content measured for the wrong width.
 - **Transition named properties, never `all`.**
 - **Stagger entrances at 40ms.** Enough to read as a sequence, not enough to wait for.
 - **Restraint is a design decision.** A calm surface does not get scroll animation.
+  The one exception is the landing's intro ([L3](#amendments-for-the-landing-launch-16)):
+  it follows scroll position rather than time, so neither this rule nor the 420ms cap
+  applies to it.
 - **Everything decorative is disabled under `prefers-reduced-motion: reduce`** —
   by name, not with a blanket `!important` reset. Meaningful transitions collapse
   to 1ms so the end state still applies instantly.
@@ -455,16 +492,42 @@ Long-running background motion has its own rules, learned the hard way:
 ### 10.1 The contract
 
 The canonical module is `src/shared-components/ui`, one component per file,
-styled in `ui.css`: `Button` (`default | primary | ghost | danger`, `md | lg`),
-`IconButton`, `Panel`, `SpectrumFrame`, `SectionHead`, `Chip`, `Field` with
+styled in `ui.css`: `Button` (`primary | secondary | action | tertiary`, `danger`,
+`sm | md | lg`), `IconButton`, `Panel`, `SpectrumFrame`, `SectionHead`, `Chip`,
+`Tag`, `Field` with
 `InputField` / `TextareaField` / `SelectField` / `CheckboxField` / `SearchInput`,
 `Segmented`, `Tabs`, `Checkbox`, `MetricRow`, `ProgressRing`, `Meter`,
 `Skeleton`, `EmptyState`, `ErrorState`, `Notice`, `Drawer`, `Modal`,
 `DetailItem`, `Brand`, `SplitShell`, `AuthShell` (built on `SplitShell`). **A page chooses a variant; it does not
 recreate the treatment.** Feature components may compose primitives but must
 not copy their class strings or colours. There is no implicit primary button:
-every primary action says `variant="primary"`, which is how the accent budget
-in [§3.4](#34-the-accent-budget) is enforced in code.
+the default is `secondary`, and every primary action says `variant="primary"`,
+which is how the accent budget in [§3.4](#34-the-accent-budget) is enforced in
+code.
+
+**Button tiers** (UI v2):
+
+| Tier | Looks | For | Rule |
+| --- | --- | --- | --- |
+| `primary` | Ink fill (paper on the ink ground) | The one commit of a view: Save, Create, Sign in | One per view |
+| `secondary` | Hairline border, white | Alternatives: Preview, Copy, Edit | The default |
+| `action` | Violet fill, white label, icon | Starts AI or voice: Draft, Talk, Test call | `icon` is required by type |
+| `tertiary` | Text only | Cancel, dismiss, inline links | — |
+
+Destructive is `danger` on `secondary` or `tertiary` — ink outline that inverts
+on hover — never a fifth colour, and where it can be undone it comes with an
+undo toast instead of a confirm. The type forbids `danger` on `primary` and
+`action`.
+
+**`Tag` vs `Chip`.** A `Tag` is a status (Live, Indexing, Password): 20px, the
+tag corner, tones `neutral | accent | info | success | live`; teal and moss fail
+as 12px text, so `info` and `success` show a dot and keep ink words. A `Chip` is
+a value the owner entered (a skill, a technology) or one they can remove.
+
+**Tables** are a plain `<table class="pv-table">`: 36px head, 40px rows, `pv-num`
+on a numeric column's `<th>` and `<td>`s (right-aligned tabular mono),
+`data-selected="true"` on a row for the violet edge. There is no table
+component.
 
 Presentational components take props and hold no data. Data access sits at the
 page or layout level. This is what makes a screen portable between mock and real
@@ -526,14 +589,17 @@ box** — a 20px checkbox sits inside a 32px button; a text-only "Open" link get
 Content must **genuinely reflow** — reorder, change density, collapse
 navigation. Stacking everything into one column is not responsive design.
 
-Worked example, the dashboard shell:
+Worked example, the owner's app frame (`AppShell`, UI v2 Phase 1):
 
 | Width | Behaviour |
 | --- | --- |
-| ≥1440 | Rail expanded, 1600px content, 24px insets, 4-up metrics |
-| 1024–1440 | Rail expanded, 1180px content, 20px insets, 4-up metrics |
-| 640–1024 | Rail forced icon-only regardless of the toggle; 2-up metrics; tighter padding |
-| <640 | Rail leaves the side and becomes a horizontal bar above the content; tables become card lists; tab strips scroll horizontally |
+| ≥1440 | 220px ink sidebar, 56px top bar, 1600px content, 4-up metrics |
+| 1024–1440 | Same frame, 1180px content |
+| <1024 | The sidebar leaves the grid and becomes a drawer behind the top bar's menu button: a modal dialog, focus held inside, Escape and any route change close it; 2-up metrics fold; tables scroll inside their card |
+| Touch, any width | Every control is 44px under the app density (§10.4); type and corners stay dense |
+
+The frame sets `data-density="app"` on itself and on `<body>` while mounted, so
+drawers, modals and toasts portalled to `<body>` are dense too.
 
 The other full-screen shells (2026-09-27 — no screen is a lone column floating
 in the middle of a wide viewport any more):
@@ -570,9 +636,10 @@ Non-negotiable, and cheap if done from the start.
 - **Never encode meaning in colour alone.** The outcome chip carries an icon and
   a word, not just a tint.
 - **Decorative layers are `aria-hidden`.** Ambient gradients, grain, starbursts,
-  the landing canvas.
-- When a label is visually hidden — an icon-only collapsed rail — the control
-  carries the **whole** accessible name, including any badge count. A number
+  the landing's valley layers and orbs.
+- When a label is visually hidden, or a count sits beside it — a sidebar item
+  with a badge — the control carries the **whole** accessible name, including
+  the count. A number
   visible only to sighted users is a bug.
 - Tab strips implement roving arrow-key movement, or they should not claim
   `role="tablist"`.
@@ -670,7 +737,7 @@ comm -13 /tmp/used.txt /tmp/def.txt   # defined but unused  — must be empty
 ```
 
 **No literal leaks outside the token source** (run over every stylesheet except
-`tokens.css` and the landing rules in `index.css`):
+`tokens.css`):
 
 ```bash
 for f in src/styles/base.css src/shared-components/ui/ui.css src/pages/*/*.css; do
@@ -687,13 +754,23 @@ prints nothing:
 grep -rhoE "(padding|margin|gap)[a-z-]*: [^;]*" src/styles/base.css src/shared-components/ui src/pages --include='*.css' | grep -oE "[0-9.]+px"
 ```
 
-**Inline styles are dynamic only.** Outside the landing sequence in
-`src/components`, this must list only transforms, measured sizes and user
-images:
+**Inline styles are dynamic only.** This must list only transforms, measured
+sizes and user images:
 
 ```bash
-grep -rn 'style={' src --include='*.tsx' | grep -v '^src/components/'
+grep -rn 'style={' src --include='*.tsx'
 ```
+
+**Button tiers and densities** (UI v2) — each prints nothing:
+
+```bash
+grep -rnE "variant=\"(default|ghost|danger)\"|'(ghost|default)'" src --include='*.tsx' | grep -i variant
+grep -rnE "data-variant='(default|ghost|danger)'" src --include='*.css'
+grep -rln "data-density" src --include='*.css' | grep -vE "styles/(tokens|base)\.css"
+```
+
+The last one holds decision 1: only the token source and `base.css` know about
+densities; a component that styles itself per density is a second system.
 
 **No `!important`:** `grep -rn '!important' src --include='*.css'` prints nothing.
 
@@ -730,18 +807,18 @@ Stated plainly so nobody mistakes the current code for the intended system.
    required.
 2. **No icon or chart package.** Both are hand-rolled. Fine today; a decision
    doc before either is added.
-3. **The landing sequence at `/`** keeps its own inline styles and hex values
-   by decision (2026-08-23). It is outside this system on purpose.
-4. **`/demo/dashboard` still exists** as a working specimen of the Conversations
+3. **`/demo/dashboard` still exists** as a working specimen of the Conversations
    and Access views, whose API does not exist yet. It runs on the shared
    primitives and the dashboard stylesheet, so it duplicates nothing; delete
    the directory and its two lines in `@routes/index` when those features ship.
-5. **Tailwind utilities remain for layout** in a few places. They read from the
+4. **Tailwind utilities remain for layout** in a few places. They read from the
    tokens, so they are not a second system, but a class such as `p-7` is off the
    spacing scale and must not be introduced.
 
 Resolved by the 2026-09-05 decision: the three styling systems, the three token
-sources, `ink/45` as a text colour, and the 11.5px meta step.
+sources, `ink/45` as a text colour, and the 11.5px meta step. Resolved by launch
+1.6 (2026-12-08): the landing sequence's own inline styles and hex values; the
+landing at `/` is now built on this system.
 
 ---
 
@@ -780,16 +857,77 @@ exceptional. Proposal: recognise two grounds as in [§3.2](#32-the-two-grounds),
 with the paper ground as the default and the ink ground requiring a stated
 reason. This is additive — it does not change any existing screen.
 
+## Amendments for the landing (launch 1.6)
+
+Accepted by the owner on 2026-12-08 for the landing at `/`
+(`src/pages/landing/`). They apply there and nowhere else; the build plan is
+`docs/plan/launch/phase-1/landing/build-plan.md` in the docs repository.
+
+**L1 · Newsreader for landing display headlines.** *(accepted)*
+The landing's headlines are set in Newsreader 400/500 (`--pv-font-serif`). The
+landing page loads it with its own `<link>`, so the product never downloads it,
+and it never appears in body copy, controls or the application shell.
+
+**L2 · Landing-only tokens.** *(accepted)*
+`lavender` and `violet-night` (colour, [§3.1](#31-palette)); `--pv-text-numeral`
+and `--pv-text-wordmark` (type, [§4.2](#42-scale)). Each is marked "landing only"
+in `tokens.css`. (`--pv-s-96` and `--pv-s-128` joined the token file at the same
+time and left it when the sections became one-screen cards, which no longer
+space themselves apart.)
+
+**L3 · The intro is scroll-driven.** *(accepted)*
+The intro (the valley, the orb rising, the headline) moves with scroll position:
+each frame is a pure function of how far the visitor has scrolled, eased toward
+it. It has no duration, so the 420ms cap does not apply, and it is the one
+surface exempt from "a calm surface does not get scroll animation". Under
+`prefers-reduced-motion: reduce`, and on phones, it opens on its last frame, the
+hero, and does not move.
+
 ---
 
 ## Reference implementation
 
 `src/pages/dashboard/` is the worked example of everything above, on real data:
-the shell on the ink ground, the seven-step scale, both grounds, all six states,
-all three unhappy paths, genuine reflow at three breakpoints, and the motion
+the app frame (ink sidebar, top bar) at the app density, the seven-step scale, both grounds, all six states,
+all three unhappy paths, a sidebar that becomes a drawer under 1024px, and the motion
 rules. `src/shared-components/ui/` is the primitive set it composes. The demo at
 `src/pages/demo-dashboard/` now uses the same primitives and stylesheet; read it
 for the Conversations and Access views only.
+
+## Amendments for the visitor's page (2026-12-22)
+
+Accepted with the owner's "Yes, build it"; the decision is
+`docs/decisions/2026-12-22-visitor-orb.md`. They apply to `src/pages/public-profile/`
+and nowhere else.
+
+**V1 · Set in Newsreader.** The page is the landing's world, so all of it but the
+fine print is `--pv-font-serif`, in 300 at display sizes (`--pv-weight-light`).
+`useSerif` loads it there and on the landing only.
+
+**V2 · Type by length, places by share of the screen.** A place is composed, not
+scrolled. Names and figures are sized from their length (`--pv-chars`), and insets
+are in `vh`/`vw`. Gaps inside a place still come from the spacing tokens.
+
+**V3 · Light, not hover.** What the orb or a mouse is over carries `data-over`,
+set by `lib/orbEngine.ts`; `:hover` sticks after a tap.
+
+**V4 · The light is the scenery's.** (2026-12-25) Information on the visitor's page is at full brightness
+wherever the orb is: no veil, no fading by distance, no shadow behind words. Only what is being told changes, to citron.
+
+## Amendments for the owner's screens (2026-12-22)
+
+Rules for the dashboard, from [`decisions/2026-12-22-knowledge-as-questions.md`](decisions/2026-12-22-knowledge-as-questions.md).
+
+**O1 · One ink band.** A Knowledge section opens with one ink plane holding the
+visitor's question and what the agent knows. It is the only one on a page, and
+nothing else in the content goes on ink except the import prompt.
+
+**O2 · Entries are drawn as what they are.** `.pv-entries` has three layouts:
+`cards`, `rows` and `story` (dated). Stand-ins for missing pictures are neutral,
+never violet: violet stays for focus, selection and progress.
+
+**O3 · Cards for choices that need explaining.** `OptionCards` when each option
+needs a line; `Segmented` when the labels say it all.
 
 ## Change log
 
@@ -798,3 +936,9 @@ for the Conversations and Access views only.
 | 2026-09-05 | First version. Extracted from the 2026-08-23 decision doc, the demo dashboard build, and measured contrast across the palette. |
 | 2026-09-05 | Design promoted into the product (decision 2026-09-05): one token source at `src/styles/tokens.css` with the `pv-` prefix, primitives in `shared-components/ui`, amendments A1–A4 accepted, debt list rewritten, verification greps repointed at the product. |
 | 2026-09-27 | Full-screen layouts (decision `2026-09-27-full-screen-layouts.md`): `SplitShell` for auth and onboarding, the public page's two panes, status pages with a way out, 1600px content above 1440px; §11 table added. Plan §15 pointing: `.pv-focus`, the hotspot ring and `--pv-hs-*` runtime variables. |
+| 2026-12-06 | UI v2 Phase 0 (`docs/plan/ui-v2`): two densities through role tokens (§4.4), Inter for app UI text (§4.1), four button tiers and the `danger` modifier, `Tag`, the table spec (§10.1), §6 pill narrowed to round things, new §16 greps. |
+| 2026-12-06 | UI v2 Phase 1: the animated ground, the rail and the stage card are gone; the owner's screens use `AppShell` (ink sidebar, top bar, drawer under 1024px). §3.2, §8.2, §11 and §12 updated; the app density keeps touch-sized controls under `(pointer: coarse)`. |
+| 2026-12-08 | Landing v1 (launch 1.6): amendments L1–L3 (Newsreader for landing headlines, landing-only tokens, the scroll-driven intro); the old landing sequence's exceptions removed from §2.3, §12, §16 and §17. |
+| 2026-12-22 | The visitor's page is the valley at night (decision `2026-12-22-visitor-orb.md`): amendments V1–V3; the two-pane public page of 2026-09-27 and its tokens removed. |
+| 2026-12-22 | Knowledge as questions, workspace pages in the sidebar (decision `2026-12-22-knowledge-as-questions.md`): amendments O1–O3; sidebar 232px; the subnav and its token removed. |
+| 2026-12-25 | Visitors are guided or explore; topics in one bar at the top; amendment V4 (decision `2026-12-25-the-agent-leads.md`). |

@@ -1,117 +1,170 @@
-import { useState } from 'react';
-import type { EntityType, IdentitySection as IdentityData } from '@typings/profileApi';
-import { InputField, SelectField, TextareaField } from '@shared-components/ui';
+import { useRef, useState, type ChangeEvent } from 'react';
+import type { EntityType, UpdateIdentityDto } from '@typings/profileApi';
+import type { AssetKind } from '@typings/assetApi';
+import { InputField, Panel, SelectField, TextareaField } from '@shared-components/ui';
 import { ImageField } from '@shared-components/forms/ImageField';
-import { mediaUrl } from '@app/lib/media/mediaUrl';
+import { entityCopy } from '@app/lib/profile/entityCopy';
+import { IDENTITY_WORDING, limitNote } from '@app/lib/profile/identityWording';
 import { ENTITY_TYPE_LABELS, toOptions } from '@app/lib/profile/options';
-import { orNull } from '@app/lib/ui/formHelpers';
-import { EditableSection } from '../components/EditableSection';
-import { EditActions } from '../components/EditActions';
-import { KeyValue, KeyValueList } from '../components/KeyValue';
-import { useSectionForm } from '../hooks/useSectionForm';
-import type { SectionProps } from './types';
+import { useDashboard } from '../lib/context';
+import { sectionsFor } from '../lib/knowledgeSections';
+
 
 const ENTITY_OPTIONS = toOptions(ENTITY_TYPE_LABELS);
-const foundedOrBornLabel = (type: EntityType) => (type === 'individual' ? 'Born' : 'Founded');
 
-export function IdentitySection({ profile, save }: SectionProps) {
-  const id = profile.identity;
+type TextKey = 'tagline' | 'bio' | 'about' | 'location' | 'foundedOrBorn' | 'industry' | 'availability';
+
+/**
+ * What is in the box while it has focus is what was typed, not what came back:
+ * a server that trims would otherwise eat the space before the next word.
+ */
+function useTypedText(saved: string, send: (text: string) => void) {
+  const [typed, setTyped] = useState<string | null>(null);
+  return {
+    value: typed ?? saved,
+    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setTyped(event.target.value);
+      send(event.target.value);
+    },
+    onBlur: () => setTyped(null),
+  };
+}
+
+function TextLine({ field, label, note, placeholder, maxLength, rows }: {
+  field: TextKey;
+  label: string;
+  /** Where it ends up. */
+  note?: string;
+  placeholder?: string;
+  maxLength?: number;
+  /** Makes it a long text. */
+  rows?: number;
+}) {
+  const { profile, save } = useDashboard();
+  const text = useTypedText(profile.identity[field] ?? '', (next) =>
+    save({ identity: { [field]: next.trim() ? next : null } }));
+  const props = { ...text, label, placeholder, maxLength, hint: limitNote(text.value, maxLength) ?? note };
+
+  return rows ? <TextareaField {...props} rows={rows} /> : <InputField {...props} />;
+}
+
+/** The one required field: blank is never sent, and leaving it blank puts the old name back. */
+function NameLine({ label }: { label: string }) {
+  const { profile, save } = useDashboard();
+  const saved = profile.identity.name;
+  const before = useRef(saved);
+  const [restored, setRestored] = useState(false);
+  const text = useTypedText(saved, (name) => { if (name.trim()) save({ identity: { name } }); });
+  const blank = !text.value.trim();
 
   return (
-    <EditableSection
-      title="Identity"
-      description="The first thing visitors and your agent know about you."
-      view={
-        <KeyValueList>
-          <KeyValue label="Profile image" value={id.primaryImage ? <img className="pv-kv-thumb" src={mediaUrl(id.primaryImage, 't')} alt="" /> : null} />
-          <KeyValue label="Cover image" value={id.coverImage ? <img className="pv-kv-thumb" data-shape="wide" src={mediaUrl(id.coverImage, 't')} alt="" /> : null} />
-          <KeyValue label="Name" value={id.name} />
-          <KeyValue label="Type" value={ENTITY_TYPE_LABELS[id.entityType]} />
-          <KeyValue label="Tagline" value={id.tagline} />
-          <KeyValue label="Bio" value={id.bio} />
-          <KeyValue label="About" value={id.about} />
-          <KeyValue label="Location" value={id.location} />
-          <KeyValue label={foundedOrBornLabel(id.entityType)} value={id.foundedOrBorn} />
-          <KeyValue label="Industry" value={id.industry} />
-          <KeyValue label="Availability" value={id.availability} />
-        </KeyValueList>
-      }
-      edit={({ done }) => <IdentityEdit id={id} save={save} done={done} />}
+    <InputField
+      className="pv-id-name"
+      label={label}
+      required
+      {...text}
+      onFocus={() => { before.current = saved; }}
+      onChange={(event) => { setRestored(false); text.onChange(event); }}
+      onBlur={() => {
+        text.onBlur();
+        if (!blank) return;
+        // Deleting letter by letter saves the stubs on the way; undo that too.
+        if (saved !== before.current) save({ identity: { name: before.current } });
+        setRestored(true);
+      }}
+      error={blank ? `A name is required. Leave this empty and “${before.current}” is put back.` : null}
+      hint={restored ? `Put back “${saved}”, because a name is required.` : undefined}
     />
   );
 }
 
-interface Draft {
-  name: string;
-  entityType: EntityType;
-  tagline: string;
-  bio: string;
-  about: string;
-  location: string;
-  foundedOrBorn: string;
-  industry: string;
-  availability: string;
-  primaryImage: string | null;
-  coverImage: string | null;
-}
+function TypeLine() {
+  const { profile, saveWithUndo } = useDashboard();
+  const current = profile.identity.entityType;
 
-function IdentityEdit({ id, save, done }: { id: IdentityData; save: SectionProps['save']; done: () => void }) {
-  const [draft, setDraft] = useState<Draft>({
-    name: id.name,
-    entityType: id.entityType,
-    tagline: id.tagline ?? '',
-    bio: id.bio ?? '',
-    about: id.about ?? '',
-    location: id.location ?? '',
-    foundedOrBorn: id.foundedOrBorn ?? '',
-    industry: id.industry ?? '',
-    availability: id.availability ?? '',
-    primaryImage: id.primaryImage,
-    coverImage: id.coverImage,
-  });
-  const form = useSectionForm(save, done);
-  const set = <K extends keyof Draft>(key: K) => (value: Draft[K]) => setDraft((current) => ({ ...current, [key]: value }));
-  const nameMissing = !draft.name.trim();
+  const change = (entityType: EntityType) => {
+    const next = { ...profile, identity: { ...profile.identity, entityType } };
+    const hadTeam = sectionsFor(profile).includes('team');
+    const hasTeam = sectionsFor(next).includes('team');
+    const team = hadTeam === hasTeam ? '' : ` Team page ${hasTeam ? 'added' : 'removed'}.`;
+    const { article, noun } = entityCopy(entityType);
+    saveWithUndo(
+      `Now ${article} ${noun} profile.${team} Nothing was deleted.`,
+      { identity: { entityType } },
+      { identity: { entityType: current } },
+    );
+  };
 
   return (
-    <form
-      className="pv-form"
-      onSubmit={form.submit(() => nameMissing ? null : ({
-        identity: {
-          name: draft.name.trim(),
-          entityType: draft.entityType,
-          tagline: orNull(draft.tagline),
-          bio: orNull(draft.bio),
-          about: orNull(draft.about),
-          location: orNull(draft.location),
-          foundedOrBorn: orNull(draft.foundedOrBorn),
-          industry: orNull(draft.industry),
-          availability: orNull(draft.availability),
-          // Sent only when changed: a legacy `/uploads/…` path from the old
-          // endpoint is not a URL, and re-sending it would fail the whole save.
-          ...(draft.primaryImage !== id.primaryImage ? { primaryImage: draft.primaryImage } : {}),
-          ...(draft.coverImage !== id.coverImage ? { coverImage: draft.coverImage } : {}),
-        },
-      }))}
-    >
-      <div className="pv-form-row">
-        <ImageField label="Profile image" optional kind="profileImage" value={draft.primaryImage} onChange={set('primaryImage')} />
-        <ImageField label="Cover image" optional kind="coverImage" shape="wide" value={draft.coverImage} onChange={set('coverImage')} />
-      </div>
-      <SelectField label="This profile is for" options={ENTITY_OPTIONS} value={draft.entityType} onChange={set('entityType')} />
-      <InputField label="Name" required value={draft.name} onChange={(event) => set('name')(event.target.value)} error={nameMissing ? 'A name is required.' : null} />
-      <InputField label="Tagline" optional maxLength={120} value={draft.tagline} onChange={(event) => set('tagline')(event.target.value)} hint="One line your agent can use to explain what you do." />
-      <TextareaField label="Bio" optional rows={2} maxLength={500} value={draft.bio} onChange={(event) => set('bio')(event.target.value)} />
-      <TextareaField label="About" optional rows={4} maxLength={2000} value={draft.about} onChange={(event) => set('about')(event.target.value)} />
-      <div className="pv-form-row">
-        <InputField label="Location" optional value={draft.location} onChange={(event) => set('location')(event.target.value)} />
-        <InputField label="Industry" optional value={draft.industry} onChange={(event) => set('industry')(event.target.value)} />
-      </div>
-      <div className="pv-form-row">
-        <InputField label={foundedOrBornLabel(draft.entityType)} optional placeholder="2019" value={draft.foundedOrBorn} onChange={(event) => set('foundedOrBorn')(event.target.value)} />
-        <InputField label="Availability" optional placeholder="Open to freelance" value={draft.availability} onChange={(event) => set('availability')(event.target.value)} />
-      </div>
-      <EditActions onCancel={done} saving={form.saving} disabled={nameMissing} />
-    </form>
+    <SelectField
+      label="This profile is for"
+      hint="Changes what your pages are called. Nothing is deleted."
+      options={ENTITY_OPTIONS}
+      value={current}
+      onChange={change}
+    />
+  );
+}
+
+function ImageLine({ field, kind, label, shape }: {
+  field: 'primaryImage' | 'coverImage';
+  kind: AssetKind;
+  label: string;
+  shape?: 'wide';
+}) {
+  const { profile, save, saveWithUndo } = useDashboard();
+  const box = useRef<HTMLDivElement>(null);
+  const previous = profile.identity[field];
+
+  const change = (url: string | null) => {
+    const edit: UpdateIdentityDto = { [field]: url };
+    // An old `/uploads/…` path is refused if sent back, so it cannot be offered as Undo.
+    if (previous && /^https?:/.test(previous)) {
+      saveWithUndo(`${label} ${url ? 'replaced' : 'removed'}`, { identity: edit }, { identity: { [field]: previous } });
+    } else {
+      save({ identity: edit });
+    }
+    // The Remove button goes away with the image; keep the keyboard here.
+    if (!url) box.current?.querySelector('button')?.focus();
+  };
+
+  return (
+    <div ref={box} role="group" aria-label={label} className={shape ? 'pv-id-cover' : 'pv-id-photo'}>
+      <ImageField label={label} hideLabel kind={kind} shape={shape} value={previous} onChange={change} />
+    </div>
+  );
+}
+
+/** Who the agent speaks for, laid out like the page it heads. Every change saves as it is made. */
+export function IdentitySection() {
+  const { profile } = useDashboard();
+  const { entityType } = profile.identity;
+  const wording = IDENTITY_WORDING[entityType];
+
+  return (
+    <div className="pv-stack">
+      <Panel as="section" padded={false} className="pv-id" aria-label="Basics">
+        <ImageLine field="coverImage" kind="coverImage" shape="wide" label="Cover image" />
+        <div className="pv-id-head">
+          <ImageLine field="primaryImage" kind="profileImage" label="Photo or logo" />
+          <div className="pv-id-lines">
+            <NameLine label={wording.name} />
+            <TextLine field="tagline" label="In one line" maxLength={120} placeholder={entityType === 'individual' ? 'What you do, and for whom' : 'What it does, and for whom'} />
+          </div>
+        </div>
+        <div className="pv-id-facts">
+          <TypeLine />
+          <TextLine field="location" label="Location" placeholder="Berlin, DE" />
+          <TextLine field="foundedOrBorn" label={wording.since} placeholder="2019" />
+          <TextLine field="industry" label="Industry" placeholder="Fintech" />
+          <TextLine field="availability" label="Availability" placeholder={wording.availabilityExample} />
+        </div>
+      </Panel>
+
+      <Panel as="section" className="pv-id-story" aria-label="Story">
+        <TextLine field="bio" label="Short bio" maxLength={500} rows={8} note="Two or three sentences. Visitors read it, and your agent introduces you with it." />
+        <TextLine field="about" label="About, the longer story" maxLength={2000} rows={8} note="Your agent knows this from the start of a call. Put anything it must be able to say here." />
+      </Panel>
+    </div>
   );
 }

@@ -1,85 +1,89 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, Icon, Notice } from '@shared-components/ui';
-import { useGenerateProfile } from '@api-hooks/profile/useProfileHooks';
-import type { ProfileDraftResponseDto } from '@typings/profileApi';
-import { generationErrorMessage } from '@app/lib/profile/draft';
+import { GENERATION_TIMEOUT_MS } from '@app/lib/api/config';
 import { StepHeader } from '../components/StepHeader';
+import type { StepProps } from '../components/StepForm';
 
-interface GenerateStepProps {
-  description: string;
-  onGenerated: (result: ProfileDraftResponseDto) => void;
-  /** Give up on drafting and fill the profile in step by step. */
-  onManual: () => void;
-}
+/** Past this the wait is unusual: drafts normally take under a minute. */
+const TYPICAL_MS = 60_000;
 
 /**
- * Drafting (plan §10): one honest waiting state and no fake progress — the
- * request either returns a draft or fails, and there is nothing in between
- * to report. On failure: try again, or continue by hand.
- *
- * It starts on mount, so a refresh during the wait simply drafts again from
- * the saved description. `started` keeps React's development double-mount
- * from paying for two generations.
- *
- * The outcome is read from the promise, not from the mutation's state or
- * `mutate` callbacks: the development double-mount detaches the mutation's
- * observer from a request fired during mount, and both would go quiet. `alive`
- * drops a result that lands after the owner has left the step.
+ * The wait while the draft is written, and what to do when none arrived. It only
+ * renders `flow.generation`: a draft costs money, so nothing here starts one
+ * without a click. No progress bar — the request reports nothing until it ends.
  */
-export function GenerateStep({ description, onGenerated, onManual }: GenerateStepProps) {
-  const generate = useGenerateProfile();
-  const [error, setError] = useState<unknown>(null);
-  const started = useRef(false);
-  const alive = useRef(true);
+export function GenerateStep({ flow }: StepProps) {
+  const { generation } = flow;
+  const top = useRef<HTMLDivElement>(null);
 
-  const run = () => {
-    setError(null);
-    generate
-      .mutateAsync({ description: description.trim() })
-      .then((result) => { if (alive.current) onGenerated(result); })
-      .catch((failure: unknown) => { if (alive.current) setError(failure); });
-  };
+  // Each state replaces the button that had focus; this also announces the new one.
+  useEffect(() => { top.current?.focus({ preventScroll: true }); }, [generation.state]);
 
-  useEffect(() => {
-    alive.current = true;
-    return () => { alive.current = false; };
-  }, []);
+  const header = (title: string, subtitle: string): ReactNode => (
+    <div ref={top} tabIndex={-1} className="pv-generate-head"><StepHeader title={title} subtitle={subtitle} /></div>
+  );
 
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    run();
-    // Once per mount by design; `run` is a fresh closure every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  if (error) {
+  if (generation.state === 'running') {
     return (
       <div className="pv-step-form">
-        <StepHeader title="Couldn’t draft your deck" subtitle="Your profile and your description are saved, so nothing is lost." />
-        <Notice tone="error">{generationErrorMessage(error)}</Notice>
+        {header('Drafting your profile', 'AI is writing it from your description. You check it before any of it is added to your profile.')}
+        <Waiting startedAt={generation.startedAt} />
         <div className="pv-step-actions">
           <div className="pv-step-actions-row">
-            <Button variant="primary" size="lg" icon="refresh" onClick={run}>Try again</Button>
-            <Button size="lg" onClick={onManual}>Continue by hand</Button>
+            <Button size="lg" onClick={flow.cancelGeneration}>Cancel</Button>
           </div>
         </div>
       </div>
     );
   }
 
+  const failed = generation.state === 'failed';
+
   return (
     <div className="pv-step-form">
-      <StepHeader title="Drafting your deck" subtitle="Usually under a minute. You can leave this tab open and come back." />
-      <div className="pv-generate" role="status" aria-live="polite">
-        <Icon name="refresh" size="lg" className="pv-btn-spin" />
-        <p className="pv-h3">Reading your description…</p>
-        <ul className="pv-generate-steps">
-          <li className="pv-small">It lists the facts you wrote: names, dates, numbers, quotes and links.</li>
-          <li className="pv-small">Each section is drafted from those facts alone, all at once.</li>
-          <li className="pv-small">Every link, quote, number and date is checked against your words; anything that fails is left out.</li>
-        </ul>
+      {failed
+        ? header('The draft didn’t work', 'Your description is saved, so nothing is lost.')
+        : header('Your draft didn’t finish', 'It was stopped before it arrived. Your description is saved.')}
+      {generation.state === 'failed' ? <Notice tone="error">{generation.message}</Notice> : null}
+      <div className="pv-step-actions">
+        <div className="pv-step-actions-row">
+          <Button variant="tertiary" size="lg" icon="chevron-left" onClick={() => flow.goTo('describe')}>Edit description</Button>
+          <span className="pv-spacer" />
+          <Button size="lg" onClick={() => flow.switchPath('manual')}>Fill in by hand</Button>
+          {failed
+            ? <Button variant="primary" size="lg" icon="refresh" onClick={flow.generate}>Try again</Button>
+            : <Button variant="action" size="lg" icon="spark" onClick={flow.generate}>Draft again</Button>}
+        </div>
       </div>
+    </div>
+  );
+}
+
+/** Elapsed time ticks visibly; only the change to "longer than usual" is announced. */
+function Waiting({ startedAt }: { startedAt: number }) {
+  const [now, setNow] = useState(Date.now);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const elapsed = Math.max(0, now - startedAt);
+  const seconds = Math.floor(elapsed / 1000);
+
+  return (
+    <div className="pv-generate">
+      <Icon name="refresh" size="lg" className="pv-btn-spin" />
+      <p className="pv-h2 pv-tabular">
+        <span className="pv-sr">Time elapsed </span>
+        {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+      </p>
+      <p className="pv-body" role="status">
+        {elapsed < TYPICAL_MS
+          ? 'This usually takes under a minute.'
+          : `This is taking longer than usual. It’s still working, and stops by itself after ${GENERATION_TIMEOUT_MS / 60_000} minutes.`}
+      </p>
+      <p className="pv-small">Keep this tab open. Closing or refreshing it loses the draft.</p>
     </div>
   );
 }

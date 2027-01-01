@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import {
-  Icon, type IconName, Button, Chip, EmptyState, ErrorState, Meter, Panel, SearchInput,
+  Icon, type IconName, Button, Chip, Tag, EmptyState, ErrorState, Meter, Panel, SearchInput,
   SectionHead, Skeleton, Tabs, type TabOption,
 } from '@shared-components/ui';
 import { useToast } from '@app/providers/toast';
@@ -233,9 +233,9 @@ function SourceCard({ source, onReindex }: { source: DemoSource; onReindex: () =
 }
 
 function StateChip({ state }: { state: SourceState }) {
-  if (state === 'indexed') return <Chip icon="check" tone="default">Indexed</Chip>;
-  if (state === 'indexing') return <Chip icon="refresh" tone="accent">Indexing</Chip>;
-  return <Chip icon="alert" tone="muted">Failed</Chip>;
+  if (state === 'indexed') return <Tag tone="success">Indexed</Tag>;
+  if (state === 'indexing') return <Tag tone="accent">Indexing</Tag>;
+  return <Tag>Failed</Tag>;
 }
 
 function SourceSkeleton() {

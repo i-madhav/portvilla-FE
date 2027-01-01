@@ -1,14 +1,22 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
-import { useCreateProfile, useUpdateProfile } from '@api-hooks/profile/useProfileHooks';
-import type { GeneratedSection, ProfileDraftResponseDto } from '@typings/profileApi';
-import { acceptPayload } from '@app/lib/profile/draft';
-import { INITIAL_DATA, type OnboardingData } from '../lib/onboardingData';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { ROUTES } from '@routes/index';
+import { useAppSelector } from '@stores/store';
+import { useCreateProfile, useGenerateProfile, useUpdateProfile } from '@api-hooks/profile/useProfileHooks';
+import { useToast } from '@app/providers/toast';
+import { isApiError, isCanceled } from '@app/lib/api';
+import type { GeneratedSection, ResumeSuggestionsDto, UpdateProfilePayload } from '@typings/profileApi';
+import { acceptPayload, generationErrorMessage } from '@app/lib/profile/draft';
 import { clearDraft, readDraft, writeDraft } from '../lib/draftStorage';
+import { INITIAL_DATA, adoptSavedKeys, mergeResume, type OnboardingData } from '../lib/onboardingData';
 import { buildCreatePayload, patchBodyFor } from '../lib/payloads';
+import { stepProblem } from '../lib/stepRules';
 import {
   createStepOf,
   firstStepAfterAccount,
+  isOnboardingStep,
   nearestStep,
+  pathWith,
   previousStep,
   stepIndex,
   stepsFor,
@@ -17,153 +25,303 @@ import {
   type StepDef,
 } from '../lib/steps';
 
-export interface UseOnboardingFlow {
+export type Generation =
+  | { state: 'idle' }
+  | { state: 'running'; startedAt: number }
+  | { state: 'failed'; message: string };
+
+export interface OnboardingFlow {
   step: OnboardingStep;
   path: OnboardingPath;
-  /** Steps of the current path for the selected entity type, in order. */
   steps: StepDef[];
   data: OnboardingData;
+  /** The address is fixed and later steps save to a real profile. */
   profileCreated: boolean;
-  isCommitting: boolean;
-  /** Set when the username collided at create time — sends the owner back to `account`. */
-  usernameError: string | null;
+  /** A save is under way. */
+  busy: boolean;
+  /** Setup is over: show the live agent instead of a step. */
+  done: boolean;
+
+  /** Write to the draft. Call it on every change; nothing typed is ever only in a component. */
   patch: (partial: Partial<OnboardingData>) => void;
+  /** Why the step cannot continue. Set by Continue, cleared by fixing it. */
+  problem: string | null;
+  /** The server refused the address; the Account step shows this on its field. */
+  usernameError: string | null;
+
+  /** Continue: check the step, save it, move on. */
+  next: () => Promise<void>;
+  back: (() => void) | null;
+  /** Open a step already reached. */
   goTo: (step: OnboardingStep) => void;
-  /** `null` on the first step. */
-  goBack: (() => void) | null;
-  /** Describe ↔ the manual steps, carrying everything typed so far. */
+  canOpen: (step: OnboardingStep) => boolean;
   switchPath: (path: OnboardingPath) => void;
-  /** Persists the step's data, then advances. Stays put on failure. */
-  commitAndAdvance: (partial: Partial<OnboardingData>) => Promise<void>;
-  /** Persists the step's data, then leaves setup for the dashboard. */
-  finish: (partial: Partial<OnboardingData>) => Promise<void>;
-  /** Generate → Review with the draft that came back. */
-  recordDraft: (result: ProfileDraftResponseDto) => void;
-  /** Review → Generate: throw the draft away and draft again. */
-  regenerate: () => void;
-  /** Accept the chosen sections through `PATCH /profiles/me`, then leave. */
-  acceptDraft: (sections: GeneratedSection[]) => Promise<void>;
-  /** Leave setup without saving anything more — "Fix by hand". */
-  exit: (destination?: string) => void;
-  clearUsernameError: () => void;
+  /** Save everything typed so far and end setup. */
+  finish: () => Promise<void>;
+  /** Fill blanks from a résumé. The owner stays on the step to see what was found. */
+  applyResume: (found: ResumeSuggestionsDto) => void;
+
+  generation: Generation;
+  /** Draft (again) from the current description. Costs a generation: call only on a click. */
+  generate: () => void;
+  cancelGeneration: () => void;
+  /** Save the chosen sections of the draft, then end setup or open the editor. */
+  acceptDraft: (sections: GeneratedSection[], then: 'done' | 'edit') => Promise<void>;
+  leave: (destination?: string) => void;
 }
 
-/**
- * Setup's state machine (plan §10): which path, which step, what has been
- * typed, and when to create or patch the profile. The step table, the stored
- * draft and the request bodies are in `../lib`; this hook only sequences them.
- *
- * `onExit` receives where to go when setup ends — the dashboard by default.
- */
-export function useOnboardingFlow(onExit: (destination?: string) => void): UseOnboardingFlow {
-  const restored = useRef(readDraft()).current;
+const urlFor = (step: OnboardingStep) => `${ROUTES.ONBOARDING}/${step}`;
 
-  const [requestedStep, setStep] = useState<OnboardingStep>(restored?.step ?? 'account');
+/** Everything the manual path saves, checked and sent together at its end. */
+const FINISH_ORDER: readonly OnboardingStep[] = ['account', 'identity', 'skills', 'journey', 'work', 'contact'];
+
+/**
+ * The setup wizard's state: one draft, one address per step, one way to save.
+ *
+ * The profile is created at the first step that has a name (Describe, or The
+ * essentials), not at the end, so an abandoned tab costs one step rather than
+ * all of them. Everything typed lives in `data` from the first keystroke.
+ */
+export function useOnboardingFlow(userId: string, hasProfile: boolean): OnboardingFlow {
+  const navigate = useNavigate();
+  const { step: urlStep } = useParams();
+  const { showToast } = useToast();
+  const saved = useAppSelector((state) => state.profile.data);
+
+  const restored = useRef(readDraft(userId)).current;
   const [path, setPath] = useState<OnboardingPath>(restored?.path ?? 'generated');
   const [data, setData] = useState<OnboardingData>(restored?.data ?? INITIAL_DATA);
-  const [profileCreated, setProfileCreated] = useState(restored?.profileCreated ?? false);
+  const [furthest, setFurthest] = useState<OnboardingStep>(restored?.furthest ?? 'account');
+  const [profileCreated, setProfileCreated] = useState(hasProfile && (restored?.profileCreated ?? false));
+  /** The step whose problems are being shown: the one Continue or Finish stopped at. */
+  const [attempted, setAttempted] = useState<OnboardingStep | null>(null);
   const [usernameError, setUsernameError] = useState<string | null>(null);
+  const [generation, setGeneration] = useState<Generation>({ state: 'idle' });
+  const [done, setDone] = useState(false);
+
+  // Async work outlives the render that started it and must read the draft as
+  // it is now, not as it was.
+  const latest = useRef(data);
+  const abort = useRef<AbortController | null>(null);
+  /** The description being drafted right now; `null` when nothing is. */
+  const draftingFrom = useRef<string | null>(null);
 
   const createMutation = useCreateProfile();
   const updateMutation = useUpdateProfile();
+  const generateMutation = useGenerateProfile();
 
+  /** What the server has for visibility; `null` until the profile exists. */
+  const savedVisibility = profileCreated ? saved?.visibility ?? data.visibility : null;
+
+  // ── Where we are ──────────────────────────────────────────────────────────
   const steps = stepsFor(path, data.identity.entityType);
-  // Derived, not synced: if the entity type drops the step the owner is on
-  // (Individual → Company on Resume), they see the next step that applies.
-  const step = nearestStep(requestedStep, path, steps);
+  const reach = stepIndex(nearestStep(furthest, path, steps), steps);
+  const canOpen = (target: OnboardingStep) => {
+    const index = stepIndex(target, steps);
+    return index >= 0 && index <= reach;
+  };
+
+  const resolve = (): OnboardingStep => {
+    const asked = isOnboardingStep(urlStep) ? urlStep : restored?.step ?? 'account';
+    const wanted = canOpen(asked) ? asked : steps[Math.max(0, Math.min(reach, steps.length - 1))].key;
+    // Drafting and Review are two views of one thing: whichever has content.
+    if (wanted === 'review' && !data.generated) return 'generate';
+    if (wanted === 'generate' && data.generated && generation.state === 'idle') return 'review';
+    return wanted;
+  };
+  const step = resolve();
 
   useEffect(() => {
-    writeDraft({ step, path, data, profileCreated });
-  }, [step, path, data, profileCreated]);
+    if (done || urlStep === step) return;
+    // Back can land on a step of the other path; follow it there.
+    if (isOnboardingStep(urlStep) && pathWith(urlStep, path) !== path && profileCreatedOrFirst(urlStep)) {
+      setPath(pathWith(urlStep, path));
+      setFurthest(urlStep);
+      return;
+    }
+    navigate(urlFor(step), { replace: true });
+    // `profileCreatedOrFirst` reads state already listed here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlStep, step, path, done, navigate]);
 
+  /** Both paths' second steps are open to everyone; deeper ones need a profile. */
+  function profileCreatedOrFirst(target: OnboardingStep): boolean {
+    return firstStepAfterAccount(pathWith(target, path)) === target;
+  }
+
+  useEffect(() => { document.querySelector('.pv-split-main')?.scrollIntoView({ block: 'start' }); }, [step, done]);
+
+  useEffect(() => {
+    if (!done) writeDraft(userId, { step, furthest, path, data, profileCreated });
+  }, [userId, step, furthest, path, data, profileCreated, done]);
+
+  // ── Writing the draft ─────────────────────────────────────────────────────
   const patch = useCallback((partial: Partial<OnboardingData>) => {
-    setData((prev) => ({ ...prev, ...partial }));
+    latest.current = { ...latest.current, ...partial };
+    setData(latest.current);
+    if (partial.username !== undefined) setUsernameError(null);
   }, []);
 
-  const previous = previousStep(step, steps);
+  const open = useCallback((target: OnboardingStep, among: readonly StepDef[]) => {
+    setFurthest((current) => (stepIndex(target, among) > stepIndex(current, among) ? target : current));
+    navigate(urlFor(target));
+  }, [navigate]);
 
-  const persist = useCallback(
-    async (current: OnboardingStep, next: OnboardingData): Promise<boolean> => {
-      if (current === createStepOf(path) && !profileCreated) {
-        try {
-          await createMutation.mutateAsync(buildCreatePayload(next));
-          setProfileCreated(true);
-        } catch (err) {
-          const e = err as { status?: number };
-          // The username was free when checked and taken by the time we
-          // created. Send the owner to the field that owns the problem.
-          if (e.status === 409) {
-            setUsernameError('That username was just taken. Try another.');
-            setStep('account');
-            return false;
+  // ── Saving ────────────────────────────────────────────────────────────────
+  /** Save one step. False when the owner was sent somewhere to fix something. */
+  const persist = async (current: OnboardingStep): Promise<boolean> => {
+    const now = latest.current;
+    if (!profileCreated) {
+      if (current !== createStepOf(path)) return true; // nothing to save to yet
+      if (stepProblem('account', now, null)) {
+        // After a refresh: the password is never stored, so it is asked again.
+        navigate(urlFor('account'));
+        showToast({ type: 'info', title: 'Set the access password again', message: 'We never keep it on this device.' });
+        return false;
+      }
+      try {
+        await createMutation.mutateAsync(buildCreatePayload(now));
+      } catch (error) {
+        if (isApiError(error) && error.status === 409) {
+          // The API answers 409 for two different things.
+          if (/already exists/i.test(error.message)) leave(ROUTES.DASHBOARD);
+          else {
+            setUsernameError('That address was just taken. Try another.');
+            navigate(urlFor('account'));
           }
-          throw err;
         }
-        return true;
+        return false; // the mutation hook has said why
       }
-
-      if (!profileCreated) return true; // pre-create steps have nothing to PATCH yet
-
-      const body = patchBodyFor(current, next);
-      if (body) await updateMutation.mutateAsync(body);
+      setProfileCreated(true);
+      patch({ protectedPassword: '' });
       return true;
-    },
-    [path, profileCreated, createMutation, updateMutation],
-  );
+    }
 
-  const exit = useCallback(
-    (destination?: string) => {
-      clearDraft();
-      onExit(destination);
-    },
-    [onExit],
-  );
+    const body = patchBodyFor(current, now, savedVisibility ?? now.visibility);
+    if (!body) return true;
+    try {
+      patch(adoptSavedKeys(latest.current, await updateMutation.mutateAsync(body)));
+    } catch {
+      return false; // toasted; stay so nothing typed is left behind
+    }
+    if (current === 'account') patch({ protectedPassword: '' });
+    return true;
+  };
 
-  const commitAndAdvance = useCallback(
-    async (partial: Partial<OnboardingData>) => {
-      const next = { ...data, ...partial };
-      setData(next);
+  const next = async () => {
+    if (step === steps[steps.length - 1].key) return finish();
+    if (stepProblem(step, latest.current, savedVisibility)) {
+      setAttempted(step);
+      return;
+    }
+    if (!(await persist(step))) return;
+    if (step === 'describe') {
+      // An unchanged description already has its draft: show it, don't buy another.
+      const description = latest.current.description.trim();
+      if (latest.current.generatedFrom === description) open('review', steps);
+      // Browser Back leaves a draft being written: return to it, don't pay twice.
+      else if (draftingFrom.current === description) open('generate', steps);
+      else generate();
+      return;
+    }
+    open(steps[stepIndex(step, steps) + 1].key, steps);
+  };
 
-      try {
-        if (!(await persist(step, next))) return;
-      } catch {
-        // The mutation hooks already toast. Stay on the step so the owner can
-        // retry — advancing would silently drop what they just entered.
-        return;
+  /**
+   * Save several steps at once, plus `extra`. The step list lets an owner leave
+   * a step without Continue, so the ends of setup send everything, not only the
+   * step they are on. False when something was not saved.
+   */
+  const saveSteps = async (keys: readonly OnboardingStep[], extra: UpdateProfilePayload = {}): Promise<boolean> => {
+    const now = latest.current;
+    const blocked = keys.find((key) => stepProblem(key, now, savedVisibility));
+    if (blocked) {
+      setAttempted(blocked);
+      if (blocked !== step) {
+        open(blocked, steps);
+        showToast({ type: 'info', title: 'One thing to finish first', message: stepProblem(blocked, now, savedVisibility) ?? '' });
       }
+      return false;
+    }
+    const body = keys.reduce<UpdateProfilePayload>(
+      (all, key) => ({ ...all, ...patchBodyFor(key, now, savedVisibility ?? now.visibility) }),
+      extra,
+    );
+    try {
+      await updateMutation.mutateAsync(body);
+      return true;
+    } catch {
+      return false; // toasted; nothing is cleared, so nothing is lost
+    }
+  };
 
-      const i = stepIndex(step, steps);
-      if (i < steps.length - 1) setStep(steps[i + 1].key);
-    },
-    [data, step, persist, steps],
-  );
+  const finish = async () => {
+    if (await saveSteps(FINISH_ORDER)) end();
+  };
 
-  const finish = useCallback(
-    async (partial: Partial<OnboardingData>) => {
-      const next = { ...data, ...partial };
-      setData(next);
-      try {
-        await persist(step, next);
-      } catch {
-        return;
-      }
-      exit();
-    },
-    [data, step, persist, exit],
-  );
+  const end = () => {
+    clearDraft(userId);
+    setDone(true);
+  };
 
-  const acceptDraft = useCallback(
-    async (sections: GeneratedSection[]) => {
-      if (!data.generated) return;
-      try {
-        await updateMutation.mutateAsync(acceptPayload(data.generated.draft, sections, data.description.trim()));
-      } catch {
-        return; // toasted; the review stays up so nothing is lost
-      }
-      exit();
-    },
-    [data.generated, data.description, updateMutation, exit],
-  );
+  const leave = useCallback((destination: string = ROUTES.DASHBOARD) => {
+    clearDraft(userId);
+    navigate(destination, { replace: true });
+  }, [userId, navigate]);
+
+  // ── Drafting ──────────────────────────────────────────────────────────────
+  const generate = () => {
+    abort.current?.abort();
+    const controller = new AbortController();
+    abort.current = controller;
+    const description = latest.current.description.trim();
+    draftingFrom.current = description;
+    patch({ generated: null, generatedFrom: null });
+    setGeneration({ state: 'running', startedAt: Date.now() });
+    open('generate', steps);
+    generateMutation.mutateAsync({ description, signal: controller.signal })
+      .then((result) => {
+        if (abort.current !== controller) return;
+        draftingFrom.current = null;
+        patch({ generated: result, generatedFrom: description });
+        setGeneration({ state: 'idle' });
+        setFurthest('review');
+      })
+      .catch((error: unknown) => {
+        if (abort.current !== controller || isCanceled(error)) return;
+        draftingFrom.current = null;
+        setGeneration({ state: 'failed', message: generationErrorMessage(error) });
+      });
+  };
+
+  const cancelGeneration = () => {
+    abort.current?.abort();
+    abort.current = null;
+    draftingFrom.current = null;
+    setGeneration({ state: 'idle' });
+    navigate(urlFor('describe'));
+  };
+
+  useEffect(() => () => abort.current?.abort(), []);
+
+  // A refresh would throw away a draft that is being paid for.
+  const drafting = generation.state === 'running';
+  useEffect(() => {
+    if (!drafting) return;
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  }, [drafting]);
+
+  const acceptDraft = async (sections: GeneratedSection[], then: 'done' | 'edit') => {
+    const { generated, generatedFrom } = latest.current;
+    if (!generated) return;
+    if (!(await saveSteps(['account'], acceptPayload(generated.draft, sections, generatedFrom ?? '')))) return;
+    if (then === 'edit') leave(ROUTES.KNOWLEDGE);
+    else end();
+  };
+
+  const previous = previousStep(step, steps);
 
   return {
     step,
@@ -171,27 +329,27 @@ export function useOnboardingFlow(onExit: (destination?: string) => void): UseOn
     steps,
     data,
     profileCreated,
-    isCommitting: createMutation.isPending || updateMutation.isPending,
-    usernameError,
+    busy: createMutation.isPending || updateMutation.isPending,
+    done,
     patch,
-    goTo: setStep,
-    goBack: previous ? () => setStep(previous) : null,
-    switchPath: useCallback((next: OnboardingPath) => {
-      setPath(next);
-      setStep(firstStepAfterAccount(next));
-    }, []),
-    commitAndAdvance,
+    problem: attempted === step ? stepProblem(step, data, savedVisibility) : null,
+    usernameError,
+    next,
+    back: previous ? () => navigate(urlFor(previous)) : null,
+    goTo: (target) => { if (canOpen(target)) navigate(urlFor(target)); },
+    canOpen,
+    switchPath: (target) => {
+      const first = firstStepAfterAccount(target);
+      setPath(target);
+      setFurthest(first);
+      navigate(urlFor(first));
+    },
     finish,
-    recordDraft: useCallback((result: ProfileDraftResponseDto) => {
-      setData((prev) => ({ ...prev, generated: result }));
-      setStep('review');
-    }, []),
-    regenerate: useCallback(() => {
-      setData((prev) => ({ ...prev, generated: null }));
-      setStep('generate');
-    }, []),
+    applyResume: (found) => patch(mergeResume(latest.current, found)),
+    generation,
+    generate,
+    cancelGeneration,
     acceptDraft,
-    exit,
-    clearUsernameError: useCallback(() => setUsernameError(null), []),
+    leave,
   };
 }

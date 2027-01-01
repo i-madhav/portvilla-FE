@@ -26,6 +26,7 @@ export function VerifyEmailPage() {
   }
 
   function handleResend() {
+    verifyMutation.reset(); // what was wrong with the old code no longer matters
     if (email) resendMutation.mutate(email);
   }
 
@@ -45,6 +46,7 @@ export function VerifyEmailPage() {
         <InputField label="Verification code" type="text" required inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))} placeholder="123456" />
         {error ? <Notice tone="error">{error}</Notice> : null}
         {verifyMutation.isSuccess ? <Notice tone="success">Email verified. Taking you to sign in.</Notice> : null}
+        {resendMutation.isSuccess && !verifyMutation.isSuccess && !error ? <Notice tone="success">A new code is on its way to {resendMutation.variables}. Use the newest one.</Notice> : null}
         <Button type="submit" variant="primary" size="lg" fullWidth loading={isLoading}>Verify email</Button>
         <Button size="lg" fullWidth onClick={handleResend} disabled={isLoading || !email}>Resend code</Button>
       </form>

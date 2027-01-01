@@ -64,9 +64,10 @@ export function getProfilePreview(): Promise<ProfilePreviewDto> {
  * Not retried — a POST is never retried by the client, and each attempt is a
  * paid model run the API throttles to five per ten minutes.
  */
-export function generateProfile(payload: GenerateProfilePayload): Promise<ProfileDraftResponseDto> {
+export function generateProfile(payload: GenerateProfilePayload, signal?: AbortSignal): Promise<ProfileDraftResponseDto> {
   return authClient.post<ProfileDraftResponseDto>('/profiles/me/generate', payload, {
     timeoutMs: GENERATION_TIMEOUT_MS,
+    signal,
   });
 }
 

@@ -29,6 +29,11 @@ export const DEFAULT_REGION: Region = { x: 40, y: 40, w: 20, h: 20 };
 const round = (value: number) => Math.round(value * 10) / 10;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
+/** A default region stepped down and right of the last, so two added in a row do not hide each other. */
+export function newRegion(count: number): Region {
+  return moveRegion(DEFAULT_REGION, count * 4, count * 4);
+}
+
 /** A pointer position as a percentage of the element's rendered box, clamped to it. */
 export function pointIn(rect: DOMRect, clientX: number, clientY: number): Point {
   return {

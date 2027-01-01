@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAppSelector } from '@stores/store';
 import { useLogin, useLoginWithOtp, useRequestLoginOtp } from '@api-hooks/auth/useAuthHooks';
 import { ROUTES } from '@routes/index';
+import { isApiError } from '@app/lib/api/errors';
 import { AuthShell, Button, InputField, Notice } from '@shared-components/ui';
 
 type Tab = 'password' | 'otp';
@@ -11,6 +12,9 @@ type OtpStep = 'request' | 'verify';
 export function Login() {
   const navigate = useNavigate();
   const { accessToken } = useAppSelector((state) => state.auth);
+  // The page they asked for before signing in, else setup (which passes a
+  // finished owner on to the dashboard).
+  const destination = (useLocation().state as { from?: string } | null)?.from ?? ROUTES.ONBOARDING;
   const loginMutation = useLogin();
   const requestOtpMutation = useRequestLoginOtp();
   const loginWithOtpMutation = useLoginWithOtp();
@@ -22,8 +26,8 @@ export function Login() {
   const [otpStep, setOtpStep] = useState<OtpStep>('request');
 
   useEffect(() => {
-    if (accessToken) navigate(ROUTES.ONBOARDING, { replace: true });
-  }, [accessToken, navigate]);
+    if (accessToken) navigate(destination, { replace: true });
+  }, [accessToken, navigate, destination]);
 
   useEffect(() => {
     setOtpStep('request');
@@ -33,7 +37,7 @@ export function Login() {
   async function handlePasswordLogin(event: React.FormEvent) {
     event.preventDefault();
     const result = await loginMutation.mutateAsync({ email, password });
-    if (result.accessToken) navigate(ROUTES.ONBOARDING, { replace: true });
+    if (result.accessToken) navigate(destination, { replace: true });
   }
 
   async function handleRequestOtp(event: React.FormEvent) {
@@ -45,7 +49,7 @@ export function Login() {
   async function handleOtpLogin(event: React.FormEvent) {
     event.preventDefault();
     const result = await loginWithOtpMutation.mutateAsync({ email, otp });
-    if (result.accessToken) navigate(ROUTES.ONBOARDING, { replace: true });
+    if (result.accessToken) navigate(destination, { replace: true });
   }
 
   const isLoading = loginMutation.isPending || requestOtpMutation.isPending || loginWithOtpMutation.isPending;
@@ -53,6 +57,16 @@ export function Login() {
     || requestOtpMutation.error?.message
     || loginWithOtpMutation.error?.message
     || null;
+
+  // The one refusal they can clear themselves: the email was never verified.
+  const refusal = loginMutation.error ?? requestOtpMutation.error ?? loginWithOtpMutation.error;
+  const unverified = isApiError(refusal) && refusal.status === 403;
+  const problem = error ? (
+    <Notice tone="error">
+      {error}
+      {unverified ? <>{' '}<Link className="pv-link pv-focusable" to={ROUTES.VERIFY_EMAIL} state={{ email }}>Verify it now</Link></> : null}
+    </Notice>
+  ) : null;
 
   return (
     <AuthShell
@@ -62,31 +76,31 @@ export function Login() {
       footer={<>No account yet? <Link className="pv-link pv-focusable" to={ROUTES.SIGNUP}>Create one</Link></>}
     >
       <div className="pv-auth-switch" role="group" aria-label="Sign-in method">
-        <Button variant={tab === 'password' ? 'primary' : 'ghost'} aria-pressed={tab === 'password'} onClick={() => setTab('password')}>Password</Button>
-        <Button variant={tab === 'otp' ? 'primary' : 'ghost'} aria-pressed={tab === 'otp'} onClick={() => setTab('otp')}>Email code</Button>
+        <Button variant={tab === 'password' ? 'primary' : 'tertiary'} aria-pressed={tab === 'password'} onClick={() => setTab('password')}>Password</Button>
+        <Button variant={tab === 'otp' ? 'primary' : 'tertiary'} aria-pressed={tab === 'otp'} onClick={() => setTab('otp')}>Email code</Button>
       </div>
 
       {tab === 'password' ? (
         <form onSubmit={handlePasswordLogin} className="pv-form">
           <InputField label="Email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
           <InputField label="Password" type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Your password" />
-          {error ? <Notice tone="error">{error}</Notice> : null}
+          {problem}
           <Button type="submit" variant="primary" size="lg" fullWidth loading={isLoading}>Sign in</Button>
           <Link className="pv-link pv-small pv-focusable pv-step-note" to={ROUTES.FORGOT_PASSWORD}>Forgot password?</Link>
         </form>
       ) : otpStep === 'request' ? (
         <form onSubmit={handleRequestOtp} className="pv-form">
           <InputField label="Email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
-          {error ? <Notice tone="error">{error}</Notice> : null}
+          {problem}
           <Button type="submit" variant="primary" size="lg" fullWidth loading={isLoading}>Send login code</Button>
         </form>
       ) : (
         <form onSubmit={handleOtpLogin} className="pv-form">
           <Notice>We sent a six-digit code to {email}.</Notice>
           <InputField label="Login code" type="text" required inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))} placeholder="123456" autoFocus />
-          {error ? <Notice tone="error">{error}</Notice> : null}
+          {problem}
           <Button type="submit" variant="primary" size="lg" fullWidth loading={isLoading}>Sign in</Button>
-          <Button variant="ghost" fullWidth onClick={() => setOtpStep('request')}>Use a different email</Button>
+          <Button variant="tertiary" fullWidth onClick={() => setOtpStep('request')}>Use a different email</Button>
         </form>
       )}
     </AuthShell>
