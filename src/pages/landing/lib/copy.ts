@@ -210,5 +210,5 @@ export const FOOTER = {
   speaking: 'Speaking for Priya',
   line: 'Priya’s offline right now, but I can walk you through her checkout work.',
   onPage: 'On this page',
-  copyright: '© 2026 Portvilla',
+  copyright: `© ${new Date().getFullYear()} Portvilla`,
 } as const;

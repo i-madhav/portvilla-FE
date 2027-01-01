@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@routes/index';
+import { useForgotPassword } from '@api-hooks/auth/useAuthHooks';
 import { AuthShell, Button, InputField, Notice } from '@shared-components/ui';
 
 export function ForgotPassword() {
   const [email, setEmail] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  const forgot = useForgotPassword();
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    setSubmitted(true);
+    forgot.mutate({ email: email.trim() });
   }
 
-  if (submitted) {
+  if (forgot.isSuccess) {
     return (
       <AuthShell
         eyebrow="02 — recovery requested"
@@ -20,7 +21,7 @@ export function ForgotPassword() {
         description="If the address belongs to an account, a password reset link will arrive shortly."
         footer={<Link className="pv-link pv-focusable" to={ROUTES.LOGIN}>Back to sign in</Link>}
       >
-        <Notice tone="success">Sent to {email}.</Notice>
+        <Notice tone="success">If {email.trim()} has an account, the link is on its way. It works once, for 30 minutes.</Notice>
       </AuthShell>
     );
   }
@@ -34,7 +35,8 @@ export function ForgotPassword() {
     >
       <form onSubmit={handleSubmit} className="pv-form">
         <InputField label="Email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
-        <Button type="submit" variant="primary" size="lg" fullWidth>Send reset link</Button>
+        {forgot.error ? <Notice tone="error">{forgot.error.message}</Notice> : null}
+        <Button type="submit" variant="primary" size="lg" fullWidth loading={forgot.isPending}>Send reset link</Button>
       </form>
     </AuthShell>
   );
