@@ -4,7 +4,7 @@ import type { PublicProfileDto } from '@typings/profileApi';
 import { createOrbEngine, type OrbEngine, type OrbVoice } from '../lib/orbEngine';
 import { watchPoint, type Point, type VisitMode } from '../lib/orbLayout';
 import { buildPortfolio, placeForSlide, type Place } from '../lib/places';
-import { GOODBYE, LISTENING, LOCKED, THE_END, WAKING, greeting, nowSaying, troubleLine } from '../lib/script';
+import { GOODBYE, LISTENING, LOCKED, PREVIEWING, THE_END, WAKING, greeting, nowSaying, troubleLine } from '../lib/script';
 import { useVisitorCall, type VoiceTrouble } from './useVisitorCall';
 
 export interface Caption {
@@ -71,8 +71,10 @@ function besideSpot(el: HTMLElement, radius: number, width: number): Point {
  * and whatever was going on notices and stops. So does speaking: in a call the
  * agent hears them over its own voice, answers, and a guided visit picks up again
  * once they have both been quiet for a moment.
+ *
+ * With `calls` off the page looks the same, but the tour is told in captions.
  */
-export function useVisit(profile: PublicProfileDto, refs: VisitRefs) {
+export function useVisit(profile: PublicProfileDto, refs: VisitRefs, { calls }: { calls: boolean }) {
   const portfolio = useMemo(() => buildPortfolio(profile), [profile]);
   const { lights, owner } = portfolio;
   const canTalk = profile.visibility === 'public';
@@ -254,7 +256,7 @@ export function useVisit(profile: PublicProfileDto, refs: VisitRefs) {
       void engine.current?.rest();
     }
     if (!led) { if (now.current.inCall) hush(); }
-    else if (canTalk) {
+    else if (canTalk && calls) {
       // No answer means no call: why is said by the effect below, and the captions carry on.
       const fresh = !now.current.inCall;
       if (!(await call({ needMic: false })) || !mine()) return;
@@ -275,7 +277,7 @@ export function useVisit(profile: PublicProfileDto, refs: VisitRefs) {
       setCaption(null);
     }
     lead.current(arriving ? LEAD_MS.greeted : LEAD_MS.aloud);
-  }, [begin, call, canTalk, hush, lights, openTour, owner, profile.agentName, profile.identity.tagline, say, setLead, showMode, talkingWith]);
+  }, [begin, call, calls, canTalk, hush, lights, openTour, owner, profile.agentName, profile.identity.tagline, say, setLead, showMode, talkingWith]);
 
   /** The visitor set the orb down on a spot, or pressed it. */
   const ask = useCallback(async (key: string) => {
@@ -301,9 +303,9 @@ export function useVisit(profile: PublicProfileDto, refs: VisitRefs) {
   const talk = useCallback(async () => {
     const mine = begin();
     setCaption(null);
-    if (canTalk) await call({ needMic: true });
-    else if (await say(LOCKED, mine, 'aside')) lead.current(LEAD_MS.asked);
-  }, [begin, call, canTalk, say]);
+    if (canTalk && calls) await call({ needMic: true });
+    else if (await say(canTalk ? PREVIEWING : LOCKED, mine, 'aside')) lead.current(LEAD_MS.asked);
+  }, [begin, call, calls, canTalk, say]);
 
   /** The orb was pressed: it starts things, and in a call it is how to quiet the agent without a word. */
   const tap = useCallback(() => {

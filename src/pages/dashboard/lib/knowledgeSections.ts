@@ -1,11 +1,10 @@
 import type { EntityType, ProfileDataResponseDto, ProfileSection } from '@typings/profileApi';
-import type { SlideTemplate } from '@typings/slides';
 import { sectionLabel } from '@app/lib/profile/entityCopy';
 
 // ─── The Knowledge workspace, as data ────────────────────────────────────────
 // Every profile section is one page, plus two that work across all of them:
-// `import`, which fills them from a codebase, and `preview`, the deck they
-// produce. The ids are the API's section names, so a slide, a checklist item and
+// `import`, which fills them from a codebase, and `preview`, the page they
+// make. The ids are the API's section names, so a slide, a checklist item and
 // a URL all name a page the same way and no mapping between them can go stale.
 
 export type KnowledgeSectionId = ProfileSection | 'import' | 'preview';
@@ -43,33 +42,13 @@ export function entryCount(profile: ProfileDataResponseDto, section: ProfileSect
   return section === 'social' ? profile.social.links.length : profile[section].length;
 }
 
-const PAGE_LABELS = { import: 'Fill from your code', preview: 'Slide preview' } as const;
+const PAGE_LABELS = { import: 'Fill from your code', preview: 'Page preview' } as const;
 
 export function knowledgeLabel(id: KnowledgeSectionId, entityType: EntityType): string {
   return id === 'import' || id === 'preview' ? PAGE_LABELS[id] : sectionLabel(id, entityType);
 }
 
-const SECTION_BY_TEMPLATE: Record<SlideTemplate, ProfileSection> = {
-  identity: 'identity',
-  work: 'works',
-  work_stage: 'works',
-  capabilities: 'capabilities',
-  timeline: 'timeline',
-  contact: 'social',
-  offerings: 'offerings',
-  metrics: 'metrics',
-  testimonials: 'testimonials',
-  team: 'team',
-  content: 'content',
-  media: 'media',
-};
-
-/** The page that edits a slide; `null` for a template this build does not know. */
-export function sectionForTemplate(template: string): ProfileSection | null {
-  return Object.hasOwn(SECTION_BY_TEMPLATE, template) ? SECTION_BY_TEMPLATE[template as SlideTemplate] : null;
-}
-
-/** Nothing saved here that a slide or an answer could be made from. */
+/** Nothing saved here that the visitor's page or an answer could be made from. */
 export function isSectionEmpty(profile: ProfileDataResponseDto, section: ProfileSection): boolean {
   switch (section) {
     case 'identity': {
@@ -85,7 +64,7 @@ export function isSectionEmpty(profile: ProfileDataResponseDto, section: Profile
   }
 }
 
-/** Sections this profile has that would add a slide if filled in. The name alone makes the identity slide. */
-export function deckGaps(profile: ProfileDataResponseDto): ProfileSection[] {
+/** Sections this profile has that would add something to the visitor's page if filled in. The name alone puts the identity there. */
+export function pageGaps(profile: ProfileDataResponseDto): ProfileSection[] {
   return sectionsFor(profile).filter((section) => section !== 'identity' && isSectionEmpty(profile, section));
 }

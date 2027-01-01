@@ -6,6 +6,8 @@ import { KnowledgeHomeView } from '@pages/dashboard/views/KnowledgeHomeView';
 import { KnowledgeView } from '@pages/dashboard/views/KnowledgeView';
 import { AgentView } from '@pages/dashboard/views/AgentView';
 import { DEFAULT_AGENT_PANEL } from '@pages/dashboard/lib/agentPanels';
+import { OwnPage } from '@pages/public-profile/OwnPage';
+import { ROUTES } from './paths';
 
 /**
  * Dashboard routes — the authenticated home. Each workspace is its own path so
@@ -14,6 +16,8 @@ import { DEFAULT_AGENT_PANEL } from '@pages/dashboard/lib/agentPanels';
  * Users without a profile are bounced to onboarding by the layout itself.
  */
 export const dashboardRoutes: RouteObject[] = [
+  // Without the dashboard around it: Page preview shows it in a frame.
+  { path: ROUTES.OWN_PAGE, element: <ProtectedRoute><OwnPage /></ProtectedRoute> },
   {
     path: '/dashboard',
     element: (

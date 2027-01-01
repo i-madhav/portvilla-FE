@@ -46,3 +46,5 @@ export function troubleLine(trouble: VoiceTrouble, owner: string): string {
 }
 
 export const LOCKED = 'I can’t talk on a locked page. I can still show you round.';
+/** Said to the owner, looking at their own page. */
+export const PREVIEWING = 'I don’t take calls in the preview. Open your page to talk to me.';

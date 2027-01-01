@@ -14,6 +14,8 @@ export const ROUTES = {
   OVERVIEW: '/dashboard/overview',
   KNOWLEDGE: '/dashboard/knowledge',
   AGENT: '/dashboard/agent',
+  /** The owner's own page on its own, for the frame in Page preview. */
+  OWN_PAGE: '/dashboard/page',
   /** Old address of the agent page; redirects to `AGENT` so bookmarks keep working. */
   CONFIGURATION: '/dashboard/configuration',
 } as const;

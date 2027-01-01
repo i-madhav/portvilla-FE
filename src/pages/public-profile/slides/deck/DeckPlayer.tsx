@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Button } from '@shared-components/ui';
 import type { PreviewSlideDto } from '@typings/profileApi';
 import type { IncomingSlide } from '@typings/slides';
@@ -21,25 +21,15 @@ function toIncomingSlide(slide: PreviewSlideDto): IncomingSlide {
   return { slideId: slide.id, template: slide.template, title: slide.title, payload: slide.payload };
 }
 
-export interface DeckPlayerProps {
-  slides: readonly PreviewSlideDto[];
-  /**
-   * The host's controls for the slide on screen, shown under the transport —
-   * the dashboard's *Edit this section*. Review hosts pass none.
-   */
-  actions?: (slide: PreviewSlideDto) => ReactNode;
-}
-
 /**
  * The owner's deck (plan §9): the slide on the real stage, *What the agent
  * will say* beside it, a filmstrip of the whole catalog, ← → keys, an
  * autoplay that waits for Play, and Present for showing a client.
  *
- * It knows slides and talk tracks and nothing about sections, so the
- * dashboard's Displays tab and both draft reviews host the same player and
- * add their own actions around it.
+ * It knows slides and talk tracks and nothing about sections; both draft
+ * reviews host it.
  */
-export function DeckPlayer({ slides, actions }: DeckPlayerProps) {
+export function DeckPlayer({ slides }: { slides: readonly PreviewSlideDto[] }) {
   const deck = useDeckNavigation(slides.length, (at) => dwellFor(slides[at]?.talkTrack.summary ?? '', DECK_DWELL));
   const [presenting, setPresenting] = useState(false);
 
@@ -75,7 +65,6 @@ export function DeckPlayer({ slides, actions }: DeckPlayerProps) {
             trailing={<Button icon="eye" onClick={() => setPresenting(true)}>Present</Button>}
           />
           <p className="pv-small">Use ← → to step through. Visitors never see this caption.</p>
-          {actions ? <div className="pv-deck-actions">{actions(current)}</div> : null}
         </div>
       </div>
 

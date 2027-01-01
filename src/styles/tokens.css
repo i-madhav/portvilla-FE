@@ -367,6 +367,7 @@
   --pv-visitor: 390px;      /* the phone a visitor's page is previewed at, … */
   --pv-visitor-tall: 780px;
   --pv-visitor-zoom: 0.72;  /* … and how much of its size is shown */
+  --pv-preview-min: 620px;  /* under this the visitor's page has no room for a topic */
   --pv-when: 160px;         /* the date column of a dated entry */
   --pv-entry-min: 280px;    /* auto-fit track floor for a list's cards */
   --pv-import-box: 420px;   /* the prompt, and the box its answer goes in */

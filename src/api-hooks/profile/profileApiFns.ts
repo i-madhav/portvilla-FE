@@ -7,7 +7,6 @@ import type {
   ResumeUploadResponseDto,
   PublicProfileDto,
   AgentStackCatalogDto,
-  ProfilePreviewDto,
   GenerateProfilePayload,
   ProfileDraftResponseDto,
 } from '@typings/profileApi';
@@ -50,11 +49,6 @@ export function createProfile(payload: CreateProfilePayload): Promise<ProfileDat
 /** Fetch the authenticated user's complete profile data. */
 export function getOwnProfile(): Promise<ProfileDataResponseDto> {
   return authClient.get<ProfileDataResponseDto>('/profiles/me');
-}
-
-/** Exactly what the voice agent would narrate for this profile right now. */
-export function getProfilePreview(): Promise<ProfilePreviewDto> {
-  return authClient.get<ProfilePreviewDto>('/profiles/me/preview');
 }
 
 /**
