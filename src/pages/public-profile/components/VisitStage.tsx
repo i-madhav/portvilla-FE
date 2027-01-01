@@ -15,15 +15,18 @@ import { TopBar } from './TopBar';
  *
  * There is nowhere to type. The visitor is guided, or explores: every topic is
  * across the top. In a call they just speak, and it stops to listen.
+ *
+ * With `preview` its owner is looking at it: everything works but the calls and
+ * the way out to signing up.
  */
-export function VisitStage({ profile }: { profile: PublicProfileDto }) {
+export function VisitStage({ profile, preview = false }: { profile: PublicProfileDto; preview?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const valley = useRef<HTMLCanvasElement>(null);
   const orb = useRef<HTMLCanvasElement>(null);
   const handle = useRef<HTMLButtonElement>(null);
   const refs = useMemo<VisitRefs>(() => ({ root, valley, orb, handle }), []);
   useSerif();
-  const visit = useVisit(profile, refs);
+  const visit = useVisit(profile, refs, { calls: !preview });
   const { mode, place } = visit;
   const name = profile.identity.name || profile.username;
 
@@ -49,7 +52,7 @@ export function VisitStage({ profile }: { profile: PublicProfileDto }) {
       <CaptionLine caption={visit.caption} live={visit.inCall} />
 
       <p className="pv-visit-fine">{finePrint(profile.agentName, name, { canTalk: visit.canTalk, kept: profile.keepsConversations })}</p>
-      {mode === 'end' ? <Link className="pv-visit-own pv-focusable" to={ROUTES.SIGNUP}>Make a light of your own</Link> : null}
+      {mode === 'end' ? <Link className="pv-visit-own pv-focusable" to={ROUTES.SIGNUP} onClick={(event) => { if (preview) event.preventDefault(); }}>Make a light of your own</Link> : null}
 
       <canvas className="pv-visit-orb" ref={orb} aria-hidden="true" />
       <button

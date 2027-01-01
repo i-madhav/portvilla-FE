@@ -19,7 +19,6 @@ import type {
   UsernameAvailabilityDto,
   ResumeUploadResponseDto,
   AgentStackCatalogDto,
-  ProfilePreviewDto,
   GenerateProfilePayload,
   ProfileDraftResponseDto,
 } from '@typings/profileApi';
@@ -32,7 +31,6 @@ import {
   deleteProfile as deleteProfileApi,
   checkUsernameAvailability,
   getAgentStackCatalog,
-  getProfilePreview,
   generateProfile as generateProfileApi,
 } from './profileApiFns';
 
@@ -43,7 +41,6 @@ export const profileKeys = {
   own: () => ['profile', 'own'] as const,
   usernameAvailability: (u: string) => ['profile', 'username-available', u] as const,
   agentStackCatalog: () => ['profile', 'agent-stack-catalog'] as const,
-  preview: () => ['profile', 'preview'] as const,
 } as const;
 
 // ─── Agent stack catalog ─────────────────────────────────────────────────────
@@ -58,23 +55,6 @@ export function useAgentStackCatalog(enabled = true) {
     queryFn: getAgentStackCatalog,
     enabled,
     staleTime: Infinity,
-  });
-}
-
-// ─── Slide preview ────────────────────────────────────────────────────────────
-
-/**
- * Exactly what the voice agent would narrate right now — same derived catalog
- * `GET /agent/context/:username` serves the worker. Refetched whenever a
- * knowledge section save invalidates `profileKeys.own()`, since `own` and this
- * are derived from the same document.
- */
-export function useProfilePreview(enabled = true) {
-  return useQuery<ProfilePreviewDto, Error>({
-    queryKey: profileKeys.preview(),
-    queryFn: getProfilePreview,
-    enabled,
-    staleTime: 10_000,
   });
 }
 
@@ -254,7 +234,6 @@ export function useCreateProfile() {
     onSuccess: (data) => {
       onMutationSuccess(data);
       queryClient.setQueryData(profileKeys.own(), data);
-      queryClient.invalidateQueries({ queryKey: profileKeys.preview() });
     },
     onError: (error) => {
       onMutationError(error, 'Profile creation failed');
@@ -283,7 +262,6 @@ export function useUpdateProfile({ quiet = false }: { quiet?: boolean } = {}) {
     onSuccess: (data) => {
       onMutationSuccess(data);
       queryClient.setQueryData(profileKeys.own(), data);
-      queryClient.invalidateQueries({ queryKey: profileKeys.preview() });
     },
     onError: (error) => {
       onMutationError(error, quiet ? null : 'Couldn’t save your changes');
@@ -308,7 +286,6 @@ export function useUploadResume() {
     onSuccess: (data) => {
       onMutationSuccess(data.profile);
       queryClient.setQueryData(profileKeys.own(), data.profile);
-      queryClient.invalidateQueries({ queryKey: profileKeys.preview() });
     },
     onError: (error) => {
       onMutationError(error, null); // the step says so beside a retry

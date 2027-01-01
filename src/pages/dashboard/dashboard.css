@@ -650,10 +650,10 @@ label.pv-found:hover { background: var(--pv-surface-sunken); }
   .pv-found-source { max-width: 100%; padding-left: var(--pv-s-32); }
 }
 
-/* ── Knowledge: slide preview ────────────────────────────────────────────── */
+/* ── Knowledge: page preview ─────────────────────────────────────────────── */
 
 .pv-preview { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pv-s-16); align-content: start; min-width: 0; }
-.pv-preview-actions,
+.pv-preview-page { width: 100%; height: max(72dvh, var(--pv-preview-min)); border: var(--pv-hairline) solid var(--pv-border-strong); border-radius: var(--pv-r-field); background: var(--pv-surface-ink); }
 .pv-preview-problem { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pv-s-8); }
 .pv-preview-gaps { display: grid; gap: var(--pv-s-8); }
 .pv-preview-gaps ul { display: flex; flex-wrap: wrap; gap: var(--pv-s-8); margin: 0; padding: 0; list-style: none; }

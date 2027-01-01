@@ -2,7 +2,7 @@
    Slides — the stage every slide renders on, its choreography, the generated
    art that stands in for media, and the designed compositions (plan
    Appendix C). Imported by
-   `SlideStage`, so every host (public page, Displays tab, specimen) gets it.
+   `SlideStage`, so every host (the draft reviews, the specimen) gets it.
    Ordered layout → components → states → responsive → motion (design guide
    §14). Every value is a token. The motion rules are plan §7.
    ───────────────────────────────────────────────────────────────────────── */
@@ -467,7 +467,7 @@
 /* ── the owner's deck (Phase 7): the stage, what the agent will say, the
       transport and the filmstrip; Present mode; a draft under review. None
       of this reaches a visitor's screen. It lives here because every host of
-      the deck — the Displays tab and both draft reviews — already loads the
+      the deck (both draft reviews) already loads the
       stage's stylesheet. ───────────────────────────────────────────────── */
 
 /* The deck lays itself out by its own width, not the viewport's: the same
@@ -479,7 +479,6 @@
 .pv-deck-caption { display: grid; gap: var(--pv-s-8); padding: var(--pv-s-16); border: var(--pv-hairline) solid var(--pv-border); border-radius: var(--pv-r-tile); background: var(--pv-surface-sunken); }
 .pv-deck-caption .pv-body { max-width: var(--pv-measure-prose); text-wrap: pretty; }
 .pv-deck-controls,
-.pv-deck-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pv-s-8); }
 
 /* Positioned, so each item's offsetLeft is measured from the strip it scrolls. */
 .pv-filmstrip { position: relative; display: flex; gap: var(--pv-s-8); overflow-x: auto; padding: var(--pv-s-4); scrollbar-width: thin; }
@@ -593,7 +592,7 @@
 }
 
 /* Side by side once the stage keeps the ≥640 composition beside a card-grid
-   track for the caption (640 + 20 + 280): the Displays tab on a laptop and
+   track for the caption (640 + 20 + 280): a draft review on a laptop and
    up, never the onboarding column. The stage grows to the public column. */
 @container pv-deck (min-width: 940px) {
   .pv-deck-main { grid-template-columns: minmax(0, var(--pv-profile)) minmax(var(--pv-source-min), 1fr); }

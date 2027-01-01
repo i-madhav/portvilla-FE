@@ -18,7 +18,7 @@ import './slides.css';
 
 /**
  * The surface every slide renders on — the public page during a session, the
- * owner's Displays tab, the `/demo/slides` specimen. Three layers in one grid
+ * draft reviews, the `/demo/slides` specimen. Three layers in one grid
  * cell: the generated ground, the composition, and the transition between two
  * compositions (plan §7).
  *
@@ -33,7 +33,7 @@ import './slides.css';
  * card or a thrown error in the middle of a conversation.
  *
  * `focusKey` is what the agent is pointing at on this slide (plan §15); hosts
- * without an agent — the Displays tab, the specimen's plain walk — omit it.
+ * without an agent — the draft reviews, the specimen's plain walk — omit it.
  */
 export function SlideStage({ slide, focusKey = null }: { slide: IncomingSlide; focusKey?: FocusKey | null }) {
   if (!isRenderable(slide)) {

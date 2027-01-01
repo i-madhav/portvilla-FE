@@ -142,7 +142,7 @@
 @keyframes pv-come-up { from { opacity: 0; } }
 
 .pv-place-title { position: absolute; top: var(--pv-visit-top); left: 5.5vw; max-width: 24vw; font-size: clamp(30px, calc(54vw / var(--pv-chars)), 118px); line-height: 0.95; letter-spacing: -0.045em; overflow-wrap: anywhere; text-wrap: balance; }
-.pv-place-title[data-sole] { position: static; max-width: 84vw; font-size: clamp(40px, calc(150vw / var(--pv-chars)), 190px); }
+.pv-place-title[data-sole] { position: static; max-width: 84vw; font-size: clamp(40px, min(calc(150vw / var(--pv-chars)), 20vh), 190px); }
 
 .pv-place-link { position: absolute; bottom: var(--pv-visit-bottom); left: 5.5vw; display: inline-flex; align-items: center; gap: var(--pv-s-8); min-height: var(--pv-control-lg); color: var(--pv-fg-on-ink-2); font-size: var(--pv-text-star-label); }
 .pv-place-link[data-over] { color: var(--pv-live); }
@@ -150,7 +150,7 @@
 .pv-place-link[data-inline] { position: static; }
 
 /* A work or a person with no pictures: words are the picture. */
-.pv-place-plain { position: absolute; inset: var(--pv-visit-top) 6vw var(--pv-visit-bottom); display: grid; align-content: center; justify-items: start; gap: var(--pv-s-32); pointer-events: none; }
+.pv-place-plain { position: absolute; inset: var(--pv-visit-top) 6vw var(--pv-visit-bottom); display: grid; align-content: safe center; justify-items: start; gap: min(var(--pv-s-32), 3.2vh); pointer-events: none; }
 .pv-place-plain > * { pointer-events: auto; }
 .pv-points { display: grid; gap: var(--pv-s-8); }
 .pv-point { display: flex; align-items: center; gap: var(--pv-s-16); min-height: var(--pv-control-lg); color: var(--pv-fg-on-ink-2); font-size: clamp(20px, 2vw, 32px); line-height: var(--pv-lh-tight); text-align: left; transition: color var(--pv-t-enter) var(--pv-ease-hover); }
