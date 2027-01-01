@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { AgentPersonaResponseDto, AgentTechnicalDepth, AgentTone, AgentVerbosity } from '@typings/profileApi';
+import { KEEP_TALKS_DAYS } from '@typings/conversationApi';
 import { InputField, OptionCards, SettingRow, SettingsGroup } from '@shared-components/ui';
 import {
   DEPTH_LABELS, PATIENCE_COPY, PATIENCE_LABELS, TONE_LABELS, VERBOSITY_LABELS, toOptions,
@@ -31,6 +32,13 @@ const INTERRUPTION_COPY: Record<Interruptions, string> = {
   blocked: 'The agent finishes each answer before it listens.',
 };
 
+type Keeping = 'kept' | 'not-kept';
+const KEEPING_LABELS: Record<Keeping, string> = { kept: 'Keep them', 'not-kept': 'Don’t keep them' };
+const KEEPING_COPY: Record<Keeping, string> = {
+  kept: `You can read them for ${KEEP_TALKS_DAYS} days, as text. Visitors are told before they speak.`,
+  'not-kept': 'Nothing is saved, and new questions don’t reach you.',
+};
+
 /** What the agent is called, how it words answers and when it takes its turn. */
 export function BehaviourPanel() {
   const { profile, save } = useDashboard();
@@ -57,6 +65,11 @@ export function BehaviourPanel() {
           onChange={(next) => save({ agentStack: { turnTaking: { allowInterruptions: next === 'allowed' } } })} />
         <ChoiceRow label="Patience" description="How long it waits when a visitor pauses." labels={PATIENCE_LABELS} copy={PATIENCE_COPY}
           value={turnTaking.patience} onChange={(patience) => save({ agentStack: { turnTaking: { patience } } })} />
+      </SettingsGroup>
+
+      <SettingsGroup title="What it keeps">
+        <ChoiceRow label="Conversations" description="What people say to your agent. Sound is never kept." labels={KEEPING_LABELS} copy={KEEPING_COPY}
+          value={persona.keepConversations ? 'kept' : 'not-kept'} onChange={(next) => savePersona({ keepConversations: next === 'kept' })} />
       </SettingsGroup>
     </div>
   );

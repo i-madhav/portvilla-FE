@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createUserSession } from '@app/lib/api';
+import { createUserSession, markBooked } from '@app/lib/api';
 import { isApiError } from '@app/lib/api/errors';
 import { useAgentRoom, type AgentActivity, type AgentRoom, type Transcript } from '@app/hooks/useAgentRoom';
 import type { ScreenState } from '@app/lib/livekit/screenState';
@@ -82,6 +82,8 @@ export interface VisitorCall {
   tell: AgentRoom['tell'];
   hush: AgentRoom['hush'];
   hangUp: () => void;
+  /** The owner's booking page was opened. Counted when this visit had a call. */
+  booked: () => void;
 }
 
 /**
@@ -96,7 +98,9 @@ export function useVisitorCall(username: string): VisitorCall {
   const { connection, activity, micOn, visitorSpeaking, connect, whenAgentReady, disconnect, enableMic, disableMic, openTour, tell, hush } = room;
   const [waking, setWaking] = useState(false);
   const [trouble, setTrouble] = useState<VoiceTrouble | null>(null);
-  const pass = useRef<{ token: string; until: number } | null>(null);
+  const pass = useRef<{ token: string; id: string; until: number } | null>(null);
+  /** The last call of this visit, over or not. */
+  const session = useRef<string | null>(null);
   /** Bumped by every start and hang-up, so a call answered too late is dropped. */
   const attempt = useRef(0);
 
@@ -119,17 +123,18 @@ export function useVisitorCall(username: string): VisitorCall {
       if (needMic && !(await micAllowed())) { if (wanted()) setTrouble('mic-blocked'); return false; }
       if (!wanted()) return false;
       if (!pass.current || pass.current.until < Date.now()) {
-        const session = await createUserSession(username);
-        pass.current = { token: session.participantToken, until: Date.now() + PASS_MS };
+        const made = await createUserSession(username);
+        pass.current = { token: made.participantToken, id: made.sessionId, until: Date.now() + PASS_MS };
       }
       if (!wanted()) return false;
-      const { token } = pass.current;
+      const { token, id } = pass.current;
       pass.current = null; // good for one call: its room is gone once it is left
       // The microphone opens alongside. Whoever came to listen is not kept waiting by the browser's question.
       await connect(token, { mic: true });
       const ready = wanted() && (await whenAgentReady(AGENT_WAIT_MS));
       if (!wanted()) return false;
       if (!ready) { disconnect(); setTrouble('failed'); return false; }
+      session.current = id;
       return true;
     } catch (err) {
       if (!wanted()) return false;
@@ -141,6 +146,8 @@ export function useVisitorCall(username: string): VisitorCall {
       if (wanted()) setWaking(false);
     }
   }, [connection, username, connect, whenAgentReady, disconnect]);
+
+  const booked = useCallback(() => { if (session.current) markBooked(session.current); }, []);
 
   const setMic = useCallback((on: boolean) => { if (on) enableMic(); else disableMic(); }, [enableMic, disableMic]);
 
@@ -159,6 +166,6 @@ export function useVisitorCall(username: string): VisitorCall {
   return {
     status, micOn, speaking: micOn && visitorSpeaking, activity,
     screen: room.screen, transcript: room.transcript, trouble, amplitudeRef: room.amplitudeRef,
-    start, setMic, openTour, tell, hush, hangUp,
+    start, setMic, openTour, tell, hush, hangUp, booked,
   };
 }

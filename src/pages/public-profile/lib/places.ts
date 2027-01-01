@@ -104,6 +104,9 @@ export interface Portfolio {
 const MAX_LIGHTS = 6;
 /** With more works than this, the rest share one light. */
 const OWN_LIGHT_WORKS = 2;
+/** The ring that opens the owner's booking page. */
+export const BOOKING_RING = 'calendar';
+
 const MAX = { pictures: 6, points: 4, figures: 5, stops: 6, quotes: 4, words: 12, rings: 5 } as const;
 /** One caption: what can be read while it is said. */
 const MAX_LINE = 150;
@@ -284,7 +287,7 @@ export function buildPortfolio(profile: PublicProfileDto): Portfolio {
   const workLights = [...featuredFirst.slice(0, shared.length === 1 ? OWN_LIGHT_WORKS + 1 : OWN_LIGHT_WORKS), ...(sections.has(MORE_WORKS) ? [sections.get(MORE_WORKS)!] : [])];
 
   const rings: Ring[] = [
-    ...(social.calendarUrl ? [{ key: 'calendar', label: 'Book a time', note: null, href: social.calendarUrl }] : []),
+    ...(social.calendarUrl ? [{ key: BOOKING_RING, label: 'Book a time', note: null, href: social.calendarUrl }] : []),
     ...social.links.map((link, i) => ({ key: `link-${i}`, label: link.label || platformLabel(link.platform), note: null, href: link.url })),
   ].slice(0, MAX.rings);
   const meet: Place | null = rings.length > 0

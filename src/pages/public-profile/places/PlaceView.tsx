@@ -14,7 +14,8 @@ export interface PlaceActions {
   onAsk: (key: string) => void;
   onOpen: (placeId: string) => void;
   /** A link out was followed. */
-  onLeave: () => void;
+  /** With the ring that was followed. */
+  onLeave: (ring: string) => void;
 }
 
 /** What stands in the light. Each kind draws one sort of thing; none of them is a card. */
