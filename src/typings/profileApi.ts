@@ -360,6 +360,7 @@ export interface UpdateAgentPersonaDto {
   tone?: AgentTone;
   verbosity?: AgentVerbosity;
   technicalDepth?: AgentTechnicalDepth;
+  keepConversations?: boolean;
 }
 
 // ─── Agent stack ─────────────────────────────────────────────────────────────
@@ -523,6 +524,8 @@ export interface AgentPersonaResponseDto {
   tone: AgentTone;
   verbosity: AgentVerbosity;
   technicalDepth: AgentTechnicalDepth;
+  /** What visitors say in a call is saved as text. They are told before they speak. */
+  keepConversations: boolean;
 }
 
 /** Full profile record returned to the authenticated owner. */
@@ -638,7 +641,7 @@ export interface PreviewSlideDto {
 /** Exactly what the voice agent would narrate for this profile right now. */
 export interface ProfilePreviewDto {
   username: string;
-  persona: AgentPersonaResponseDto;
+  persona: Omit<AgentPersonaResponseDto, 'keepConversations'>;
   slides: PreviewSlideDto[];
 }
 
@@ -760,6 +763,8 @@ export interface PublicProfileDto {
   content: ContentEntryDto[];
   social: { links: { platform: string; url: string; label: string | null }[]; calendarUrl: string | null };
   agentName: string;
+  /** What is said in a call is saved as text for the owner. */
+  keepsConversations: boolean;
 }
 
 // ─── Session activity ─────────────────────────────────────────────────────────

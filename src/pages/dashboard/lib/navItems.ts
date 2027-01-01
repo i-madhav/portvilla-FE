@@ -9,11 +9,13 @@ import { entryCount, groupsFor, knowledgeLabel, type KnowledgeSectionId } from '
  * The sidebar: the workspaces and, under each, its pages. The one list the
  * sidebar and the top bar title read. The knowledge count is the number of
  * unfinished essentials, so the badge, the setup checklist and the section
- * markers count the same things.
+ * markers count the same things. `waiting` is how many questions wait for an answer.
  */
-export function buildNavItems(profile: ProfileDataResponseDto | null, completeness: Completeness): NavItem[] {
+export function buildNavItems(profile: ProfileDataResponseDto | null, completeness: Completeness, waiting: number): NavItem[] {
   return [
     { to: ROUTES.OVERVIEW, label: 'Overview', icon: 'activity' },
+    { to: ROUTES.CONVERSATIONS, label: 'Conversations', icon: 'messages' },
+    { to: ROUTES.QUESTIONS, label: 'Questions', icon: 'inbox', count: waiting || undefined },
     {
       to: ROUTES.KNOWLEDGE,
       label: 'Knowledge',

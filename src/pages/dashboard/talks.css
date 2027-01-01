@@ -1,0 +1,139 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Conversations and Questions. Both are read, not scanned, by people who may not
+   be at home in a dashboard: the type is the reading size and the controls are
+   big, so this block raises a few of the app density's role tokens for its own
+   subtree and everything inside follows.
+
+     .pv-talks          fills the content region; the panes scroll, not the page
+       .pv-talks-top    a notice, the four numbers
+       .pv-two          list | what was picked; one at a time under 1024px
+   ───────────────────────────────────────────────────────────────────────── */
+
+.pv-talks {
+  --pv-text-ui: var(--pv-text-md);
+  --pv-text-meta: var(--pv-text-xs);
+  --pv-text-field: 16px;
+  --pv-control-sm: 32px;
+  --pv-control-md: 40px;
+  --pv-control-lg: 48px;
+  --pv-pad-control: var(--pv-s-16);
+  --pv-pad-control-lg: var(--pv-s-24);
+  --pv-r-tile: 12px;
+  /* The accent's tint, on white whatever is behind it. */
+  --pv-talks-tint: linear-gradient(var(--pv-violet-06), var(--pv-violet-06)), var(--pv-surface-raised);
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+@media (pointer: coarse) {
+  .pv-talks { --pv-control-sm: 44px; --pv-control-md: 44px; }
+}
+
+.pv-talks-alone { width: 100%; max-width: var(--pv-view); margin: 0 auto; padding: var(--pv-s-32); }
+
+/* ── the four numbers ────────────────────────────────────────────────────── */
+
+.pv-talks-top { display: grid; flex: none; gap: var(--pv-s-12); padding: var(--pv-s-16) var(--pv-s-24) var(--pv-s-20); border-bottom: var(--pv-hairline) solid var(--pv-border); }
+.pv-talks-top .pv-notice .pv-btn { margin-left: var(--pv-s-8); }
+.pv-numbers { display: grid; gap: var(--pv-s-12); }
+.pv-numbers-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pv-s-8) var(--pv-s-16); }
+.pv-numbers-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--pv-s-12); }
+
+.pv-number { display: grid; align-content: start; gap: var(--pv-s-2); padding: var(--pv-s-12) var(--pv-s-16) var(--pv-s-16); border: var(--pv-hairline) solid var(--pv-border); border-radius: var(--pv-r-card); background: var(--pv-surface-raised); }
+.pv-number[data-act] { border-color: var(--pv-accent-border); background: var(--pv-talks-tint); }
+.pv-number-value { color: var(--pv-fg); font-family: var(--pv-font-heading); font-size: var(--pv-text-display); font-weight: var(--pv-weight-semibold); font-variant-numeric: tabular-nums; letter-spacing: var(--pv-track-snug); line-height: var(--pv-lh-tight); }
+.pv-number[data-act] .pv-number-value { color: var(--pv-link); }
+.pv-number-of { color: var(--pv-fg-3); font-family: var(--pv-font-ui); font-size: var(--pv-text-lg); font-weight: var(--pv-weight-medium); }
+.pv-number-label { color: var(--pv-fg); font-size: var(--pv-text-ui); font-weight: var(--pv-weight-medium); line-height: var(--pv-lh-snug); }
+.pv-number-note { color: var(--pv-fg-3); font-size: var(--pv-text-meta); line-height: var(--pv-lh-normal); }
+.pv-number-link { display: inline-flex; align-items: center; gap: var(--pv-s-4); font-weight: var(--pv-weight-semibold); }
+/* The whole card answers the pointer; the link names it. */
+.pv-number:has(.pv-number-link) { position: relative; }
+.pv-number-link::after { content: ''; position: absolute; inset: 0; border-radius: var(--pv-r-card); }
+
+/* ── a list and what it opens ────────────────────────────────────────────── */
+
+.pv-two { display: grid; flex: 1; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); min-height: 0; }
+.pv-two-list { border-right: var(--pv-hairline) solid var(--pv-border); background: var(--pv-surface-raised); }
+.pv-two-tools { display: grid; gap: var(--pv-s-12); justify-items: start; padding: var(--pv-s-16) var(--pv-s-20); }
+.pv-two-tools .pv-search { width: 100%; }
+.pv-two-tools .pv-input { font-size: var(--pv-text-ui); }
+.pv-two-none { padding: var(--pv-s-24) var(--pv-s-20); color: var(--pv-fg-2); font-size: var(--pv-text-ui); line-height: var(--pv-lh-normal); }
+.pv-two-back { display: none; }
+
+.pv-pick-item { display: grid; gap: var(--pv-s-4); padding: var(--pv-s-12) var(--pv-s-20) var(--pv-s-12) var(--pv-s-16); border-top: var(--pv-hairline) solid var(--pv-border); border-left: var(--pv-s-4) solid transparent; color: inherit; text-decoration: none; transition: background var(--pv-t-micro) var(--pv-ease-hover); }
+.pv-pick-item:hover { background: var(--pv-surface-sunken); }
+.pv-pick-item[aria-current] { border-left-color: var(--pv-accent); background: var(--pv-talks-tint); }
+.pv-pick-item:focus-visible { outline-offset: calc(var(--pv-rule) * -1); }
+.pv-pick li:last-child .pv-pick-item { border-bottom: var(--pv-hairline) solid var(--pv-border); }
+.pv-pick-title { display: -webkit-box; overflow: hidden; color: var(--pv-fg); font-size: var(--pv-text-ui); font-weight: var(--pv-weight-semibold); line-height: var(--pv-lh-snug); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pv-pick-note { display: flex; flex-wrap: wrap; gap: 0 var(--pv-s-12); color: var(--pv-fg-3); font-size: var(--pv-text-meta); line-height: var(--pv-lh-normal); }
+.pv-pick-flag { color: var(--pv-link); font-weight: var(--pv-weight-semibold); }
+.pv-pick-more { padding: var(--pv-s-16) var(--pv-s-20); }
+
+/* ── what was picked ─────────────────────────────────────────────────────── */
+
+.pv-read { display: grid; gap: var(--pv-s-20); width: 100%; max-width: 724px; margin: 0 auto; padding: var(--pv-s-24) var(--pv-s-32) var(--pv-s-40); }
+.pv-read-head { display: grid; gap: var(--pv-s-4); }
+.pv-read-title { color: var(--pv-fg); font-family: var(--pv-font-heading); font-size: var(--pv-text-metric); font-weight: var(--pv-weight-semibold); letter-spacing: var(--pv-track-snug); line-height: var(--pv-lh-snug); overflow-wrap: anywhere; text-wrap: balance; }
+.pv-read-lede { color: var(--pv-fg-2); font-size: var(--pv-text-ui); line-height: var(--pv-lh-normal); text-wrap: pretty; }
+.pv-read-facts { color: var(--pv-fg-3); font-size: var(--pv-text-meta); line-height: var(--pv-lh-normal); }
+.pv-read-foot { padding-top: var(--pv-s-12); border-top: var(--pv-hairline) solid var(--pv-border); }
+.pv-read-foot .pv-btn { margin-left: calc(var(--pv-pad-control) * -1); }
+
+.pv-todo { display: grid; gap: var(--pv-s-12); padding: var(--pv-s-16) var(--pv-s-20); border: var(--pv-hairline) solid var(--pv-accent-border); border-radius: var(--pv-r-card); background: var(--pv-surface-raised); }
+.pv-todo-title { color: var(--pv-fg); font-size: var(--pv-text-ui); font-weight: var(--pv-weight-semibold); line-height: var(--pv-lh-snug); }
+.pv-todo ul { display: grid; gap: var(--pv-s-12); }
+.pv-todo li { display: flex; align-items: center; justify-content: space-between; gap: var(--pv-s-16); color: var(--pv-fg-2); font-size: var(--pv-text-ui); line-height: var(--pv-lh-normal); }
+.pv-todo li > span { min-width: 0; overflow-wrap: anywhere; }
+.pv-todo .pv-btn { flex: none; }
+
+/* ── a talk, drawn like a chat ───────────────────────────────────────────── */
+
+.pv-chat { display: grid; gap: var(--pv-s-12); }
+.pv-bubble-row { display: grid; gap: var(--pv-s-4); justify-items: start; }
+.pv-bubble-row[data-who='agent'] { justify-items: end; }
+.pv-bubble-name { color: var(--pv-fg-3); font-size: var(--pv-text-meta); }
+.pv-bubble { max-width: 78%; padding: var(--pv-s-8) var(--pv-s-16); border: var(--pv-hairline) solid var(--pv-border); border-radius: var(--pv-r-tile); border-bottom-left-radius: var(--pv-r-xs); background: var(--pv-surface-raised); color: var(--pv-fg); font-size: var(--pv-text-ui); line-height: var(--pv-lh-normal); overflow-wrap: anywhere; white-space: pre-line; }
+.pv-bubble-row[data-who='agent'] .pv-bubble { border-color: transparent; border-radius: var(--pv-r-tile); border-bottom-right-radius: var(--pv-r-xs); background: var(--pv-surface-ink); color: var(--pv-fg-on-ink); }
+.pv-bubble-row[data-who='agent'] .pv-bubble[data-missed] { border-color: var(--pv-accent-border); background: var(--pv-talks-tint); color: var(--pv-fg); }
+
+/* ── answering ───────────────────────────────────────────────────────────── */
+
+.pv-answer .pv-field { min-height: 152px; }
+.pv-answer-actions { display: flex; flex-wrap: wrap; gap: var(--pv-s-12); }
+.pv-answer-next { display: grid; gap: var(--pv-s-16); padding-top: var(--pv-s-20); border-top: var(--pv-hairline) solid var(--pv-border); }
+
+/* ── room to spare: the panes scroll and the numbers stay ────────────────── */
+
+@media (min-width: 1024px) and (min-height: 720px) {
+  .pv-talks { height: 100%; }
+  .pv-two-list,
+  .pv-two-main { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--pv-border-strong) transparent; }
+}
+
+/* ── narrow: one pane at a time ──────────────────────────────────────────── */
+
+@media (max-width: 1023px) {
+  .pv-talks-top { padding-inline: var(--pv-s-16); }
+  .pv-talks-top[data-hide='narrow'] { display: none; }
+  .pv-numbers-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pv-two { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .pv-two-list { border-right: 0; }
+  .pv-two[data-open] .pv-two-list,
+  .pv-two:not([data-open]) .pv-two-main { display: none; }
+  .pv-two-back { display: block; padding: var(--pv-s-8) var(--pv-s-8) 0; }
+  .pv-read { padding: var(--pv-s-12) var(--pv-s-16) var(--pv-s-32); }
+}
+
+@media (max-width: 639px) {
+  .pv-number { padding: var(--pv-s-12); }
+  .pv-todo li { flex-direction: column; align-items: stretch; gap: var(--pv-s-8); }
+  .pv-bubble { max-width: 88%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-pick-item { transition: none; }
+}

@@ -13,6 +13,8 @@ export const ROUTES = {
   DASHBOARD: '/dashboard',
   OVERVIEW: '/dashboard/overview',
   KNOWLEDGE: '/dashboard/knowledge',
+  CONVERSATIONS: '/dashboard/conversations',
+  QUESTIONS: '/dashboard/questions',
   AGENT: '/dashboard/agent',
   /** The owner's own page on its own, for the frame in Page preview. */
   OWN_PAGE: '/dashboard/page',

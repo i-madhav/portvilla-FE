@@ -2,6 +2,8 @@ import { Navigate, type RouteObject } from 'react-router-dom';
 import { ProtectedRoute } from '@shared-components/routes/ProtectedRoute';
 import { DashboardLayout } from '@pages/dashboard/DashboardLayout';
 import { OverviewView } from '@pages/dashboard/views/OverviewView';
+import { ConversationsView } from '@pages/dashboard/views/ConversationsView';
+import { QuestionsView } from '@pages/dashboard/views/QuestionsView';
 import { KnowledgeHomeView } from '@pages/dashboard/views/KnowledgeHomeView';
 import { KnowledgeView } from '@pages/dashboard/views/KnowledgeView';
 import { AgentView } from '@pages/dashboard/views/AgentView';
@@ -28,6 +30,9 @@ export const dashboardRoutes: RouteObject[] = [
     children: [
       { index: true, element: <Navigate to="overview" replace /> },
       { path: 'overview', element: <OverviewView /> },
+      // One route, so the list stays as it was when another talk is opened.
+      { path: 'conversations/:talkId?', element: <ConversationsView /> },
+      { path: 'questions', element: <QuestionsView /> },
       {
         path: 'knowledge',
         children: [

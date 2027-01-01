@@ -193,12 +193,12 @@ export const STATEMENT = [
   'whether you’re asleep, busy or in another time zone.',
 ] as const;
 
-/* "0 recordings kept" holds until launch item 2.1 adds owner-enabled transcripts: revisit it there. */
+/* True: conversations are kept as text, never as sound. */
 export const FACTS = {
   numbers: [
     { value: '1', label: 'Description to get started' },
     { value: '24', label: 'Hours a day it can answer for you' },
-    { value: '0', label: 'Recordings kept' },
+    { value: '0', label: 'Voice recordings kept' },
   ],
   quote: 'The mic waits for a tap. Speech becomes text so the agent can answer; the audio isn’t stored. If the answer isn’t on your page, it says so.',
   source: 'How Portvilla handles a conversation',

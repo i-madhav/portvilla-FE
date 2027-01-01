@@ -6,7 +6,11 @@ import './visit.css';
 import { VisitStage } from './components/VisitStage';
 
 /** The saved profile, as the visitor's page takes it. */
-const asVisited = (profile: ProfileDataResponseDto): PublicProfileDto => ({ ...profile, agentName: profile.agentPersona.agentName });
+const asVisited = (profile: ProfileDataResponseDto): PublicProfileDto => ({
+  ...profile,
+  agentName: profile.agentPersona.agentName,
+  keepsConversations: profile.agentPersona.keepConversations,
+});
 
 /**
  * The visitor's page for its owner to look round in, whoever may open it: made
