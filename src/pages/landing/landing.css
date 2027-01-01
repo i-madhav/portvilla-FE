@@ -1319,7 +1319,7 @@
     grid-template-rows: none;
     align-content: start;
     gap: var(--pv-s-32);
-    padding: var(--pv-s-32);
+    padding: calc(var(--pv-nav-clear) + var(--pv-s-24)) var(--pv-s-32) var(--pv-s-32);
   }
 
   /* A last row kept clear for the orb and the hills. */
